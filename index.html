@@ -375,7 +375,7 @@
   /* ---------- Series Section (Independent VOD) ---------- */
   .series-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
     gap: 14px;
     width: 100%;
     margin-bottom: 18px;
@@ -386,10 +386,12 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s;
   }
   .series-poster {
     width: 100%;
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 3 / 4;
     background: linear-gradient(135deg, rgba(91,33,182,0.55), rgba(11,6,24,0.95));
     display: flex;
     align-items: center;
@@ -404,43 +406,68 @@
     display: block;
   }
   .series-poster-fallback {
-    font-size: 26px;
+    font-size: 20px;
     font-weight: 800;
     color: var(--p3);
-    letter-spacing: 1px;
-    padding: 12px;
+    letter-spacing: 0.6px;
+    padding: 14px;
     text-align: center;
   }
   .series-body {
-    padding: 14px 16px;
+    padding: 12px 14px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    align-items: center;
+    justify-content: center;
     min-width: 0;
   }
   .series-title {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    text-align: center;
+    width: 100%;
   }
-  .series-meta {
-    font-size: 12px;
-    color: var(--muted);
+
+  /* ---------- Series Details (Seasons & Episodes) ---------- */
+  .series-detail-box {
+    border-radius: 22px;
+    padding: 16px;
+    margin-bottom: 16px;
+    min-width: 0;
+  }
+  .series-detail-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    min-width: 0;
+  }
+  .series-detail-head h3 {
+    font-size: 18px;
+    font-weight: 800;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    flex: 1;
+    min-width: 0;
+  }
+  .seasons-tabs {
+    margin-bottom: 14px;
+    width: 100%;
+    flex-wrap: wrap;
   }
   .episodes-list {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    margin-top: 4px;
   }
   .episode-row {
     width: 100%;
-    padding: 11px 14px;
+    padding: 12px 14px;
     border-radius: 15px;
     background: rgba(0,0,0,0.28);
     border: 1px solid rgba(255,255,255,0.1);
@@ -687,13 +714,14 @@
     .container { padding: 0 12px; }
     .channels-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
     body.compact .channels-grid { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); }
-    .series-grid { grid-template-columns: 1fr; }
+    .series-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .btn { padding: 9px 12px; font-size: 13px; }
     .bottom-nav { height: 60px; border-radius: 20px; }
   }
 
   @media (min-width: 900px) {
     .channels-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+    .series-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
   }
 </style>
 </head>
@@ -752,6 +780,15 @@
     <h2 id="hSeries">المسلسلات</h2>
   </div>
   <div class="series-grid" id="seriesGrid"></div>
+
+  <div class="series-detail-box glass hidden" id="seriesDetailBox">
+    <div class="series-detail-head">
+      <h3 id="seriesDetailTitle">المسلسل</h3>
+      <button class="btn focusable" id="backToSeriesBtn" onclick="closeSeriesDetail()">← المسلسلات</button>
+    </div>
+    <div class="seg seasons-tabs" id="seasonsTabs"></div>
+    <div class="episodes-list" id="episodesList"></div>
+  </div>
 
   <div class="series-player-box glass hidden" id="seriesPlayerBox">
     <div class="series-player-top">
@@ -841,12 +878,23 @@
       id: 'lil-al-banafsaj',
       title: 'ليل البنفسج',
       poster: '',
-      episodes: [
+      seasons: [
         {
-          id: 's2-e1',
-          title: 'الموسم الثاني - الحلقة الأولى',
-          embedId: '01a22d74-42ff-793a-87dd-e7c0eb8fecf2',
-          url: 'https://app.videas.com/share/bjzaa_fMFQ3MsiF2QVrWM0uCpS29jOYkKVggCtgID0Y'
+          id: 's1',
+          title: 'الموسم الأول',
+          episodes: []
+        },
+        {
+          id: 's2',
+          title: 'الموسم الثاني',
+          episodes: [
+            {
+              id: 's2-e1',
+              title: 'الحلقة الأولى',
+              embedId: '01a22d74-42ff-793a-87dd-e7c0eb8fecf2',
+              url: 'https://app.videas.com/share/bjzaa_fMFQ3MsiF2QVrWM0uCpS29jOYkKVggCtgID0Y'
+            }
+          ]
         }
       ]
     }
@@ -869,7 +917,7 @@
       noPlaylists: 'لا توجد قوائم حالياً.<br>يمكنك إضافة قائمة جديدة من الإعدادات.',
       loadMore: 'تحميل المزيد',
       watchEp: 'تشغيل',
-      lastWatchedEp: 'آخر حلقة: ',
+      noEpisodes: 'لا توجد حلقات مضافة في هذا الموسم حالياً.',
       addPlaylistTitle: 'إضافة قائمة',
       addPlaylistBtn: '＋ إضافة قائمة',
       addPlaylistHint: 'أضف رابط M3U أو ارفع ملف قناة خاص بك.',
@@ -916,7 +964,7 @@
       noPlaylists: 'No playlists yet.<br>You can add a custom playlist from Settings.',
       loadMore: 'Load More Channels',
       watchEp: 'Play',
-      lastWatchedEp: 'Last episode: ',
+      noEpisodes: 'No episodes added for this season yet.',
       addPlaylistTitle: 'Add Playlist',
       addPlaylistBtn: '＋ Add Playlist',
       addPlaylistHint: 'Add an M3U URL or upload your own playlist file.',
@@ -963,7 +1011,7 @@
       noPlaylists: 'هیچ لیستێک نییە.<br>دەتوانیت لیستێک لە ڕێکخستنەکان زیاد بکەیت.',
       loadMore: 'بارکردنی زیاتر',
       watchEp: 'لێدان',
-      lastWatchedEp: 'دواین ئەڵقە: ',
+      noEpisodes: 'هیچ ئەڵقەیەک بۆ ئەم وەرزە زیاد نەکراوە.',
       addPlaylistTitle: 'زیادکردنی لیست',
       addPlaylistBtn: '＋ زیادکردنی لیست',
       addPlaylistHint: 'لینکی M3U بنووسە یان فایلێکی لیست باربکە.',
@@ -1037,6 +1085,7 @@
     $('searchInput').placeholder = tr('search');
     $('channelsEmpty').innerHTML = tr('channelsEmpty');
     $('hSeries').innerText = tr('series');
+    $('backToSeriesBtn').innerText = '← ' + tr('series');
     $('closeSeriesPlayerBtn').innerText = tr('close');
     $('hSettings').innerText = tr('settings');
     $('navHomeLabel').innerText = tr('home');
@@ -1060,6 +1109,7 @@
       $('cwDate').innerText = tr('selectHint');
     }
     renderSeries();
+    if (selectedSeriesId) renderSeriesDetail();
   }
 
   function applySettings() {
@@ -1190,14 +1240,11 @@
   }
 
   /* ================= Series Logic (Independent) ================= */
-  let seriesProgress = {};
-  try {
-    seriesProgress = JSON.parse(localStorage.getItem('volt_series_progress') || '{}');
-  } catch (e) {}
+  let selectedSeriesId = null;
+  let selectedSeasonId = null;
 
-  function saveSeriesProgress(seriesId, epTitle) {
-    seriesProgress[seriesId] = epTitle;
-    try { localStorage.setItem('volt_series_progress', JSON.stringify(seriesProgress)); } catch (e) {}
+  function isDirectImageUrl(url) {
+    return /^https?:\/\/.+\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(String(url || '').trim());
   }
 
   function renderSeries() {
@@ -1207,11 +1254,12 @@
 
     SERIES_LIST.forEach((s) => {
       const card = document.createElement('div');
-      card.className = 'series-card glass';
+      card.className = 'series-card glass focusable';
+      card.tabIndex = 0;
 
       const poster = document.createElement('div');
       poster.className = 'series-poster';
-      if (s.poster) {
+      if (isDirectImageUrl(s.poster)) {
         const img = document.createElement('img');
         img.src = s.poster;
         img.alt = s.title;
@@ -1226,45 +1274,86 @@
 
       const body = document.createElement('div');
       body.className = 'series-body';
-
       const titleEl = document.createElement('div');
       titleEl.className = 'series-title';
       titleEl.innerText = s.title;
-
-      const lastEp = seriesProgress[s.id];
-      const metaEl = document.createElement('div');
-      metaEl.className = 'series-meta';
-      metaEl.innerText = lastEp ? (tr('lastWatchedEp') + lastEp) : (s.episodes.length + ' ' + tr('series'));
-
-      const epList = document.createElement('div');
-      epList.className = 'episodes-list';
-
-      (s.episodes || []).forEach((ep) => {
-        const btn = document.createElement('button');
-        btn.className = 'episode-row focusable';
-        btn.innerHTML = '<span>' + esc(ep.title) + '</span><span class="episode-badge">' + esc(tr('watchEp')) + '</span>';
-        btn.onclick = () => playSeriesEpisode(s, ep);
-        epList.appendChild(btn);
-      });
-
       body.appendChild(titleEl);
-      body.appendChild(metaEl);
-      body.appendChild(epList);
+
       card.appendChild(poster);
       card.appendChild(body);
+      card.onclick = () => openSeriesDetail(s.id);
       grid.appendChild(card);
     });
   }
 
-  function playSeriesEpisode(seriesObj, epObj) {
+  function openSeriesDetail(seriesId) {
+    const s = SERIES_LIST.find((item) => item.id === seriesId);
+    if (!s) return;
+    selectedSeriesId = s.id;
+    const seasons = s.seasons || [];
+    const defaultSeason = seasons.find((sn) => (sn.episodes || []).length > 0) || seasons[0] || null;
+    selectedSeasonId = defaultSeason ? defaultSeason.id : null;
+
+    $('seriesGrid').classList.add('hidden');
+    $('seriesDetailBox').classList.remove('hidden');
+    renderSeriesDetail();
+  }
+
+  function closeSeriesDetail() {
+    selectedSeriesId = null;
+    selectedSeasonId = null;
+    closeSeriesPlayer();
+    $('seriesDetailBox').classList.add('hidden');
+    $('seriesGrid').classList.remove('hidden');
+  }
+
+  function renderSeriesDetail() {
+    const s = SERIES_LIST.find((item) => item.id === selectedSeriesId);
+    if (!s) return;
+
+    $('seriesDetailTitle').innerText = s.title;
+    const seasons = s.seasons || [];
+    const tabsBox = $('seasonsTabs');
+    tabsBox.innerHTML = '';
+
+    seasons.forEach((sn) => {
+      const btn = document.createElement('button');
+      btn.className = 'tab focusable' + (sn.id === selectedSeasonId ? ' active' : '');
+      btn.innerText = sn.title;
+      btn.onclick = () => {
+        selectedSeasonId = sn.id;
+        renderSeriesDetail();
+      };
+      tabsBox.appendChild(btn);
+    });
+
+    const epBox = $('episodesList');
+    epBox.innerHTML = '';
+    const activeSeason = seasons.find((sn) => sn.id === selectedSeasonId) || seasons[0];
+    const episodes = (activeSeason && activeSeason.episodes) || [];
+
+    if (!episodes.length) {
+      epBox.innerHTML = '<div class="empty-note">' + esc(tr('noEpisodes')) + '</div>';
+      return;
+    }
+
+    episodes.forEach((ep) => {
+      const row = document.createElement('button');
+      row.className = 'episode-row focusable';
+      row.innerHTML = '<span>' + esc(ep.title) + '</span><span class="episode-badge">' + esc(tr('watchEp')) + '</span>';
+      row.onclick = () => playSeriesEpisode(s, activeSeason, ep);
+      epBox.appendChild(row);
+    });
+  }
+
+  function playSeriesEpisode(seriesObj, seasonObj, epObj) {
     stopPlayback();
     $('playerOverlay').style.display = 'none';
-    saveSeriesProgress(seriesObj.id, epObj.title);
-    renderSeries();
 
     const box = $('seriesPlayerBox');
     const stage = $('seriesPlayerStage');
-    $('seriesPlayingTitle').innerText = seriesObj.title + ' — ' + epObj.title;
+    const labelParts = [seriesObj.title, seasonObj && seasonObj.title, epObj.title].filter(Boolean);
+    $('seriesPlayingTitle').innerText = labelParts.join(' — ');
     stage.innerHTML = '';
 
     if (epObj.embedId) {
