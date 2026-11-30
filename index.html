@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IPTV Smart Player - PS4 Edition</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<style>
+  :root {
+    --bg: #0f0f11;
+    --card: #1c1c21;
+    --card-hover: #27272e;
+    --accent: #ff4d4d;
+    --accent-dark: #4a181b;
+    --text: #ffffff;
+    --muted: #9a9aa6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding-bottom: 85px; overflow-x: hidden; }
+  
+  /* Header */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 24px; background: var(--bg); position: sticky; top: 0; z-index: 10;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 700; }
+  .logo-icon {
+    width: 34px; height: 34px; background: var(--accent); border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; font-weight: bold;
+  }
+
+  .container { max-width: 900px; margin: 0 auto; padding: 0 20px; }
+  h2 { font-size: 18px; margin: 14px 0; font-weight: 700; }
+
+  /* Continue Watching */
+  .continue-card {
+    background: var(--card); border-radius: 16px; padding: 14px 18px;
+    display: flex; align-items: center; justify-content: space-between;
+    border: 2px solid transparent; transition: 0.2s;
+  }
+  .continue-card:focus, .continue-card:hover { border-color: var(--accent); outline: none; }
+  .cw-left { display: flex; align-items: center; gap: 14px; }
+  .cw-thumb {
+    width: 56px; height: 56px; border-radius: 12px; background: #2b8a3e;
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px;
+  }
+  .cw-info small { color: var(--accent); font-weight: 600; display: block; }
+  .cw-info strong { font-size: 16px; display: block; margin: 2px 0; }
+  .cw-info span { color: var(--muted); font-size: 12px; }
+  .play-btn {
+    width: 44px; height: 44px; border-radius: 50%; background: var(--accent);
+    border: none; color: #fff; font-size: 16px; cursor: pointer;
+  }
+
+  /* Hero Banner */
+  .banner {
+    margin: 18px 0; height: 150px; border-radius: 18px;
+    background: radial-gradient(circle at center, #7a1216 0%, #14090a 85%);
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid #381517; text-align: center; padding: 20px;
+  }
+  .banner h3 { font-size: 20px; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+
+  /* Filter Tabs */
+  .tabs {
+    display: flex; background: var(--card); border-radius: 14px; padding: 5px; margin-bottom: 16px;
+  }
+  .tab {
+    flex: 1; text-align: center; padding: 10px; border-radius: 10px;
+    background: transparent; border: none; color: var(--muted); font-weight: 600; cursor: pointer;
+  }
+  .tab.active { background: var(--accent-dark); color: var(--accent); }
+
+  /* Playlist Item */
+  .playlist-card {
+    background: var(--card); border-radius: 16px; padding: 14px 18px; margin-bottom: 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    border: 2px solid transparent; cursor: pointer;
+  }
+  .playlist-card:focus, .playlist-card:hover { border-color: var(--accent); outline: none; }
+  .pl-left { display: flex; align-items: center; gap: 14px; }
+  .pl-icon {
+    width: 48px; height: 48px; border-radius: 12px; background: #4c46b6;
+    display: flex; align-items: center; justify-content: center; font-size: 22px;
+  }
+  .pl-actions button {
+    background: transparent; border: none; color: var(--muted); font-size: 18px;
+    margin-left: 12px; cursor: pointer; padding: 6px;
+  }
+  .pl-actions button:hover { color: var(--accent); }
+
+  /* Channels Grid */
+  .channels-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px;
+  }
+  .ch-item {
+    background: var(--card); padding: 14px; border-radius: 12px; cursor: pointer;
+    border: 2px solid transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .ch-item:focus, .ch-item:hover { border-color: var(--accent); background: var(--card-hover); outline: none; }
+
+  /* Floating Add Button */
+  .fab {
+    position: fixed; right: 24px; bottom: 88px; width: 58px; height: 58px;
+    border-radius: 50%; background: var(--accent); color: #fff; border: none;
+    font-size: 30px; cursor: pointer; box-shadow: 0 6px 20px rgba(255,77,77,0.4);
+  }
+
+  /* Bottom Navigation */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 68px;
+    background: #1a1112; display: flex; border-top: 1px solid #2e1b1d;
+  }
+  .nav-btn {
+    flex: 1; background: transparent; border: none; color: var(--muted);
+    font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+  .nav-btn.active { color: var(--accent); }
+
+  /* Modal & Player */
+  .modal, .player-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.88);
+    display: none; align-items: center; justify-content: center; z-index: 50; padding: 20px;
+  }
+  .modal-box {
+    background: var(--card); padding: 24px; border-radius: 18px; width: 100%; max-width: 440px;
+  }
+  .modal-box input {
+    width: 100%; padding: 12px; margin: 10px 0; border-radius: 10px;
+    border: 1px solid #333; background: #121215; color: #fff;
+  }
+  .btn-primary {
+    width: 100%; padding: 12px; border-radius: 10px; border: none;
+    background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; margin-top: 8px;
+  }
+  .player-box { width: 100%; max-width: 960px; }
+  video { width: 100%; border-radius: 14px; background: #000; max-height: 75vh; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo-icon">▶</div>
+    <span>IPTV Smart Player</span>
+  </div>
+  <button onclick="openAddModal()" style="background:none;border:none;color:#fff;font-size:22px;cursor:pointer;">⚙️</button>
+</header>
+
+<div class="container" id="homeView">
+  <h2>Continue watching</h2>
+  <div class="continue-card" tabindex="0" id="continueCard" onclick="resumeLastChannel()">
+    <div class="cw-left">
+      <div class="cw-thumb" id="cwLogo">TV</div>
+      <div class="cw-info">
+        <small>Resume</small>
+        <strong id="cwTitle">No channel played yet</strong>
+        <span id="cwDate">Select a playlist below</span>
+      </div>
+    </div>
+    <button class="play-btn">▶</button>
+  </div>
+
+  <div class="banner">
+    <h3>PS4 IPTV Media Hub • M3U & Live Streams</h3>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="filterPlaylists('all', this)">All</button>
+    <button class="tab" onclick="filterPlaylists('URL', this)">URL</button>
+    <button class="tab" onclick="filterPlaylists('File', this)">File</button>
+  </div>
+
+  <div id="playlistsContainer"></div>
+</div>
+
+<div class="container hidden" id="channelsView">
+  <h2 id="currentPlaylistTitle">Channels</h2>
+  <input type="text" id="searchInput" placeholder="Search channel..." oninput="renderChannels()"
+         style="width:100%;padding:12px;border-radius:12px;border:none;background:var(--card);color:#fff;margin-bottom:14px;">
+  <div class="channels-grid" id="channelsGrid"></div>
+</div>
+
+<button class="fab" onclick="openAddModal()">+</button>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="navHome" onclick="switchTab('home')">🏠 Home</button>
+  <button class="nav-btn" id="navChannel" onclick="switchTab('channel')">📺 Channel</button>
+</nav>
+
+<!-- Add Playlist Modal -->
+<div class="modal" id="addModal">
+  <div class="modal-box">
+    <h3>Add Playlist</h3>
+    <input type="text" id="plName" placeholder="Playlist Name (e.g. Sports & Movies)">
+    <input type="text" id="plUrl" placeholder="M3U URL (http://...)">
+    <div style="text-align:center;color:var(--muted);margin:6px 0;">OR Upload .m3u File</div>
+    <input type="file" id="plFile" accept=".m3u,.m3u8">
+    <button class="btn-primary" onclick="savePlaylist()">Save & Load</button>
+    <button class="btn-primary" style="background:#333;" onclick="closeAddModal()">Cancel</button>
+  </div>
+</div>
+
+<!-- Video Player Overlay -->
+<div class="player-overlay" id="playerOverlay">
+  <div class="player-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong id="playingTitle">Channel</strong>
+      <button onclick="closePlayer()" style="background:var(--accent);border:none;color:#fff;padding:8px 16px;border-radius:8px;cursor:pointer;">Close (O)</button>
+    </div>
+    <video id="videoPlayer" controls autoplay></video>
+  </div>
+</div>
+
+<script>
+  let playlists = JSON.parse(localStorage.getItem('ps4_iptv_playlists') || '[]');
+  let activeChannels = [];
+  let currentFilter = 'all';
+  let hls = null;
+
+  function renderPlaylists() {
+    const container = document.getElementById('playlistsContainer');
+    container.innerHTML = '';
+    const filtered = playlists.filter(p => currentFilter === 'all' || p.type === currentFilter);
+    if (!filtered.length) {
+      container.innerHTML = '<p style="color:var(--muted);text-align:center;padding:20px;">No playlists yet. Click + to add M3U URL or File.</p>';
+      return;
+    }
+    filtered.forEach((pl, idx) => {
+      const div = document.createElement('div');
+      div.className = 'playlist-card';
+      div.tabIndex = 0;
+      div.innerHTML = `
+        <div class="pl-left" onclick="openPlaylist(${idx})">
+          <div class="pl-icon">🎞️</div>
+          <div>
+            <strong>${pl.name}</strong>
+            <div style="color:var(--muted);font-size:13px;">${pl.channels.length} channels • ${pl.type}</div>
+          </div>
+        </div>
+        <div class="pl-actions">
+          <button onclick="deletePlaylist(${idx})">🗑️</button>
+        </div>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  function parseM3U(text) {
+    const lines = text.split(/\r?\n/);
+    const channels = [];
+    let currentName = 'Unknown Channel';
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (line.startsWith('#EXTINF:')) {
+        const commaIdx = line.lastIndexOf(',');
+        currentName = commaIdx !== -1 ? line.substring(commaIdx + 1).trim() : 'Channel';
+      } else if (line && !line.startsWith('#')) {
+        channels.push({ name: currentName, url: line });
+      }
+    }
+    return channels;
+  }
+
+  async function savePlaylist() {
+    const name = document.getElementById('plName').value.trim() || 'My Playlist';
+    const url = document.getElementById('plUrl').value.trim();
+    const fileInput = document.getElementById('plFile');
+
+    if (fileInput.files.length > 0) {
+      const text = await fileInput.files[0].text();
+      const channels = parseM3U(text);
+      playlists.push({ name, type: 'File', channels });
+      finishSave();
+    } else if (url) {
+      try {
+        const res = await fetch(url);
+        const text = await res.text();
+        const channels = parseM3U(text);
+        playlists.push({ name, type: 'URL', url, channels });
+        finishSave();
+      } catch (e) {
+        alert('Error fetching URL (CORS or network issue). Try uploading the .m3u file directly.');
+      }
+    }
+  }
+
+  function finishSave() {
+    localStorage.setItem('ps4_iptv_playlists', JSON.stringify(playlists));
+    closeAddModal();
+    renderPlaylists();
+  }
+
+  function deletePlaylist(idx) {
+    playlists.splice(idx, 1);
+    localStorage.setItem('ps4_iptv_playlists', JSON.stringify(playlists));
+    renderPlaylists();
+  }
+
+  function openPlaylist(idx) {
+    activeChannels = playlists[idx].channels;
+    document.getElementById('currentPlaylistTitle').innerText = playlists[idx].name + ` (${activeChannels.length})`;
+    switchTab('channel');
+    renderChannels();
+  }
+
+  function renderChannels() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    const grid = document.getElementById('channelsGrid');
+    grid.innerHTML = '';
+    // Limit rendered items to 200 at once for smooth PS4 performance
+    const list = activeChannels.filter(c => c.name.toLowerCase().includes(q)).slice(0, 200);
+    list.forEach(ch => {
+      const div = document.createElement('div');
+      div.className = 'ch-item';
+      div.tabIndex = 0;
+      div.innerText = ch.name;
+      div.onclick = () => playChannel(ch);
+      grid.appendChild(div);
+    });
+  }
+
+  function playChannel(ch) {
+    localStorage.setItem('ps4_iptv_last', JSON.stringify(ch));
+    updateContinueWatching();
+    document.getElementById('playingTitle').innerText = ch.name;
+    document.getElementById('playerOverlay').style.display = 'flex';
+    const video = document.getElementById('videoPlayer');
+
+    if (hls) { hls.destroy(); }
+    if (Hls.isSupported() && ch.url.includes('.m3u8')) {
+      hls = new Hls();
+      hls.loadSource(ch.url);
+      hls.attachMedia(video);
+    } else {
+      video.src = ch.url;
+    }
+    video.play().catch(() => {});
+  }
+
+  function closePlayer() {
+    const video = document.getElementById('videoPlayer');
+    video.pause();
+    video.src = '';
+    if (hls) { hls.destroy(); hls = null; }
+    document.getElementById('playerOverlay').style.display = 'none';
+  }
+
+  function updateContinueWatching() {
+    const last = JSON.parse(localStorage.getItem('ps4_iptv_last') || 'null');
+    if (last) {
+      document.getElementById('cwTitle').innerText = last.name;
+      document.getElementById('cwDate').innerText = new Date().toDateString();
+    }
+  }
+
+  function resumeLastChannel() {
+    const last = JSON.parse(localStorage.getItem('ps4_iptv_last') || 'null');
+    if (last) playChannel(last);
+  }
+
+  function switchTab(tab) {
+    document.getElementById('homeView').classList.toggle('hidden', tab !== 'home');
+    document.getElementById('channelsView').classList.toggle('hidden', tab !== 'channel');
+    document.getElementById('navHome').classList.toggle('active', tab === 'home');
+    document.getElementById('navChannel').classList.toggle('active', tab === 'channel');
+  }
+
+  function filterPlaylists(type, btn) {
+    currentFilter = type;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    renderPlaylists();
+  }
+
+  function openAddModal() { document.getElementById('addModal').style.display = 'flex'; }
+  function closeAddModal() { document.getElementById('addModal').style.display = 'none'; }
+
+  // PS4 Controller Back Button (Escape)
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closePlayer();
+      closeAddModal();
+    }
+  });
+
+  updateContinueWatching();
+  renderPlaylists();
+</script>
+</body>
+</html>
