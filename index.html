@@ -621,7 +621,7 @@
       hls.on(Hls.Events.ERROR, (_, data) => {
         if (!data.fatal) return;
         const code = data.response && data.response.code ? ' ' + data.response.code : '';
-        const reason = data.details + code;
+        const reason = data.details + code + (data.response && data.response.text ? ' - ' + String(data.response.text).slice(0, 80) : '');
 
         if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRecoveries < 2) {
           mediaRecoveries++;
