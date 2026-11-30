@@ -167,6 +167,13 @@
     font-size: 13px; color: #ffd43b; margin-top: 8px; text-align: center;
   }
   .player-box { width: 100%; max-width: 980px; }
+  .player-top {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap;
+  }
+  .player-actions { display: flex; gap: 8px; }
+  .small-btn {
+    background: #2b2b34; border: none; color: #fff; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 13px;
+  }
   video { width: 100%; border-radius: 14px; background: #000; max-height: 75vh; }
   .hidden { display: none !important; }
 </style>
@@ -244,9 +251,12 @@
 <!-- Video Player Overlay -->
 <div class="player-overlay" id="playerOverlay">
   <div class="player-box">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+    <div class="player-top">
       <strong id="playingTitle">Channel</strong>
-      <button onclick="closePlayer()" style="background:var(--accent);border:none;color:#fff;padding:8px 16px;border-radius:8px;cursor:pointer;">Close (O)</button>
+      <div class="player-actions">
+        <button class="small-btn" id="toggleModeBtn" onclick="switchStreamMode()">Switch Direct/Proxy</button>
+        <button onclick="closePlayer()" style="background:var(--accent);border:none;color:#fff;padding:8px 16px;border-radius:8px;cursor:pointer;">Close (O)</button>
+      </div>
     </div>
     <video id="videoPlayer" controls autoplay playsinline></video>
     <div id="playerError" style="color:#ff8787;font-size:13px;margin-top:8px;"></div>
@@ -261,6 +271,8 @@
   const PAGE_SIZE = 120;
   let currentFilter = 'all';
   let hls = null;
+  let currentChannelObj = null;
+  let forceProxyMode = false;
 
   try {
     playlists = JSON.parse(localStorage.getItem('ps4_iptv_playlists') || '[]');
@@ -539,7 +551,7 @@
       }
     };
 
-    if (Hls.isSupported() && (streamUrl.includes('.m3u8') || !streamUrl.match(/\.(mp4|mkv|avi)$/i))) {
+    if (Hls.isSupported() && (streamUrl.includes('.m3u8') || streamUrl.includes('/api/stream') || !streamUrl.match(/\.(mp4|mkv|avi)$/i))) {
       hls = new Hls({ enableWorker: false });
       hls.loadSource(streamUrl);
       hls.attachMedia(video);
@@ -557,12 +569,24 @@
   }
 
   function playChannel(ch) {
+    currentChannelObj = ch;
+    forceProxyMode = false;
     localStorage.setItem('ps4_iptv_last', JSON.stringify(ch));
     updateContinueWatching();
     document.getElementById('playingTitle').innerText = ch.name;
     document.getElementById('playerError').innerText = '';
     document.getElementById('playerOverlay').style.display = 'flex';
     startStreamInPlayer(ch.url, ch.name, false);
+  }
+
+  function switchStreamMode() {
+    if (!currentChannelObj) return;
+    forceProxyMode = !forceProxyMode;
+    const target = forceProxyMode
+      ? '/api/stream?url=' + encodeURIComponent(currentChannelObj.url)
+      : currentChannelObj.url;
+    document.getElementById('playerError').innerText = forceProxyMode ? 'Mode: Proxy' : 'Mode: Direct';
+    startStreamInPlayer(target, currentChannelObj.name, forceProxyMode);
   }
 
   function closePlayer() {
