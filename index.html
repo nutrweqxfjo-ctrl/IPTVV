@@ -247,7 +247,6 @@
   let currentFilter = 'all';
   let hls = null;
 
-  // Safe load from localStorage
   try {
     playlists = JSON.parse(localStorage.getItem('ps4_iptv_playlists') || '[]');
   } catch (e) {
@@ -256,7 +255,6 @@
 
   function persistPlaylists() {
     try {
-      // Save compact format [name, url] to fit up to ~15,000+ channels in localStorage
       const compact = playlists.map(p => ({
         name: p.name,
         type: p.type,
@@ -269,7 +267,6 @@
     }
   }
 
-  // Normalize compact format back to objects
   playlists = playlists.map(p => ({
     ...p,
     channels: (p.channels || []).map(c => Array.isArray(c) ? { name: c[0], url: c[1] } : c)
@@ -300,7 +297,12 @@
   }
 
   async function fetchWithFallback(url) {
-    // 1. Direct fetch first
+    const apiRes = await fetch('/api/fetch-m3u?url=' + encodeURIComponent(url));
+    if (apiRes.ok) {
+      const apiText = await apiRes.text();
+      if (apiText && apiText.includes('http')) return apiText;
+    }
+
     try {
       const res = await fetch(url);
       if (res.ok) {
@@ -309,7 +311,6 @@
       }
     } catch (_) {}
 
-    // 2. Fallback public CORS proxy if direct fetch is blocked by HTTPS/CORS
     const proxyUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
     const proxyRes = await fetch(proxyUrl);
     if (!proxyRes.ok) throw new Error('Proxy failed');
@@ -482,7 +483,6 @@
       hls.attachMedia(video);
       hls.on(Hls.Events.ERROR, function (_, data) {
         if (data.fatal) {
-          // Fallback to native video src if HLS fails
           hls.destroy();
           video.src = ch.url;
           video.play().catch(() => {
@@ -535,7 +535,6 @@
   function openAddModal() { document.getElementById('addModal').style.display = 'flex'; }
   function closeAddModal() { document.getElementById('addModal').style.display = 'none'; }
 
-  // Keyboard & PS4 Gamepad Navigation
   let gpIndex = 0;
   let lastGpMove = 0;
 
@@ -565,7 +564,6 @@
     const gp = gps[0];
     const now = Date.now();
     if (gp && now - lastGpMove > 180) {
-      // D-Pad: 12 Up, 13 Down, 14 Left, 15 Right | Buttons: 0 (X), 1 (O)
       if (gp.buttons[13]?.pressed || gp.buttons[15]?.pressed) {
         moveFocus(1);
         lastGpMove = now;
