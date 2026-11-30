@@ -270,7 +270,6 @@
 
   function persistPlaylists() {
     try {
-      // Compact format: [name, url, logo]
       const compact = playlists.map(p => ({
         name: p.name,
         type: p.type,
@@ -525,34 +524,45 @@
     }
   }
 
+  function startStreamInPlayer(streamUrl, chName, usedProxy = false) {
+    const video = document.getElementById('videoPlayer');
+    const errBox = document.getElementById('playerError');
+    if (hls) { hls.destroy(); hls = null; }
+
+    const tryProxyIfNeeded = () => {
+      if (!usedProxy) {
+        errBox.innerText = 'Trying stream proxy...';
+        const proxied = '/api/stream?url=' + encodeURIComponent(streamUrl);
+        startStreamInPlayer(proxied, chName, true);
+      } else {
+        errBox.innerText = 'Stream unavailable or geo-blocked in this browser/region.';
+      }
+    };
+
+    if (Hls.isSupported() && (streamUrl.includes('.m3u8') || !streamUrl.match(/\.(mp4|mkv|avi)$/i))) {
+      hls = new Hls({ enableWorker: false });
+      hls.loadSource(streamUrl);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.ERROR, function (_, data) {
+        if (data.fatal) {
+          tryProxyIfNeeded();
+        }
+      });
+    } else {
+      video.src = streamUrl;
+      video.onerror = () => tryProxyIfNeeded();
+    }
+
+    video.play().catch(() => {});
+  }
+
   function playChannel(ch) {
     localStorage.setItem('ps4_iptv_last', JSON.stringify(ch));
     updateContinueWatching();
     document.getElementById('playingTitle').innerText = ch.name;
     document.getElementById('playerError').innerText = '';
     document.getElementById('playerOverlay').style.display = 'flex';
-    const video = document.getElementById('videoPlayer');
-
-    if (hls) { hls.destroy(); hls = null; }
-
-    if (Hls.isSupported() && (ch.url.includes('.m3u8') || !ch.url.match(/\.(mp4|mkv|avi)$/i))) {
-      hls = new Hls({ enableWorker: false });
-      hls.loadSource(ch.url);
-      hls.attachMedia(video);
-      hls.on(Hls.Events.ERROR, function (_, data) {
-        if (data.fatal) {
-          hls.destroy();
-          video.src = ch.url;
-          video.play().catch(() => {
-            document.getElementById('playerError').innerText = 'Stream format or HTTP link blocked by browser.';
-          });
-        }
-      });
-    } else {
-      video.src = ch.url;
-    }
-
-    video.play().catch(() => {});
+    startStreamInPlayer(ch.url, ch.name, false);
   }
 
   function closePlayer() {
