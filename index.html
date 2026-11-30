@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>IPTV Smart Player - PS4 Edition</title>
-<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
 <style>
   :root {
     --bg: #0f0f11;
@@ -254,7 +254,7 @@
     <div class="player-top">
       <strong id="playingTitle">Channel</strong>
       <div class="player-actions">
-        <button class="small-btn" id="toggleModeBtn" onclick="switchStreamMode()">Switch Direct/Proxy</button>
+        <button class="small-btn" id="toggleModeBtn" onclick="switchStreamMode()">Mode: Auto</button>
         <button onclick="closePlayer()" style="background:var(--accent);border:none;color:#fff;padding:8px 16px;border-radius:8px;cursor:pointer;">Close (O)</button>
       </div>
     </div>
@@ -272,7 +272,12 @@
   let currentFilter = 'all';
   let hls = null;
   let currentChannelObj = null;
-  let forceProxyMode = false;
+
+  // Player state
+  let streamMode = 'auto';      // 'auto' | 'proxy' | 'direct'
+  let playToken = 0;            // invalidates callbacks from older play attempts
+  let startTimer = null;        // "no video started" timeout
+  const START_TIMEOUT_MS = 20000;
 
   try {
     playlists = JSON.parse(localStorage.getItem('ps4_iptv_playlists') || '[]');
@@ -536,64 +541,141 @@
     }
   }
 
-  function startStreamInPlayer(streamUrl, chName, usedProxy = false) {
+  /* ---------------- Player ---------------- */
+
+  // Xtream-style raw TS links (…/live/user/pass/123.ts) can't be played by browsers; the HLS twin can.
+  function normalizeStreamUrl(url) {
+    return url.replace(
+      /^(https?:\/\/[^\/]+\/(?:live\/)?[^\/]+\/[^\/]+\/\d+)\.ts(\?.*)?$/i,
+      '$1.m3u8$2'
+    );
+  }
+
+  function proxied(url) {
+    return '/api/stream?url=' + encodeURIComponent(url);
+  }
+
+  // Ordered list of ways to try this channel.
+  function buildAttempts(rawUrl) {
+    const url = normalizeStreamUrl(rawUrl);
+    const mixedContent = location.protocol === 'https:' && /^http:/i.test(url);
+    const direct = { src: url, orig: url, label: 'Direct' };
+    const proxy  = { src: proxied(url), orig: url, label: 'Proxy' };
+
+    if (streamMode === 'proxy') return [proxy];
+    if (streamMode === 'direct') return [direct];
+    // HTTP streams on an HTTPS page are blocked by the browser: skip the pointless direct try.
+    return mixedContent ? [proxy] : [direct, proxy];
+  }
+
+  function stopPlayback() {
+    clearTimeout(startTimer);
+    startTimer = null;
+    if (hls) { hls.destroy(); hls = null; }
+    const video = document.getElementById('videoPlayer');
+    video.onerror = null;
+    video.onplaying = null;
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+  }
+
+  function runAttempt(attempts, index, token, lastReason) {
+    if (token !== playToken) return;
     const video = document.getElementById('videoPlayer');
     const errBox = document.getElementById('playerError');
-    if (hls) { hls.destroy(); hls = null; }
+    stopPlayback();
 
-    const tryProxyIfNeeded = () => {
-      if (!usedProxy) {
-        errBox.innerText = 'Trying stream proxy...';
-        const proxied = '/api/stream?url=' + encodeURIComponent(streamUrl);
-        startStreamInPlayer(proxied, chName, true);
-      } else {
-        errBox.innerText = 'Stream unavailable or geo-blocked in this browser/region.';
-      }
-    };
-
-    if (Hls.isSupported() && (streamUrl.includes('.m3u8') || streamUrl.includes('/api/stream') || !streamUrl.match(/\.(mp4|mkv|avi)$/i))) {
-      hls = new Hls({ enableWorker: false });
-      hls.loadSource(streamUrl);
-      hls.attachMedia(video);
-      hls.on(Hls.Events.ERROR, function (_, data) {
-        if (data.fatal) {
-          tryProxyIfNeeded();
-        }
-      });
-    } else {
-      video.src = streamUrl;
-      video.onerror = () => tryProxyIfNeeded();
+    if (index >= attempts.length) {
+      errBox.innerText = 'Playback failed' + (lastReason ? ' (' + lastReason + ')' : '') +
+        '. The channel may be offline or geo-blocked.';
+      return;
     }
 
-    video.play().catch(() => {});
+    const attempt = attempts[index];
+    errBox.innerText = 'Connecting (' + attempt.label + ')...';
+
+    let finished = false;
+    const fail = (reason) => {
+      if (finished || token !== playToken) return;
+      finished = true;
+      runAttempt(attempts, index + 1, token, attempt.label + ': ' + reason);
+    };
+
+    video.onplaying = () => {
+      finished = true;
+      clearTimeout(startTimer);
+      errBox.innerText = '';
+    };
+    startTimer = setTimeout(() => fail('timeout'), START_TIMEOUT_MS);
+
+    const looksHls = /\.m3u8(\?|$)/i.test(attempt.orig);
+    const looksFile = /\.(mp4|mkv|avi|webm)(\?|$)/i.test(attempt.orig);
+
+    if (!looksFile && window.Hls && Hls.isSupported()) {
+      let mediaRecoveries = 0;
+      hls = new Hls({ enableWorker: false, manifestLoadingMaxRetry: 1, levelLoadingMaxRetry: 2 });
+      hls.loadSource(attempt.src);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => { video.play().catch(() => {}); });
+      hls.on(Hls.Events.ERROR, (_, data) => {
+        if (!data.fatal) return;
+        const code = data.response && data.response.code ? ' ' + data.response.code : '';
+        const reason = data.details + code;
+
+        if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRecoveries < 2) {
+          mediaRecoveries++;
+          hls.recoverMediaError();
+          return;
+        }
+        // Not an HLS playlist (e.g. raw stream without extension): let the video element try it natively.
+        if (!looksHls && data.details === Hls.ErrorDetails.MANIFEST_PARSING_ERROR) {
+          if (hls) { hls.destroy(); hls = null; }
+          video.onerror = () => fail('native playback error');
+          video.src = attempt.src;
+          video.play().catch(() => {});
+          return;
+        }
+        fail(reason);
+      });
+    } else {
+      // Native playback (Safari HLS, mp4, etc.)
+      video.onerror = () => fail('native playback error');
+      video.src = attempt.src;
+      video.play().catch(() => {});
+    }
+  }
+
+  function startChannel(ch) {
+    playToken++;
+    runAttempt(buildAttempts(ch.url), 0, playToken, '');
   }
 
   function playChannel(ch) {
     currentChannelObj = ch;
-    forceProxyMode = false;
+    streamMode = 'auto';
     localStorage.setItem('ps4_iptv_last', JSON.stringify(ch));
     updateContinueWatching();
     document.getElementById('playingTitle').innerText = ch.name;
     document.getElementById('playerError').innerText = '';
+    document.getElementById('toggleModeBtn').innerText = 'Mode: Auto';
     document.getElementById('playerOverlay').style.display = 'flex';
-    startStreamInPlayer(ch.url, ch.name, false);
+    startChannel(ch);
   }
 
   function switchStreamMode() {
     if (!currentChannelObj) return;
-    forceProxyMode = !forceProxyMode;
-    const target = forceProxyMode
-      ? '/api/stream?url=' + encodeURIComponent(currentChannelObj.url)
-      : currentChannelObj.url;
-    document.getElementById('playerError').innerText = forceProxyMode ? 'Mode: Proxy' : 'Mode: Direct';
-    startStreamInPlayer(target, currentChannelObj.name, forceProxyMode);
+    const order = ['auto', 'proxy', 'direct'];
+    streamMode = order[(order.indexOf(streamMode) + 1) % order.length];
+    document.getElementById('toggleModeBtn').innerText =
+      'Mode: ' + streamMode.charAt(0).toUpperCase() + streamMode.slice(1);
+    startChannel(currentChannelObj);
   }
 
   function closePlayer() {
-    const video = document.getElementById('videoPlayer');
-    video.pause();
-    video.src = '';
-    if (hls) { hls.destroy(); hls = null; }
+    playToken++;
+    stopPlayback();
+    document.getElementById('playerError').innerText = '';
     document.getElementById('playerOverlay').style.display = 'none';
   }
 
