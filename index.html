@@ -471,9 +471,9 @@
   }
   .series-player-box {
     border-radius: 22px;
-    padding: 14px;
+    padding: 12px;
     margin-top: 14px;
-    background: rgba(20,10,44,0.82);
+    background: rgba(16,8,36,0.92);
   }
   .series-player-top {
     display: flex;
@@ -493,15 +493,21 @@
   }
   .series-iframe-wrap {
     width: 100%;
-    aspect-ratio: 16 / 9;
+    min-height: 230px;
     border-radius: 16px;
     overflow: hidden;
     background: #000;
-    border: 1px solid var(--glass-b);
+    border: 1px solid rgba(167,139,250,0.28);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+  }
+  .series-iframe-wrap .videas-embed {
+    width: 100% !important;
+    min-height: 230px;
   }
   .series-iframe-wrap iframe {
     width: 100%;
     height: 100%;
+    min-height: 230px;
     border: 0;
     display: block;
   }
@@ -752,9 +758,7 @@
       <strong id="seriesPlayingTitle">المسلسل</strong>
       <button class="btn btn-primary focusable" id="closeSeriesPlayerBtn" onclick="closeSeriesPlayer()">✕ إغلاق</button>
     </div>
-    <div class="series-iframe-wrap">
-      <iframe id="seriesIframe" src="" allowfullscreen allow="autoplay; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-    </div>
+    <div class="series-iframe-wrap" id="seriesPlayerStage"></div>
   </div>
 </div>
 
@@ -841,6 +845,7 @@
         {
           id: 's2-e1',
           title: 'الموسم الثاني - الحلقة الأولى',
+          embedId: '01a22d74-42ff-793a-87dd-e7c0eb8fecf2',
           url: 'https://app.videas.com/share/bjzaa_fMFQ3MsiF2QVrWM0uCpS29jOYkKVggCtgID0Y'
         }
       ]
@@ -1258,15 +1263,36 @@
     renderSeries();
 
     const box = $('seriesPlayerBox');
-    const iframe = $('seriesIframe');
+    const stage = $('seriesPlayerStage');
     $('seriesPlayingTitle').innerText = seriesObj.title + ' — ' + epObj.title;
-    iframe.src = epObj.url;
+    stage.innerHTML = '';
+
+    if (epObj.embedId) {
+      const holder = document.createElement('div');
+      holder.className = 'videas-embed';
+      const sc = document.createElement('script');
+      sc.src = 'https://app.videas.com/embed.js';
+      sc.setAttribute('data-embed', epObj.embedId);
+      sc.setAttribute('data-aspect-ratio', '1.7778');
+      sc.async = true;
+      holder.appendChild(sc);
+      stage.appendChild(holder);
+    } else if (epObj.url) {
+      const iframe = document.createElement('iframe');
+      iframe.src = epObj.url;
+      iframe.allowFullscreen = true;
+      iframe.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture');
+      iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      stage.appendChild(iframe);
+    }
+
     box.classList.remove('hidden');
     box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
   function closeSeriesPlayer() {
-    $('seriesIframe').src = '';
+    const stage = $('seriesPlayerStage');
+    if (stage) stage.innerHTML = '';
     $('seriesPlayerBox').classList.add('hidden');
   }
 
