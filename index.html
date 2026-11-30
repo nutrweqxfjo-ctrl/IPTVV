@@ -46,17 +46,20 @@
     display: flex; align-items: center; justify-content: space-between;
     border: 2px solid transparent; transition: 0.15s; cursor: pointer;
   }
-  .cw-left { display: flex; align-items: center; gap: 14px; }
+  .cw-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
   .cw-thumb {
     width: 56px; height: 56px; border-radius: 12px; background: #2b8a3e;
     display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px;
+    overflow: hidden; flex-shrink: 0;
   }
+  .cw-thumb img { width: 100%; height: 100%; object-fit: contain; background: #121215; }
+  .cw-info { min-width: 0; }
   .cw-info small { color: var(--accent); font-weight: 600; display: block; }
-  .cw-info strong { font-size: 16px; display: block; margin: 2px 0; }
+  .cw-info strong { font-size: 16px; display: block; margin: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cw-info span { color: var(--muted); font-size: 12px; }
   .play-btn {
     width: 44px; height: 44px; border-radius: 50%; background: var(--accent);
-    border: none; color: #fff; font-size: 16px; cursor: pointer;
+    border: none; color: #fff; font-size: 16px; cursor: pointer; flex-shrink: 0;
   }
 
   /* Hero Banner */
@@ -96,17 +99,29 @@
   }
   .pl-actions button:hover { color: var(--accent); }
 
-  /* Channels Grid */
+  /* Channels Grid + Channel Logo */
   .channels-header {
     display: flex; justify-content: space-between; align-items: center; margin: 14px 0;
   }
   .channels-grid {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px;
   }
   .ch-item {
-    background: var(--card); padding: 14px; border-radius: 12px; cursor: pointer;
-    border: 2px solid transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    transition: 0.12s;
+    background: var(--card); padding: 10px 12px; border-radius: 12px; cursor: pointer;
+    border: 2px solid transparent; transition: 0.12s;
+    display: flex; align-items: center; gap: 12px; min-width: 0;
+  }
+  .ch-logo-box {
+    width: 42px; height: 42px; border-radius: 9px; background: #141418;
+    border: 1px solid #2b2b34; display: flex; align-items: center; justify-content: center;
+    overflow: hidden; flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--muted);
+  }
+  .ch-logo-box img {
+    width: 100%; height: 100%; object-fit: contain; display: block;
+  }
+  .ch-name {
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 14px; font-weight: 500; flex: 1;
   }
   .load-more-btn {
     width: 100%; padding: 14px; margin-top: 16px; border-radius: 12px;
@@ -243,7 +258,7 @@
   let activeChannels = [];
   let filteredChannels = [];
   let renderedCount = 0;
-  const PAGE_SIZE = 150;
+  const PAGE_SIZE = 120;
   let currentFilter = 'all';
   let hls = null;
 
@@ -255,11 +270,12 @@
 
   function persistPlaylists() {
     try {
+      // Compact format: [name, url, logo]
       const compact = playlists.map(p => ({
         name: p.name,
         type: p.type,
         url: p.url || '',
-        channels: p.channels.map(c => [c.name, c.url])
+        channels: p.channels.map(c => [c.name, c.url, c.logo || ''])
       }));
       localStorage.setItem('ps4_iptv_playlists', JSON.stringify(compact));
     } catch (e) {
@@ -269,28 +285,47 @@
 
   playlists = playlists.map(p => ({
     ...p,
-    channels: (p.channels || []).map(c => Array.isArray(c) ? { name: c[0], url: c[1] } : c)
+    channels: (p.channels || []).map(c => Array.isArray(c)
+      ? { name: c[0], url: c[1], logo: c[2] || '' }
+      : { name: c.name, url: c.url, logo: c.logo || '' }
+    )
   }));
+
+  function extractLogo(extinfLine) {
+    const match = extinfLine.match(/tvg-logo=["']([^"']+)["']/i);
+    return match ? match[1].trim() : '';
+  }
+
+  function getInitials(name) {
+    const clean = (name || 'TV').replace(/[^a-zA-Z0-9\u0600-\u06FF\s]/g, '').trim();
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (!parts.length) return 'TV';
+    return parts.slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  }
 
   function parseM3U(text) {
     const lines = text.split(/\r?\n/);
     const channels = [];
     let currentName = '';
+    let currentLogo = '';
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i].trim();
       if (!line) continue;
 
       if (line.startsWith('#EXTINF:')) {
+        currentLogo = extractLogo(line);
         const commaIdx = line.lastIndexOf(',');
         currentName = commaIdx !== -1 ? line.substring(commaIdx + 1).trim() : '';
       } else if (/^(https?|rtmp|rtsp):\/\//i.test(line)) {
         const fallbackName = line.split('/').pop().split('?')[0] || 'Channel ' + (channels.length + 1);
         channels.push({
           name: currentName || fallbackName,
-          url: line
+          url: line,
+          logo: currentLogo
         });
         currentName = '';
+        currentLogo = '';
       }
     }
     return channels;
@@ -453,10 +488,33 @@
       const div = document.createElement('div');
       div.className = 'ch-item focusable';
       div.tabIndex = 0;
-      div.innerText = ch.name;
+
+      const logoBox = document.createElement('div');
+      logoBox.className = 'ch-logo-box';
+
+      if (ch.logo) {
+        const img = document.createElement('img');
+        img.src = ch.logo;
+        img.alt = ch.name;
+        img.loading = 'lazy';
+        img.onerror = () => {
+          logoBox.innerHTML = `<span>${getInitials(ch.name)}</span>`;
+        };
+        logoBox.appendChild(img);
+      } else {
+        logoBox.innerHTML = `<span>${getInitials(ch.name)}</span>`;
+      }
+
+      const nameEl = document.createElement('div');
+      nameEl.className = 'ch-name';
+      nameEl.innerText = ch.name;
+
+      div.appendChild(logoBox);
+      div.appendChild(nameEl);
       div.onclick = () => playChannel(ch);
       grid.appendChild(div);
     });
+
     renderedCount += slice.length;
     const moreBtn = document.getElementById('loadMoreBtn');
     if (renderedCount < filteredChannels.length) {
@@ -507,9 +565,15 @@
 
   function updateContinueWatching() {
     const last = JSON.parse(localStorage.getItem('ps4_iptv_last') || 'null');
+    const thumb = document.getElementById('cwLogo');
     if (last) {
       document.getElementById('cwTitle').innerText = last.name;
       document.getElementById('cwDate').innerText = new Date().toDateString();
+      if (last.logo) {
+        thumb.innerHTML = `<img src="${last.logo}" alt="${last.name}" onerror="this.parentElement.innerHTML='${getInitials(last.name)}'">`;
+      } else {
+        thumb.innerHTML = getInitials(last.name);
+      }
     }
   }
 
