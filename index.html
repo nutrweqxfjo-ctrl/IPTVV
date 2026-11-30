@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#0b0618">
 <title>VOLT SMART TV</title>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <style>
   :root {
     --bg: #0b0618;
@@ -490,27 +493,31 @@
   </div>
 </div>
 
-<!-- SECRET ADMIN & VISITORS -->
+<!-- FIREBASE AUTH ADMIN & VISITORS -->
 <div class="container hidden" id="adminView">
   <div class="section-head">
     <h2>الإدارة والزيارات</h2>
     <div style="display:flex;gap:8px;">
-      <button class="btn btn-sm focusable hidden" id="lockAdminBtn" onclick="lockAdmin()">قفل</button>
+      <button class="btn btn-sm focusable hidden" id="lockAdminBtn" onclick="lockAdmin()">تسجيل خروج</button>
       <button class="btn btn-sm focusable" onclick="switchTab('home')">إغلاق</button>
     </div>
   </div>
 
   <div class="admin-card glass" id="adminAuthCard">
-    <h3 style="margin-bottom:8px;">دخول المشرف</h3>
-    <p style="color:var(--muted);font-size:13px;margin-bottom:10px;">أدخل رمز الإدارة السري.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-      <input type="password" id="adminPinInput" class="field-input" style="max-width:220px;" placeholder="رمز الإدارة">
-      <button class="btn btn-primary focusable" onclick="unlockAdmin()">دخول</button>
+    <h3 style="margin-bottom:8px;">دخول المشرف (Firebase)</h3>
+    <p style="color:var(--muted);font-size:13px;margin-bottom:10px;">مسموح فقط للحسابات المفعلة في Firebase Authentication (البريد وكلمة المرور).</p>
+    <div class="form-grid">
+      <input type="email" id="adminEmailInput" class="field-input" placeholder="البريد الإلكتروني للمشرف">
+      <input type="password" id="adminPinInput" class="field-input" placeholder="كلمة المرور">
+    </div>
+    <div style="margin-top:10px;">
+      <button class="btn btn-primary focusable" onclick="unlockAdmin()">تسجيل الدخول</button>
     </div>
     <div id="adminAuthMsg" class="status-msg" style="text-align:start;"></div>
   </div>
 
   <div id="adminPanel" class="hidden">
+    <div style="color:var(--ok);font-size:12px;margin-bottom:10px;" id="adminSessionEmail"></div>
     <div class="seg admin-subtabs">
       <button class="tab active focusable" id="admTabPublish" onclick="switchAdminTab('publish', this)">نشر وتعديل</button>
       <button class="tab focusable" id="admTabVisitors" onclick="switchAdminTab('visitors', this)">الزيارات والزائرين</button>
@@ -664,10 +671,36 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  /* ================= Firebase Config (ضع بيانات مشروعك هنا) ================= */
+  const FIREBASE_CONFIG = {
+    apiKey: "YOUR_FIREBASE_API_KEY",
+    authDomain: "YOUR_PROJECT.firebaseapp.com",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT.appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID"
+  };
+
+  let fbApp = null;
+  let fbAuth = null;
+  let fbDb = null;
+  let firebaseReady = false;
+  let currentAdminUser = null;
+
+  try {
+    if (FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith('YOUR_')) {
+      fbApp = firebase.initializeApp(FIREBASE_CONFIG);
+      fbAuth = firebase.auth();
+      fbDb = firebase.firestore();
+      firebaseReady = true;
+    }
+  } catch (e) {
+    firebaseReady = false;
+  }
+
   /* ================= Secret Access Config (30 Taps on Brand Logo) ================= */
   const DEFAULT_PLAYLIST_NAME = 'القنوات الرئيسية';
   const DEFAULT_PLAYLIST_URL = 'https://iptv.llc';
-  const ADMIN_PIN = '2026';
   const SECRET_HASH = '#volt-admin-2026';
   const REQUIRED_BRAND_TAPS = 30;
   let secretTapCount = 0;
@@ -723,8 +756,31 @@
     seriesList = INITIAL_SERIES.slice();
   }
 
-  function saveSeriesData() {
+  async function saveSeriesData() {
     try { localStorage.setItem('volt_series_v1', JSON.stringify(seriesList)); } catch (e) {}
+    if (firebaseReady && fbDb && currentAdminUser) {
+      try {
+        await fbDb.collection('volt_data').doc('series').set({
+          items: seriesList,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          updatedBy: currentAdminUser.email || ''
+        });
+      } catch (e) {}
+    }
+  }
+
+  async function loadSeriesFromFirebase() {
+    if (!firebaseReady || !fbDb) return;
+    try {
+      const doc = await fbDb.collection('volt_data').doc('series').get();
+      if (doc.exists && Array.isArray(doc.data().items) && doc.data().items.length) {
+        seriesList = doc.data().items;
+        try { localStorage.setItem('volt_series_v1', JSON.stringify(seriesList)); } catch (e) {}
+        renderSeries();
+        if (selectedSeriesId) renderSeriesDetail();
+        if (currentAdminUser) refreshAdminUI();
+      }
+    } catch (e) {}
   }
 
   /* ================= Visits & Visitors Analytics ================= */
@@ -758,32 +814,80 @@
     return `${os} · ${browser} · ${window.screen.width}x${window.screen.height} · ${navigator.language || 'ar'}`;
   }
 
-  function recordVisitEvent(actionLabel) {
+  async function recordVisitEvent(actionLabel, isEpisodePlay) {
     analytics.totalVisits += 1;
+    if (isEpisodePlay) analytics.episodePlays += 1;
     let visitorId = localStorage.getItem('volt_visitor_id');
     if (!visitorId) {
       visitorId = 'V-' + Math.random().toString(36).slice(2, 7).toUpperCase();
       localStorage.setItem('volt_visitor_id', visitorId);
     }
-    analytics.visitors.unshift({
+    const entry = {
       id: visitorId,
       time: new Date().toLocaleString('ar-IQ'),
       device: detectDeviceInfo(),
       activity: actionLabel || 'دخول المنصة'
-    });
+    };
+    analytics.visitors.unshift(entry);
     if (analytics.visitors.length > 50) analytics.visitors.length = 50;
     saveAnalytics();
+
+    if (firebaseReady && fbDb) {
+      try {
+        await fbDb.collection('volt_data').doc('stats').set({
+          totalVisits: firebase.firestore.FieldValue.increment(1),
+          episodePlays: firebase.firestore.FieldValue.increment(isEpisodePlay ? 1 : 0)
+        }, { merge: true });
+        await fbDb.collection('volt_visitors').add(Object.assign({}, entry, {
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        }));
+      } catch (e) {}
+    }
   }
 
-  /* ================= Translations & Settings ================= */
+  async function syncVisitorsFromFirebase() {
+    if (!firebaseReady || !fbDb || !currentAdminUser) return;
+    try {
+      const statsDoc = await fbDb.collection('volt_data').doc('stats').get();
+      if (statsDoc.exists) {
+        analytics.totalVisits = Number(statsDoc.data().totalVisits || analytics.totalVisits || 0);
+        analytics.episodePlays = Number(statsDoc.data().episodePlays || analytics.episodePlays || 0);
+      }
+      const snap = await fbDb.collection('volt_visitors').orderBy('createdAt', 'desc').limit(50).get();
+      const cloudLogs = [];
+      snap.forEach((d) => {
+        const data = d.data();
+        cloudLogs.push({
+          docId: d.id,
+          id: data.id || 'V-CLOUD',
+          time: data.time || '',
+          device: data.device || '',
+          activity: data.activity || ''
+        });
+      });
+      if (cloudLogs.length) analytics.visitors = cloudLogs;
+      saveAnalytics();
+      renderVisitorsDashboard();
+    } catch (e) {}
+  }
+
+  /* ================= Multi-Language Translations & Settings ================= */
   const I18N = {
     ar: {
+      continueWatching: 'متابعة المشاهدة', resume: 'استئناف',
       noChannel: 'لم يتم تشغيل أي قناة بعد', selectHint: 'افتح قائمة القنوات الرئيسية واختر قناة',
+      myPlaylists: 'قوائمي', all: 'الكل', url: 'رابط', file: 'ملف',
+      channels: 'القنوات', back: '← رجوع', searchPlaceholder: 'ابحث عن قناة...',
+      emptyChannels: 'لا توجد قائمة مفتوحة حالياً.<br>اذهب إلى الرئيسية واختر القائمة لعرض قنواتها.',
+      series: 'المسلسلات', backToSeries: '← المسلسلات', close: '✕ إغلاق',
+      settings: 'الإعدادات', navHome: 'الرئيسية', navChannel: 'القنوات',
+      navSeries: 'المسلسلات', navSettings: 'الإعدادات',
       noPlaylists: 'لا توجد قوائم حالياً.<br>يمكنك إضافة قائمة جديدة من الإعدادات.',
       loadMore: 'تحميل المزيد', watchEp: 'تشغيل',
       noEpisodes: 'لا توجد حلقات مضافة في هذا الموسم حالياً.',
       modePrefix: 'الوضع: ', modeAuto: 'تلقائي', modeProxy: 'بروكسي', modeDirect: 'مباشر',
       gPlayback: 'التشغيل', gInterface: 'الواجهة', gData: 'البيانات والقوائم',
+      sLang: 'اللغة', sLangHint: 'تغيير لغة الواجهة والاتجاه.',
       sMode: 'الاتصال', sModeHint: 'التلقائي يجرب المباشر أولاً ثم البروكسي.',
       sBuffer: 'التخزين المؤقت', sBufferHint: 'مستقر = تشغيل أنعم على الإنترنت الضعيف.',
       sQual: 'الجودة الافتراضية', sQualHint: 'اختر منخفضة إذا كان الإنترنت ضعيفاً.',
@@ -795,12 +899,146 @@
       sReset: 'إعادة ضبط الإعدادات', sResetHint: 'استعادة الإعدادات الافتراضية.', reset: 'ضبط',
       sDelAll: 'حذف القوائم المضافة', sDelAllHint: 'حذف القوائم الإضافية والاحتفاظ بالقنوات الرئيسية.', del: 'حذف',
       addPlaylistTitle: 'إضافة قائمة', addPlaylistHint: 'أضف رابط M3U أو ارفع ملف قناة خاص بك.', addPlaylistBtn: '＋ إضافة قائمة',
+      modalTitle: 'إضافة قائمة', plNamePh: 'اسم القائمة', plUrlPh: 'رابط M3U (http://... أو https://...)',
+      orLine: '— أو رفع ملف —', cancelBtn: 'إلغاء', saveBtn: 'حفظ وتحميل',
       confirmClear: 'مسح سجل المشاهدة؟', confirmReset: 'إعادة ضبط جميع الإعدادات؟',
       confirmDelAll: 'حذف القوائم المضافة والعودة للقنوات الرئيسية؟', confirmDelOne: 'حذف هذه القائمة؟',
       about: 'VOLT SMART TV · الأسهم: تنقل · X: اختيار · O: رجوع'
+    },
+    en: {
+      continueWatching: 'Continue Watching', resume: 'RESUME',
+      noChannel: 'No channel played yet', selectHint: 'Open a playlist and pick a channel',
+      myPlaylists: 'My Playlists', all: 'All', url: 'URL', file: 'File',
+      channels: 'Channels', back: '← Back', searchPlaceholder: 'Search channels...',
+      emptyChannels: 'No playlist open.<br>Go to Home and choose a playlist.',
+      series: 'Series', backToSeries: '← Series', close: '✕ Close',
+      settings: 'Settings', navHome: 'Home', navChannel: 'Channels',
+      navSeries: 'Series', navSettings: 'Settings',
+      noPlaylists: 'No playlists yet.<br>Add one from Settings.',
+      loadMore: 'Load more', watchEp: 'Watch',
+      noEpisodes: 'No episodes added in this season yet.',
+      modePrefix: 'Mode: ', modeAuto: 'Auto', modeProxy: 'Proxy', modeDirect: 'Direct',
+      gPlayback: 'Playback', gInterface: 'Interface', gData: 'Data & Playlists',
+      sLang: 'Language', sLangHint: 'Switch interface language and layout direction.',
+      sMode: 'Connection', sModeHint: 'Auto tries direct first, then proxy.',
+      sBuffer: 'Buffer', sBufferHint: 'Stable gives smoother playback on weak connections.',
+      sQual: 'Default Quality', sQualHint: 'Choose Low if your connection is slow.',
+      sRecon: 'Auto Reconnect', sReconHint: 'Automatically restart stream if interrupted.',
+      sVol: 'Default Volume', sLogos: 'Channel Logos', sLogosHint: 'Turn off to load playlists faster.',
+      sSize: 'Card Size', fast: 'Fast', balanced: 'Balanced', stable: 'Stable',
+      auto: 'Auto', low: 'Low', high: 'High', normal: 'Normal', compact: 'Compact',
+      sHist: 'Watch History', sHistHint: 'Clear the Continue Watching card.', clear: 'Clear',
+      sReset: 'Reset Settings', sResetHint: 'Restore default preferences.', reset: 'Reset',
+      sDelAll: 'Delete Added Playlists', sDelAllHint: 'Remove extra playlists and keep the main list.', del: 'Delete',
+      addPlaylistTitle: 'Add Playlist', addPlaylistHint: 'Add an M3U URL or upload your own channel file.', addPlaylistBtn: '＋ Add Playlist',
+      modalTitle: 'Add Playlist', plNamePh: 'Playlist Name', plUrlPh: 'M3U URL (http://... or https://...)',
+      orLine: '— or upload file —', cancelBtn: 'Cancel', saveBtn: 'Save & Load',
+      confirmClear: 'Clear watch history?', confirmReset: 'Reset all settings to defaults?',
+      confirmDelAll: 'Delete added playlists and keep the main list?', confirmDelOne: 'Delete this playlist?',
+      about: 'VOLT SMART TV · D-Pad: Navigate · X: Select · O: Back'
+    },
+    ku: {
+      continueWatching: 'بەردەوامبوون لە سەیرکردن', resume: 'بەردەوامبە',
+      noChannel: 'هیچ کەناڵێک لێنەدراوە', selectHint: 'لیستی کەناڵە سەرەکییەکان بکەرەوە و کەناڵێک هەڵبژێرە',
+      myPlaylists: 'لیستەکانم', all: 'هەمووی', url: 'بەستەر', file: 'فایل',
+      channels: 'کەناڵەکان', back: '← گەڕانەوە', searchPlaceholder: 'گەڕان بۆ کەناڵ...',
+      emptyChannels: 'هیچ لیستێک کراوە نییە.<br>بڕۆ بۆ سەرەتا و لیستێک هەڵبژێرە.',
+      series: 'زنجیرەکان', backToSeries: '← زنجیرەکان', close: '✕ داخستن',
+      settings: 'ڕێکخستنەکان', navHome: 'سەرەتا', navChannel: 'کەناڵەکان',
+      navSeries: 'زنجیرەکان', navSettings: 'ڕێکخستنەکان',
+      noPlaylists: 'هیچ لیستێک نییە.<br>لە ڕێکخستنەکان لیستێک زیاد بکە.',
+      loadMore: 'زیاتر پیشان بدە', watchEp: 'لێدان',
+      noEpisodes: 'هیچ ئەڵقەیەک لەم وەرزەدا زیاد نەکراوە.',
+      modePrefix: 'دۆخ: ', modeAuto: 'خۆکار', modeProxy: 'پرۆکسی', modeDirect: 'ڕاستەوخۆ',
+      gPlayback: 'لێدان', gInterface: 'ڕووکار', gData: 'داتا و لیستەکان',
+      sLang: 'زمان', sLangHint: 'گۆڕینی زمانی ڕووکار و ئاراستە.',
+      sMode: 'پەیوەندی', sModeHint: 'خۆکار سەرەتا ڕاستەوخۆ تاقی دەکاتەوە و پاشان پرۆکسی.',
+      sBuffer: 'بافەر', sBufferHint: 'جێگیر بۆ ئینتەرنێتی لاواز نەرمترە.',
+      sQual: 'کوالێتی بنەڕەتی', sQualHint: 'نزم هەڵبژێرە ئەگەر ئینتەرنێت خاوە.',
+      sRecon: 'پەیوەستبوونەوەی خۆکار', sReconHint: 'دووبارە لێدانی پەخش لەکاتی وەستان.',
+      sVol: 'دەنگی بنەڕەتی', sLogos: 'لۆگۆی کەناڵەکان', sLogosHint: 'بیکوژێنەرەوە بۆ خێراتر بارکردنی لیستەکان.',
+      sSize: 'قەبارەی کارتەکان', fast: 'خێرا', balanced: 'هاوسەنگ', stable: 'جێگیر',
+      auto: 'خۆکار', low: 'نزم', high: 'بەرز', normal: 'ئاسایی', compact: 'بچووک',
+      sHist: 'مێژووی سەیرکردن', sHistHint: 'سڕینەوەی کارتی بەردەوامبوون.', clear: 'سڕینەوە',
+      sReset: 'ڕێکخستنەوەی ڕێکخستنەکان', sResetHint: 'گەڕانەوە بۆ دۆخی بنەڕەتی.', reset: 'ڕێکخستنەوە',
+      sDelAll: 'سڕینەوەی لیستە زیادکراوەکان', sDelAllHint: 'سڕینەوەی لیستە زیادکراوەکان و هێشتنەوەی لیستی سەرەکی.', del: 'سڕینەوە',
+      addPlaylistTitle: 'زیادکردنی لیست', addPlaylistHint: 'بەستەری M3U زیاد بکە یان فایلی کەناڵەکەت بار بکە.', addPlaylistBtn: '＋ زیادکردنی لیست',
+      modalTitle: 'زیادکردنی لیست', plNamePh: 'ناوی لیست', plUrlPh: 'بەستەری M3U (http://... یان https://...)',
+      orLine: '— یان بارکردنی فایل —', cancelBtn: 'پاشگەزبوونەوە', saveBtn: 'پاشەکەوت و بارکردن',
+      confirmClear: 'مێژووی سەیرکردن بسڕدرێتەوە؟', confirmReset: 'هەموو ڕێکخستنەکان بگەڕێندرێنەوە بۆ بنەڕەتی؟',
+      confirmDelAll: 'لیستە زیادکراوەکان بسڕدرێنەوە و لیستی سەرەکی بمێنێتەوە؟', confirmDelOne: 'ئەم لیستە بسڕدرێتەوە؟',
+      about: 'VOLT SMART TV · ئاڕاستەکان: گەڕان · X: هەڵبژاردن · O: گەڕانەوە'
+    },
+    fr: {
+      continueWatching: 'Reprendre le visionnage', resume: 'REPRENDRE',
+      noChannel: 'Aucune chaîne lancée', selectHint: 'Ouvrez une playlist et choisissez une chaîne',
+      myPlaylists: 'Mes Playlists', all: 'Tout', url: 'Lien', file: 'Fichier',
+      channels: 'Chaînes', back: '← Retour', searchPlaceholder: 'Rechercher une chaîne...',
+      emptyChannels: 'Aucune playlist ouverte.<br>Allez à Accueil et choisissez une playlist.',
+      series: 'Séries', backToSeries: '← Séries', close: '✕ Fermer',
+      settings: 'Paramètres', navHome: 'Accueil', navChannel: 'Chaînes',
+      navSeries: 'Séries', navSettings: 'Paramètres',
+      noPlaylists: 'Aucune playlist pour le moment.<br>Ajoutez-en une dans Paramètres.',
+      loadMore: 'Charger plus', watchEp: 'Lire',
+      noEpisodes: 'Aucun épisode ajouté dans cette saison pour le moment.',
+      modePrefix: 'Mode : ', modeAuto: 'Auto', modeProxy: 'Proxy', modeDirect: 'Direct',
+      gPlayback: 'Lecture', gInterface: 'Interface', gData: 'Données & Playlists',
+      sLang: 'Langue', sLangHint: 'Changer la langue et le sens de lecture.',
+      sMode: 'Connexion', sModeHint: 'Auto essaie le direct puis le proxy.',
+      sBuffer: 'Mémoire tampon', sBufferHint: 'Stable offre une lecture plus fluide sur connexion faible.',
+      sQual: 'Qualité par défaut', sQualHint: 'Choisissez Basse si votre connexion est lente.',
+      sRecon: 'Reconnexion auto', sReconHint: 'Relance automatiquement le flux en cas d’interruption.',
+      sVol: 'Volume par défaut', sLogos: 'Logos des chaînes', sLogosHint: 'Désactiver pour charger les listes plus vite.',
+      sSize: 'Taille des cartes', fast: 'Rapide', balanced: 'Équilibré', stable: 'Stable',
+      auto: 'Auto', low: 'Basse', high: 'Haute', normal: 'Normal', compact: 'Compact',
+      sHist: 'Historique', sHistHint: 'Effacer la carte Reprendre le visionnage.', clear: 'Effacer',
+      sReset: 'Réinitialiser', sResetHint: 'Restaurer les paramètres par défaut.', reset: 'Réinitialiser',
+      sDelAll: 'Supprimer playlists ajoutées', sDelAllHint: 'Supprimer les listes ajoutées et garder la liste principale.', del: 'Supprimer',
+      addPlaylistTitle: 'Ajouter une playlist', addPlaylistHint: 'Ajoutez un lien M3U ou importez un fichier.', addPlaylistBtn: '＋ Ajouter playlist',
+      modalTitle: 'Ajouter une playlist', plNamePh: 'Nom de la playlist', plUrlPh: 'Lien M3U (http://... ou https://...)',
+      orLine: '— ou importer un fichier —', cancelBtn: 'Annuler', saveBtn: 'Enregistrer',
+      confirmClear: 'Effacer l’historique de visionnage ?', confirmReset: 'Réinitialiser tous les paramètres ?',
+      confirmDelAll: 'Supprimer les playlists ajoutées et garder la liste principale ?', confirmDelOne: 'Supprimer cette playlist ?',
+      about: 'VOLT SMART TV · Flèches : Naviguer · X : Choisir · O : Retour'
+    },
+    es: {
+      continueWatching: 'Seguir viendo', resume: 'CONTINUAR',
+      noChannel: 'Aún no se ha reproducido ningún canal', selectHint: 'Abre una lista y elige un canal',
+      myPlaylists: 'Mis Listas', all: 'Todo', url: 'Enlace', file: 'Archivo',
+      channels: 'Canales', back: '← Volver', searchPlaceholder: 'Buscar canal...',
+      emptyChannels: 'No hay ninguna lista abierta.<br>Ve a Inicio y elige una lista.',
+      series: 'Series', backToSeries: '← Series', close: '✕ Cerrar',
+      settings: 'Ajustes', navHome: 'Inicio', navChannel: 'Canales',
+      navSeries: 'Series', navSettings: 'Ajustes',
+      noPlaylists: 'No hay listas todavía.<br>Añade una desde Ajustes.',
+      loadMore: 'Cargar más', watchEp: 'Ver',
+      noEpisodes: 'Aún no hay episodios añadidos en esta temporada.',
+      modePrefix: 'Modo: ', modeAuto: 'Auto', modeProxy: 'Proxy', modeDirect: 'Directo',
+      gPlayback: 'Reproducción', gInterface: 'Interfaz', gData: 'Datos y Listas',
+      sLang: 'Idioma', sLangHint: 'Cambiar idioma de la interfaz y dirección.',
+      sMode: 'Conexión', sModeHint: 'Auto prueba directo primero y luego proxy.',
+      sBuffer: 'Búfer', sBufferHint: 'Estable ofrece reproducción más fluida con mala conexión.',
+      sQual: 'Calidad por defecto', sQualHint: 'Elige Baja si tu conexión es lenta.',
+      sRecon: 'Reconexión automática', sReconHint: 'Reinicia la transmisión si se interrumpe.',
+      sVol: 'Volumen por defecto', sLogos: 'Logos de canales', sLogosHint: 'Desactívalos para cargar más rápido.',
+      sSize: 'Tamaño de tarjetas', fast: 'Rápido', balanced: 'Equilibrado', stable: 'Estable',
+      auto: 'Auto', low: 'Baja', high: 'Alta', normal: 'Normal', compact: 'Compacto',
+      sHist: 'Historial', sHistHint: 'Borrar la tarjeta de Seguir viendo.', clear: 'Borrar',
+      sReset: 'Restablecer ajustes', sResetHint: 'Restaurar valores predeterminados.', reset: 'Restablecer',
+      sDelAll: 'Borrar listas añadidas', sDelAllHint: 'Eliminar listas añadidas y mantener la principal.', del: 'Borrar',
+      addPlaylistTitle: 'Añadir lista', addPlaylistHint: 'Añade un enlace M3U o sube tu archivo.', addPlaylistBtn: '＋ Añadir lista',
+      modalTitle: 'Añadir lista', plNamePh: 'Nombre de la lista', plUrlPh: 'Enlace M3U (http://... o https://...)',
+      orLine: '— o subir archivo —', cancelBtn: 'Cancelar', saveBtn: 'Guardar y cargar',
+      confirmClear: '¿Borrar historial de reproducción?', confirmReset: '¿Restablecer todos los ajustes?',
+      confirmDelAll: '¿Borrar listas añadidas y mantener la principal?', confirmDelOne: '¿Borrar esta lista?',
+      about: 'VOLT SMART TV · Cruceta: Navegar · X: Elegir · O: Atrás'
     }
   };
-  function tr(key) { return (I18N.ar && I18N.ar[key]) || key; }
+
+  function tr(key) {
+    const langDict = I18N[settings.lang] || I18N.ar;
+    return (langDict && langDict[key]) || I18N.ar[key] || key;
+  }
 
   const DEFAULT_SETTINGS = {
     lang: 'ar', mode: 'auto', buffer: 'stable', quality: 'auto',
@@ -816,7 +1054,47 @@
   }
 
   function applySettings() {
+    const isRtl = settings.lang === 'ar' || settings.lang === 'ku';
+    document.documentElement.lang = settings.lang || 'ar';
+    document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
     document.body.classList.toggle('compact', settings.cardSize === 'compact');
+
+    $('hContinue').innerText = tr('continueWatching');
+    $('cwResumeLabel').innerText = tr('resume');
+    $('hPlaylists').innerText = tr('myPlaylists');
+    $('tabAll').innerText = tr('all');
+    $('tabUrl').innerText = tr('url');
+    $('tabFile').innerText = tr('file');
+    $('backBtn').innerText = tr('back');
+    $('searchInput').placeholder = tr('searchPlaceholder');
+    $('channelsEmpty').innerHTML = tr('emptyChannels');
+    $('hSeries').innerText = tr('series');
+    $('backToSeriesBtn').innerText = tr('backToSeries');
+    $('closeSeriesPlayerBtn').innerText = tr('close');
+    $('hSettings').innerText = tr('settings');
+    $('navHomeLabel').innerText = tr('navHome');
+    $('navChannelLabel').innerText = tr('navChannel');
+    $('navSeriesLabel').innerText = tr('navSeries');
+    $('navSettingsLabel').innerText = tr('navSettings');
+    $('modalTitle').innerText = tr('modalTitle');
+    $('plName').placeholder = tr('plNamePh');
+    $('plUrl').placeholder = tr('plUrlPh');
+    $('orLine').innerText = tr('orLine');
+    $('cancelModalBtn').innerText = tr('cancelBtn');
+    $('saveBtn').innerText = tr('saveBtn');
+    $('closePlayerBtn').innerText = tr('close');
+    $('toggleModeBtn').innerText = modeLabel();
+
+    let last = null;
+    try { last = JSON.parse(localStorage.getItem('ps4_iptv_last') || 'null'); } catch (e) {}
+    if (!last) {
+      $('cwTitle').innerText = tr('noChannel');
+      $('cwDate').innerText = tr('selectHint');
+    } else {
+      updateContinueWatching();
+    }
+
+    renderPlaylists();
     renderSeries();
     if (selectedSeriesId) renderSeriesDetail();
   }
@@ -824,6 +1102,8 @@
   function getSettingsSchema() {
     return [
       { title: tr('gPlayback'), items: [
+        { key: 'lang', label: tr('sLang'), hint: tr('sLangHint'), type: 'seg',
+          options: [['ar', 'عربي'], ['en', 'EN'], ['ku', 'کوردی'], ['fr', 'FR'], ['es', 'ES']] },
         { key: 'mode', label: tr('sMode'), hint: tr('sModeHint'), type: 'seg',
           options: [['auto', tr('modeAuto')], ['proxy', tr('modeProxy')], ['direct', tr('modeDirect')]] },
         { key: 'buffer', label: tr('sBuffer'), hint: tr('sBufferHint'), type: 'seg',
@@ -931,11 +1211,10 @@
     }
   }
 
-  /* ================= Series & Admin Logic ================= */
+  /* ================= Series & Firebase Auth Admin Logic ================= */
   let selectedSeriesId = null;
   let selectedSeasonId = null;
   let editingSeriesId = null;
-  let adminUnlocked = false;
 
   function isDirectImageUrl(url) {
     return /^https?:\/\/.+\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(String(url || '').trim());
@@ -1041,8 +1320,7 @@
     stopPlayback();
     $('playerOverlay').style.display = 'none';
 
-    analytics.episodePlays += 1;
-    recordVisitEvent(`مشاهدة: ${seriesObj.title} - ${epObj.title}`);
+    recordVisitEvent(`مشاهدة: ${seriesObj.title} - ${epObj.title}`, true);
 
     const box = $('seriesPlayerBox');
     const stage = $('seriesPlayerStage');
@@ -1082,26 +1360,61 @@
     $('seriesPlayerBox').classList.add('hidden');
   }
 
-  function unlockAdmin() {
-    const pin = $('adminPinInput').value.trim();
-    if (pin !== ADMIN_PIN) {
-      $('adminAuthMsg').innerText = 'رمز الإدارة غير صحيح.';
-      return;
+  function updateAdminAuthView() {
+    if (currentAdminUser) {
+      $('adminAuthMsg').innerText = '';
+      $('adminAuthCard').classList.add('hidden');
+      $('adminPanel').classList.remove('hidden');
+      $('lockAdminBtn').classList.remove('hidden');
+      $('adminSessionEmail').innerText = 'مسجل الدخول: ' + (currentAdminUser.email || '');
+      refreshAdminUI();
+      syncVisitorsFromFirebase();
+    } else {
+      $('adminPanel').classList.add('hidden');
+      $('lockAdminBtn').classList.add('hidden');
+      $('adminAuthCard').classList.remove('hidden');
     }
-    adminUnlocked = true;
-    $('adminAuthMsg').innerText = '';
-    $('adminAuthCard').classList.add('hidden');
-    $('adminPanel').classList.remove('hidden');
-    $('lockAdminBtn').classList.remove('hidden');
-    refreshAdminUI();
   }
 
-  function lockAdmin() {
-    adminUnlocked = false;
+  async function unlockAdmin() {
+    const email = $('adminEmailInput').value.trim();
+    const pass = $('adminPinInput').value;
+    const msg = $('adminAuthMsg');
+
+    if (!firebaseReady || !fbAuth) {
+      msg.innerText = 'أدخل إعدادات FIREBASE_CONFIG الخاصة بمشروعك أولاً.';
+      return;
+    }
+    if (!email || !pass) {
+      msg.innerText = 'أدخل البريد الإلكتروني وكلمة المرور المسجلين في Firebase.';
+      return;
+    }
+
+    msg.innerText = 'جاري التحقق من الحساب في Firebase...';
+    try {
+      const cred = await fbAuth.signInWithEmailAndPassword(email, pass);
+      currentAdminUser = cred.user;
+      $('adminPinInput').value = '';
+      updateAdminAuthView();
+    } catch (err) {
+      msg.innerText = 'فشل الدخول: البريد أو كلمة المرور غير صحيحة أو الحساب غير مفعل في Firebase.';
+    }
+  }
+
+  async function lockAdmin() {
+    if (firebaseReady && fbAuth) {
+      try { await fbAuth.signOut(); } catch (e) {}
+    }
+    currentAdminUser = null;
     $('adminPinInput').value = '';
-    $('adminPanel').classList.add('hidden');
-    $('lockAdminBtn').classList.add('hidden');
-    $('adminAuthCard').classList.remove('hidden');
+    updateAdminAuthView();
+  }
+
+  if (firebaseReady && fbAuth) {
+    fbAuth.onAuthStateChanged((user) => {
+      currentAdminUser = user || null;
+      updateAdminAuthView();
+    });
   }
 
   function switchAdminTab(sub, btn) {
@@ -1110,10 +1423,11 @@
     $('adminPublishSection').classList.toggle('hidden', sub !== 'publish');
     $('adminVisitorsSection').classList.toggle('hidden', sub !== 'visitors');
     refreshAdminUI();
+    if (sub === 'visitors') syncVisitorsFromFirebase();
   }
 
   function refreshAdminUI() {
-    if (!adminUnlocked) return;
+    if (!currentAdminUser) return;
     const sel = $('epSeriesSelect');
     sel.innerHTML = '';
     seriesList.forEach((s) => sel.add(new Option(s.title, s.id)));
@@ -1133,7 +1447,8 @@
     if ([...seasonSel.options].some((o) => o.value === currentVal)) seasonSel.value = currentVal;
   }
 
-  function addNewSeries() {
+  async function addNewSeries() {
+    if (!currentAdminUser) return;
     const title = $('newSeriesTitle').value.trim();
     const poster = $('newSeriesPoster').value.trim();
     const msg = $('publishSeriesMsg');
@@ -1147,12 +1462,14 @@
         { id: 's2', title: 'الموسم الثاني', episodes: [] }
       ]
     });
-    saveSeriesData(); renderSeries(); refreshAdminUI();
+    await saveSeriesData();
+    renderSeries(); refreshAdminUI();
     $('newSeriesTitle').value = ''; $('newSeriesPoster').value = '';
-    msg.innerText = 'تم نشر المسلسل بنجاح.';
+    msg.innerText = 'تم نشر المسلسل وحفظه في Firebase.';
   }
 
-  function addEpisodeToSeries() {
+  async function addEpisodeToSeries() {
+    if (!currentAdminUser) return;
     const seriesId = $('epSeriesSelect').value;
     const seasonId = $('epSeasonSelect').value;
     const epTitle = $('epTitleInput').value.trim();
@@ -1173,14 +1490,15 @@
       embedId: isUrl ? '' : epSource,
       url: isUrl ? epSource : ''
     });
-    saveSeriesData();
+    await saveSeriesData();
     if (selectedSeriesId === s.id) renderSeriesDetail();
     refreshAdminUI();
     $('epTitleInput').value = ''; $('epSourceInput').value = '';
-    msg.innerText = 'تم نشر الحلقة بنجاح.';
+    msg.innerText = 'تم نشر الحلقة وحفظها في Firebase.';
   }
 
   function openEditSeriesModal(seriesId) {
+    if (!currentAdminUser) return;
     const s = seriesList.find((x) => x.id === seriesId);
     if (!s) return;
     editingSeriesId = s.id;
@@ -1195,32 +1513,37 @@
     $('editSeriesModal').style.display = 'none';
   }
 
-  function saveSeriesEdit() {
+  async function saveSeriesEdit() {
+    if (!currentAdminUser) return;
     const s = seriesList.find((x) => x.id === editingSeriesId);
     if (!s) return;
     const newTitle = $('editSeriesTitleInput').value.trim();
     const newPoster = $('editSeriesPosterInput').value.trim();
     if (!newTitle) { $('editSeriesMsg').innerText = 'اسم المسلسل لا يمكن أن يكون فارغاً.'; return; }
     s.title = newTitle; s.poster = newPoster;
-    saveSeriesData(); renderSeries();
+    await saveSeriesData();
+    renderSeries();
     if (selectedSeriesId === s.id) renderSeriesDetail();
     refreshAdminUI(); closeEditSeriesModal();
   }
 
-  function deleteSeriesItem(seriesId) {
+  async function deleteSeriesItem(seriesId) {
+    if (!currentAdminUser) return;
     if (!confirm('حذف هذا المسلسل وجميع حلقاته؟')) return;
     seriesList = seriesList.filter((x) => x.id !== seriesId);
     if (selectedSeriesId === seriesId) closeSeriesDetail();
-    saveSeriesData(); renderSeries(); refreshAdminUI();
+    await saveSeriesData();
+    renderSeries(); refreshAdminUI();
   }
 
-  function deleteEpisodeItem(seriesId, seasonId, epId) {
+  async function deleteEpisodeItem(seriesId, seasonId, epId) {
+    if (!currentAdminUser) return;
     const s = seriesList.find((x) => x.id === seriesId);
     if (!s) return;
     const sn = (s.seasons || []).find((x) => x.id === seasonId);
     if (!sn) return;
     sn.episodes = (sn.episodes || []).filter((e) => e.id !== epId);
-    saveSeriesData();
+    await saveSeriesData();
     if (selectedSeriesId === s.id) renderSeriesDetail();
     refreshAdminUI();
   }
@@ -1292,10 +1615,19 @@
     });
   }
 
-  function clearVisitorLogs() {
+  async function clearVisitorLogs() {
+    if (!currentAdminUser) return;
     if (!confirm('مسح جميع سجلات الزائرين؟')) return;
     analytics.visitors = [];
     saveAnalytics();
+    if (firebaseReady && fbDb) {
+      try {
+        const snap = await fbDb.collection('volt_visitors').get();
+        const batch = fbDb.batch();
+        snap.forEach((doc) => batch.delete(doc.ref));
+        await batch.commit();
+      } catch (e) {}
+    }
     renderVisitorsDashboard();
   }
 
@@ -1613,7 +1945,7 @@
   function updateContinueWatching() {
     let last = null; try { last = JSON.parse(localStorage.getItem('ps4_iptv_last') || 'null'); } catch (e) {}
     const thumb = $('cwLogo'); if (!last) return;
-    $('cwTitle').innerText = last.name; $('cwDate').innerText = new Date().toLocaleDateString('ar'); thumb.innerHTML = '';
+    $('cwTitle').innerText = last.name; $('cwDate').innerText = new Date().toLocaleDateString(settings.lang || 'ar'); thumb.innerHTML = '';
     if (settings.logos && last.logo) {
       const img = document.createElement('img'); img.src = last.logo; img.alt = '';
       img.onerror = () => { thumb.innerText = getInitials(last.name); }; thumb.appendChild(img);
@@ -1635,7 +1967,7 @@
     $('navSettings').classList.toggle('active', tab === 'settings');
 
     $('channelsEmpty').classList.toggle('hidden', activeChannels.length > 0);
-    if (tab === 'admin' && adminUnlocked) refreshAdminUI();
+    if (tab === 'admin') updateAdminAuthView();
     window.scrollTo(0, 0);
   }
 
@@ -1646,13 +1978,14 @@
   function openAddModal() { $('addModal').style.display = 'flex'; }
   function closeAddModal() { $('addModal').style.display = 'none'; }
 
-  recordVisitEvent('زيارة الواجهة الرئيسية');
+  recordVisitEvent('زيارة الواجهة الرئيسية', false);
   applySettings();
   renderSettings();
   updateContinueWatching();
   renderPlaylists();
   renderSeries();
   ensureDefaultPlaylistLoaded();
+  loadSeriesFromFirebase();
   checkSecretHash();
 </script>
 </body>
