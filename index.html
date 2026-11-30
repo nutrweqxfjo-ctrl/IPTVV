@@ -636,7 +636,21 @@
           video.play().catch(() => {});
           return;
         }
-        fail(reason);
+        if (attempt.label === 'Proxy' && /manifestLoadError/.test(reason)) {
+  fetch(attempt.src)
+    .then(async (r) => r.status + ' ' + (await r.text()).slice(0, 120))
+    .catch((e) => 'fetch failed: ' + e.message)
+    .then((d) => fail(reason + ' | ' + d));
+  return;
+}
+if (attempt.label === 'Proxy' && /manifestLoadError/.test(reason)) {
+  fetch(attempt.src)
+    .then(async (r) => r.status + ' ' + (await r.text()).slice(0, 120))
+    .catch((e) => 'fetch failed: ' + e.message)
+    .then((d) => fail(reason + ' | ' + d));
+  return;
+}
+fail(reason);
       });
     } else {
       // Native playback (Safari HLS, mp4, etc.)
