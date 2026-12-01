@@ -156,6 +156,60 @@
     padding: 0 16px;
     min-width: 0;
   }
+
+  .promo-banner {
+    margin-top: 14px;
+    border-radius: 22px;
+    padding: 15px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background:
+      linear-gradient(125deg, rgba(139,92,246,0.28), rgba(91,33,182,0.18) 55%, rgba(16,8,36,0.72));
+    border: 1px solid rgba(196,181,253,0.28);
+  }
+  .promo-banner-main {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex: 1;
+  }
+  .promo-badge {
+    flex-shrink: 0;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    color: #fff;
+    background: linear-gradient(135deg, var(--p2), var(--pd));
+    box-shadow: 0 4px 14px rgba(139,92,246,0.45);
+  }
+  .promo-text {
+    font-size: clamp(14px, 2vw, 16px);
+    font-weight: 800;
+    line-height: 1.5;
+    color: #fff;
+  }
+  .promo-tags {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .promo-chip {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    color: var(--p3);
+    background: rgba(11,6,24,0.55);
+    border: 1px solid rgba(196,181,253,0.22);
+  }
+
   h2 {
     font-size: clamp(16px, 2.2vw, 20px);
     margin: 18px 0 12px;
@@ -475,6 +529,12 @@
 
   .admin-subtabs { margin-bottom: 14px; }
   .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 10px; }
+  .season-poster-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
   .field-input, .field-select {
     width: 100%; padding: 11px 13px; border-radius: 13px; color: var(--text); font-size: 14px;
     background: rgba(0,0,0,0.35); border: 1px solid var(--glass-b);
@@ -606,6 +666,9 @@
   .player-warn { color: #fde68a; font-size: 12px; margin-top: 4px; }
   .player-error { color: var(--danger); font-size: 13px; margin-top: 6px; }
 
+  @media (max-width: 600px) {
+    .promo-banner { flex-direction: column; align-items: flex-start; gap: 10px; }
+  }
   @media (max-width: 480px) {
     .series-grid, .episodes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .bottom-nav { height: 60px; border-radius: 20px; }
@@ -632,6 +695,18 @@
 
 <!-- HOME -->
 <div class="container" id="homeView">
+  <div class="promo-banner glass" id="homePromoBanner">
+    <div class="promo-banner-main">
+      <span class="promo-badge">مجاني</span>
+      <div class="promo-text">جميع القنوات الرياضية والاخبارية والترفيه مجانية في VOLT SMART</div>
+    </div>
+    <div class="promo-tags">
+      <span class="promo-chip">رياضة</span>
+      <span class="promo-chip">أخبار</span>
+      <span class="promo-chip">ترفيه</span>
+    </div>
+  </div>
+
   <h2 id="hContinue">متابعة المشاهدة</h2>
   <div class="continue-card glass focusable" tabindex="0" id="continueCard" onclick="resumeLastChannel()">
     <div class="cw-left">
@@ -764,10 +839,15 @@
       </div>
 
       <div class="admin-card glass">
-        <h3 style="margin-bottom:8px;">نشر مسلسل جديد</h3>
+        <h3 style="margin-bottom:8px;">نشر مسلسل جديد (مع غلاف لكل موسم)</h3>
         <div class="form-grid">
           <input type="text" id="newSeriesTitle" class="field-input" placeholder="اسم المسلسل">
-          <input type="text" id="newSeriesPoster" class="field-input" placeholder="رابط الغلاف المباشر (https://i.ibb.co/...)">
+          <input type="text" id="newSeriesPoster" class="field-input" placeholder="رابط الغلاف العام للمسلسل (https://i.ibb.co/...)">
+        </div>
+        <div class="season-poster-row">
+          <input type="text" id="newSeasonPoster1" class="field-input" placeholder="غلاف الموسم الأول (اختياري)">
+          <input type="text" id="newSeasonPoster2" class="field-input" placeholder="غلاف الموسم الثاني (اختياري)">
+          <input type="text" id="newSeasonPoster3" class="field-input" placeholder="غلاف الموسم الثالث (اختياري)">
         </div>
         <div style="margin-top:10px;">
           <button class="btn btn-primary focusable" onclick="addNewSeries()">＋ نشر المسلسل</button>
@@ -794,7 +874,7 @@
       </div>
 
       <div class="admin-card glass">
-        <h3 style="margin-bottom:6px;">إدارة المسلسلات والحلقات</h3>
+        <h3 style="margin-bottom:6px;">إدارة المسلسلات والمواسم والحلقات</h3>
         <div id="adminSeriesList"></div>
       </div>
     </div>
@@ -858,9 +938,10 @@
 
 <div class="modal" id="editSeriesModal">
   <div class="modal-box glass">
-    <h3>تعديل بيانات المسلسل</h3>
+    <h3>تعديل بيانات المسلسل وأغلفة المواسم</h3>
     <input type="text" id="editSeriesTitleInput" placeholder="اسم المسلسل">
-    <input type="text" id="editSeriesPosterInput" placeholder="رابط الغلاف المباشر (https://i.ibb.co/...)">
+    <input type="text" id="editSeriesPosterInput" placeholder="رابط الغلاف العام للمسلسل (https://i.ibb.co/...)">
+    <div id="editSeasonPostersContainer"></div>
     <div id="editSeriesMsg" class="status-msg"></div>
     <div class="modal-actions">
       <button class="btn focusable" onclick="closeEditSeriesModal()">إلغاء</button>
@@ -1155,10 +1236,11 @@
       title: 'ليل البنفسج',
       poster: 'https://i.ibb.co/PsWHcYN9/images-24.jpg',
       seasons: [
-        { id: 's1', title: 'الموسم الأول', episodes: [] },
+        { id: 's1', title: 'الموسم الأول', poster: '', episodes: [] },
         {
           id: 's2',
           title: 'الموسم الثاني',
+          poster: '',
           episodes: [
             {
               id: 's2-e1',
@@ -1178,6 +1260,12 @@
     seriesList = Array.isArray(savedSeries) && savedSeries.length ? savedSeries : INITIAL_SERIES;
   } catch (e) {
     seriesList = INITIAL_SERIES.slice();
+  }
+
+  function getSeasonPoster(seriesObj, seasonObj) {
+    if (seasonObj && isDirectImageUrl(seasonObj.poster)) return seasonObj.poster.trim();
+    if (seriesObj && isDirectImageUrl(seriesObj.poster)) return seriesObj.poster.trim();
+    return '';
   }
 
   async function saveSeriesData() {
@@ -1202,7 +1290,11 @@
         try { localStorage.setItem('volt_series_v1', JSON.stringify(seriesList)); } catch (e) {}
         renderSeries();
         renderSeriesContinueCard();
-        if (selectedSeriesId) renderSeriesDetail();
+        if (selectedSeriesId) {
+          const exists = seriesList.some((s) => s.id === selectedSeriesId);
+          if (exists) renderSeriesDetail();
+        }
+        updateNextEpisodeButton();
         if (currentAdminUser) refreshAdminUI();
       }
     } catch (e) {}
@@ -1217,7 +1309,7 @@
       const payload = {
         seriesId: seriesObj.id,
         seriesTitle: seriesObj.title,
-        poster: seriesObj.poster || '',
+        poster: getSeasonPoster(seriesObj, seasonObj),
         seasonId: seasonObj ? seasonObj.id : '',
         seasonTitle: seasonObj ? seasonObj.title : '',
         episodeId: epObj ? epObj.id : '',
@@ -1264,9 +1356,10 @@
     subEl.innerText = `${sn.title} — ${ep.title}`;
     thumb.innerHTML = '';
 
-    if (settings.logos && isDirectImageUrl(s.poster)) {
+    const activePoster = getSeasonPoster(s, sn);
+    if (settings.logos && activePoster) {
       const img = document.createElement('img');
-      img.src = s.poster;
+      img.src = activePoster;
       img.alt = s.title;
       img.onerror = () => { thumb.innerText = getInitials(s.title); };
       thumb.appendChild(img);
@@ -1951,6 +2044,7 @@
     epBox.innerHTML = '';
     const activeSeason = seasons.find((sn) => sn.id === selectedSeasonId) || seasons[0];
     const episodes = (activeSeason && activeSeason.episodes) || [];
+    const effectivePoster = getSeasonPoster(s, activeSeason);
 
     if (!episodes.length) {
       epBox.innerHTML = '<div class="empty-note">' + esc(tr('noEpisodes')) + '</div>';
@@ -1962,9 +2056,9 @@
       card.type = 'button';
       card.className = 'episode-card focusable';
 
-      if (isDirectImageUrl(s.poster)) {
+      if (effectivePoster) {
         const img = document.createElement('img');
-        img.src = s.poster;
+        img.src = effectivePoster;
         img.alt = ep.title;
         img.loading = 'lazy';
         img.onerror = () => {
@@ -2162,6 +2256,9 @@
     if (!currentAdminUser) return;
     const title = $('newSeriesTitle').value.trim();
     const poster = $('newSeriesPoster').value.trim();
+    const p1 = ($('newSeasonPoster1') ? $('newSeasonPoster1').value : '').trim();
+    const p2 = ($('newSeasonPoster2') ? $('newSeasonPoster2').value : '').trim();
+    const p3 = ($('newSeasonPoster3') ? $('newSeasonPoster3').value : '').trim();
     const msg = $('publishSeriesMsg');
     if (!title) { msg.innerText = 'أدخل اسم المسلسل أولاً.'; return; }
     seriesList.push({
@@ -2169,14 +2266,18 @@
       title,
       poster,
       seasons: [
-        { id: 's1', title: 'الموسم الأول', episodes: [] },
-        { id: 's2', title: 'الموسم الثاني', episodes: [] }
+        { id: 's1', title: 'الموسم الأول', poster: p1, episodes: [] },
+        { id: 's2', title: 'الموسم الثاني', poster: p2, episodes: [] },
+        { id: 's3', title: 'الموسم الثالث', poster: p3, episodes: [] }
       ]
     });
     await saveSeriesData();
     renderSeries(); renderSeriesContinueCard(); refreshAdminUI();
     $('newSeriesTitle').value = ''; $('newSeriesPoster').value = '';
-    msg.innerText = 'تم نشر المسلسل وحفظه في Firebase.';
+    if ($('newSeasonPoster1')) $('newSeasonPoster1').value = '';
+    if ($('newSeasonPoster2')) $('newSeasonPoster2').value = '';
+    if ($('newSeasonPoster3')) $('newSeasonPoster3').value = '';
+    msg.innerText = 'تم نشر المسلسل وأغلفة المواسم وحفظها في Firebase.';
   }
 
   async function addEpisodeToSeries() {
@@ -2193,7 +2294,7 @@
     const s = seriesList.find((x) => x.id === seriesId);
     if (!s) return;
     let sn = (s.seasons || []).find((x) => x.id === seasonId);
-    if (!sn) { sn = { id: seasonId || 's1', title: 'موسم إضافي', episodes: [] }; s.seasons.push(sn); }
+    if (!sn) { sn = { id: seasonId || 's1', title: 'موسم إضافي', poster: '', episodes: [] }; s.seasons.push(sn); }
     const isUrl = /^https?:\/\//i.test(epSource);
     sn.episodes.push({
       id: 'ep-' + Date.now().toString(36),
@@ -2216,6 +2317,19 @@
     editingSeriesId = s.id;
     $('editSeriesTitleInput').value = s.title;
     $('editSeriesPosterInput').value = s.poster || '';
+
+    const seasonBox = $('editSeasonPostersContainer');
+    seasonBox.innerHTML = '';
+    (s.seasons || []).forEach((sn) => {
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.className = 'edit-season-poster-input';
+      inp.setAttribute('data-season-id', sn.id);
+      inp.placeholder = `غلاف ${sn.title} (رابط صورة مباشر)`;
+      inp.value = sn.poster || '';
+      seasonBox.appendChild(inp);
+    });
+
     $('editSeriesMsg').innerText = '';
     $('editSeriesModal').style.display = 'flex';
   }
@@ -2233,6 +2347,13 @@
     const newPoster = $('editSeriesPosterInput').value.trim();
     if (!newTitle) { $('editSeriesMsg').innerText = 'اسم المسلسل لا يمكن أن يكون فارغاً.'; return; }
     s.title = newTitle; s.poster = newPoster;
+
+    document.querySelectorAll('.edit-season-poster-input').forEach((inp) => {
+      const sid = inp.getAttribute('data-season-id');
+      const sn = (s.seasons || []).find((item) => item.id === sid);
+      if (sn) sn.poster = inp.value.trim();
+    });
+
     await saveSeriesData();
     renderSeries(); renderSeriesContinueCard();
     if (selectedSeriesId === s.id) renderSeriesDetail();
@@ -2268,18 +2389,19 @@
 
     seriesList.forEach((s) => {
       const totalEp = (s.seasons || []).reduce((acc, sn) => acc + ((sn.episodes || []).length), 0);
+      const seasonsSummary = (s.seasons || []).map((sn) => `${sn.title}: ${sn.poster ? 'غلاف مخصص' : 'غلاف عام'}`).join(' · ');
       const wrap = document.createElement('div');
       wrap.className = 'manage-item';
 
       const info = document.createElement('div');
       info.className = 'manage-item-info';
-      info.innerHTML = '<b>' + esc(s.title) + ' (' + totalEp + ' حلقات)</b><small>الغلاف: ' + esc(s.poster || 'بدون صورة') + '</small>';
+      info.innerHTML = '<b>' + esc(s.title) + ' (' + totalEp + ' حلقات)</b><small>الغلاف العام: ' + esc(s.poster || 'بدون صورة') + ' | ' + esc(seasonsSummary) + '</small>';
 
       const actions = document.createElement('div');
       actions.className = 'manage-actions';
       const editBtn = document.createElement('button');
       editBtn.className = 'btn btn-sm btn-ok focusable';
-      editBtn.textContent = 'تعديل الاسم والغلاف';
+      editBtn.textContent = 'تعديل الاسم والأغلفة';
       editBtn.onclick = () => openEditSeriesModal(s.id);
 
       const delBtn = document.createElement('button');
@@ -2785,7 +2907,10 @@
     $('navSettings').classList.toggle('active', tab === 'settings');
 
     if (tab === 'channel') renderFavoritesSection();
-    if (tab === 'series') renderSeriesContinueCard();
+    if (tab === 'series') {
+      renderSeriesContinueCard();
+      loadSeriesFromFirebase();
+    }
     $('channelsEmpty').classList.toggle('hidden', activeChannels.length > 0 && filteredChannels.length > 0);
     if (tab === 'admin') updateAdminAuthView();
     window.scrollTo(0, 0);
