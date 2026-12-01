@@ -752,23 +752,12 @@
     text-align: center;
     box-shadow: 0 18px 46px rgba(5, 1, 16, 0.75);
   }
-  .gate-badge {
-    display: inline-block;
-    padding: 5px 12px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--p3);
-    background: rgba(139, 92, 246, 0.22);
-    border: 1px solid rgba(196, 181, 253, 0.28);
-    margin-bottom: 12px;
-  }
   .gate-msg {
     font-size: 16px;
     font-weight: 800;
     line-height: 1.75;
     color: #fff;
-    margin: 8px 0 18px;
+    margin: 4px 0 18px;
   }
   .gate-actions {
     display: flex;
@@ -1102,15 +1091,13 @@
   </button>
 </nav>
 
-<!-- Telegram Join Gate Modal (Shown up to 3 playback starts) -->
+<!-- Telegram Join Gate Modal (Max 3 Playback Prompts, No Counter, No Cancel) -->
 <div class="modal gate-modal" id="telegramGateModal" role="dialog" aria-modal="true" aria-labelledby="telegramGateMsg">
   <div class="gate-box">
-    <div class="gate-badge" id="telegramGateBadge">تنبيه المشاهدة</div>
     <p class="gate-msg" id="telegramGateMsg">عزيزي يجب عليك الانضمام الى قناة تحديثات smart volt على التليكرام واكمل مشاهدتك بأستمتاع</p>
     <div class="gate-actions">
-      <a class="btn btn-primary gate-link-btn focusable" id="telegramJoinLink" href="https://t.me/SMART_VOLTT" target="_blank" rel="noopener noreferrer" onclick="confirmTelegramGateAndProceed()">انضم إلى قناة SMART VOLT على التليكرام</a>
-      <button type="button" class="btn btn-ok focusable" id="telegramProceedBtn" onclick="confirmTelegramGateAndProceed()">لقد انضممت — أكمل المشاهدة</button>
-      <button type="button" class="btn btn-sm focusable" id="telegramCancelBtn" onclick="cancelTelegramGate()">إلغاء التشغيل</button>
+      <a class="btn btn-primary gate-link-btn focusable" id="telegramJoinLink" href="https://t.me/SMART_VOLTT" target="_blank" rel="noopener noreferrer" onclick="onTelegramJoinClicked()">انضم إلى قناة SMART VOLT على التليكرام</a>
+      <button type="button" class="btn btn-ok focusable hidden" id="telegramProceedBtn" onclick="confirmTelegramGateAndProceed()">لقد انضممت — أكمل المشاهدة</button>
     </div>
   </div>
 </div>
@@ -1178,6 +1165,7 @@
 
   let pendingPlaybackAction = null;
   let gateShownThisLaunch = false;
+  let waitingReturnFromTelegram = false;
 
   function getTelegramGateCount() {
     try {
@@ -1194,6 +1182,24 @@
     return next;
   }
 
+  function revealJoinedButtonIfReturned() {
+    if (!waitingReturnFromTelegram) return;
+    if ($('telegramGateModal').style.display !== 'flex') return;
+    waitingReturnFromTelegram = false;
+    const proceedBtn = $('telegramProceedBtn');
+    if (proceedBtn) proceedBtn.classList.remove('hidden');
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      setTimeout(revealJoinedButtonIfReturned, 250);
+    }
+  });
+
+  window.addEventListener('focus', () => {
+    setTimeout(revealJoinedButtonIfReturned, 250);
+  });
+
   function runWithTelegramGate(actionFn) {
     const usedCount = getTelegramGateCount();
     if (usedCount >= TG_GATE_MAX_SHOWS || gateShownThisLaunch) {
@@ -1202,26 +1208,28 @@
     }
     pendingPlaybackAction = actionFn;
     gateShownThisLaunch = true;
-    const currentNum = incrementTelegramGateCount();
-    const badge = $('telegramGateBadge');
+    waitingReturnFromTelegram = false;
+    incrementTelegramGateCount();
+
     const msgEl = $('telegramGateMsg');
     const linkEl = $('telegramJoinLink');
-    if (badge) badge.innerText = `تنبيه المشاهدة (${currentNum} من ${TG_GATE_MAX_SHOWS})`;
+    const proceedBtn = $('telegramProceedBtn');
     if (msgEl) msgEl.innerText = TG_GATE_TEXT;
     if (linkEl) linkEl.href = TG_CHANNEL_URL;
+    if (proceedBtn) proceedBtn.classList.add('hidden');
     $('telegramGateModal').style.display = 'flex';
   }
 
+  function onTelegramJoinClicked() {
+    waitingReturnFromTelegram = true;
+  }
+
   function confirmTelegramGateAndProceed() {
+    waitingReturnFromTelegram = false;
     $('telegramGateModal').style.display = 'none';
     const act = pendingPlaybackAction;
     pendingPlaybackAction = null;
     if (typeof act === 'function') act();
-  }
-
-  function cancelTelegramGate() {
-    $('telegramGateModal').style.display = 'none';
-    pendingPlaybackAction = null;
   }
 
   /* ================= Animated Banner Slides Config ================= */
