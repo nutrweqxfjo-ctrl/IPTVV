@@ -189,13 +189,16 @@
     cursor: pointer;
     min-width: 0;
   }
+  .series-continue-card {
+    margin-bottom: 16px;
+  }
   .cw-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
   .cw-thumb {
     width: 54px; height: 54px; border-radius: 15px; overflow: hidden; flex-shrink: 0;
     background: linear-gradient(135deg, var(--pd), var(--p));
     display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px;
   }
-  .cw-thumb img { width: 100%; height: 100%; object-fit: contain; background: #140b2b; }
+  .cw-thumb img { width: 100%; height: 100%; object-fit: cover; background: #140b2b; display: block; }
   .cw-info { min-width: 0; flex: 1; }
   .cw-info small { color: var(--p3); font-weight: 700; letter-spacing: 0.8px; font-size: 11px; display: block; }
   .cw-info strong { font-size: clamp(14px, 2vw, 17px); display: block; margin: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -434,7 +437,7 @@
   .series-player-box { border-radius: 22px; padding: 12px; margin-top: 14px; background: rgba(16,8,36,0.92); }
   .series-player-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
   .series-player-top strong { font-size: 14px; min-width: 0; flex: 1; }
-  .series-player-actions { display: flex; gap: 8px; flex-shrink: 0; }
+  .series-player-actions { display: flex; gap: 8px; flex-shrink: 0; flex-wrap: wrap; }
   .series-iframe-wrap {
     width: 100%; min-height: 240px; border-radius: 16px; overflow: hidden; background: #000;
     border: 1px solid rgba(167,139,250,0.28);
@@ -642,6 +645,19 @@
   <div class="section-head">
     <h2 id="hSeries">المسلسلات</h2>
   </div>
+
+  <div class="continue-card series-continue-card glass focusable hidden" tabindex="0" id="seriesContinueCard" onclick="resumeLastSeriesEpisode()">
+    <div class="cw-left">
+      <div class="cw-thumb" id="scwThumb">TV</div>
+      <div class="cw-info">
+        <small id="scwLabel">متابعة المسلسلات</small>
+        <strong id="scwTitle">المسلسل</strong>
+        <span id="scwSub">الموسم — الحلقة</span>
+      </div>
+    </div>
+    <div class="play-btn"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></div>
+  </div>
+
   <div class="series-grid" id="seriesGrid"></div>
 
   <div class="series-detail-box glass hidden" id="seriesDetailBox">
@@ -657,6 +673,7 @@
     <div class="series-player-top">
       <strong id="seriesPlayingTitle">المسلسل</strong>
       <div class="series-player-actions">
+        <button class="btn btn-sm btn-ok focusable hidden" id="nextEpisodeBtn" onclick="playNextSeriesEpisode()">⏭ الحلقة التالية</button>
         <button class="btn btn-sm focusable" id="fullscreenSeriesBtn" onclick="toggleSeriesFullscreen()">⛶ تكبير</button>
         <button class="btn btn-sm btn-primary focusable" id="closeSeriesPlayerBtn" onclick="closeSeriesPlayer()">✕ إغلاق</button>
       </div>
@@ -950,10 +967,133 @@
         seriesList = doc.data().items;
         try { localStorage.setItem('volt_series_v1', JSON.stringify(seriesList)); } catch (e) {}
         renderSeries();
+        renderSeriesContinueCard();
         if (selectedSeriesId) renderSeriesDetail();
         if (currentAdminUser) refreshAdminUI();
       }
     } catch (e) {}
+  }
+
+  /* ================= Series Watch History (Continue Watching) ================= */
+  const SERIES_LAST_KEY = 'volt_series_last_v1';
+  let currentPlayingContext = null;
+
+  function saveLastSeriesEpisode(seriesObj, seasonObj, epObj) {
+    try {
+      const payload = {
+        seriesId: seriesObj.id,
+        seriesTitle: seriesObj.title,
+        poster: seriesObj.poster || '',
+        seasonId: seasonObj ? seasonObj.id : '',
+        seasonTitle: seasonObj ? seasonObj.title : '',
+        episodeId: epObj ? epObj.id : '',
+        episodeTitle: epObj ? epObj.title : '',
+        updatedAt: Date.now()
+      };
+      localStorage.setItem(SERIES_LAST_KEY, JSON.stringify(payload));
+    } catch (e) {}
+    renderSeriesContinueCard();
+  }
+
+  function getLastSeriesEpisode() {
+    try {
+      return JSON.parse(localStorage.getItem(SERIES_LAST_KEY) || 'null');
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function renderSeriesContinueCard() {
+    const card = $('seriesContinueCard');
+    const thumb = $('scwThumb');
+    const labelEl = $('scwLabel');
+    const titleEl = $('scwTitle');
+    const subEl = $('scwSub');
+    if (!card || !thumb || !titleEl || !subEl) return;
+
+    const last = getLastSeriesEpisode();
+    if (!last || !last.seriesId || !last.episodeId) {
+      card.classList.add('hidden');
+      return;
+    }
+
+    const s = seriesList.find((item) => item.id === last.seriesId);
+    const sn = s && (s.seasons || []).find((item) => item.id === last.seasonId);
+    const ep = sn && (sn.episodes || []).find((item) => item.id === last.episodeId);
+    if (!s || !sn || !ep) {
+      card.classList.add('hidden');
+      return;
+    }
+
+    if (labelEl) labelEl.innerText = tr('seriesContinueLabel');
+    titleEl.innerText = s.title;
+    subEl.innerText = `${sn.title} — ${ep.title}`;
+    thumb.innerHTML = '';
+
+    if (settings.logos && isDirectImageUrl(s.poster)) {
+      const img = document.createElement('img');
+      img.src = s.poster;
+      img.alt = s.title;
+      img.onerror = () => { thumb.innerText = getInitials(s.title); };
+      thumb.appendChild(img);
+    } else {
+      thumb.innerText = getInitials(s.title);
+    }
+
+    card.classList.remove('hidden');
+  }
+
+  function resumeLastSeriesEpisode() {
+    const last = getLastSeriesEpisode();
+    if (!last) return;
+    const s = seriesList.find((item) => item.id === last.seriesId);
+    const sn = s && (s.seasons || []).find((item) => item.id === last.seasonId);
+    const ep = sn && (sn.episodes || []).find((item) => item.id === last.episodeId);
+    if (!s || !sn || !ep) return;
+
+    selectedSeriesId = s.id;
+    selectedSeasonId = sn.id;
+    $('seriesGrid').classList.add('hidden');
+    $('seriesDetailBox').classList.remove('hidden');
+    renderSeriesDetail();
+    playSeriesEpisode(s, sn, ep);
+  }
+
+  function getNextSeriesEpisode(seriesId, seasonId, episodeId) {
+    const s = seriesList.find((item) => item.id === seriesId);
+    if (!s) return null;
+    const sn = (s.seasons || []).find((item) => item.id === seasonId);
+    if (!sn) return null;
+    const eps = sn.episodes || [];
+    const idx = eps.findIndex((item) => item.id === episodeId);
+    if (idx === -1 || idx + 1 >= eps.length) return null;
+    return { seriesObj: s, seasonObj: sn, nextEp: eps[idx + 1] };
+  }
+
+  function updateNextEpisodeButton() {
+    const btn = $('nextEpisodeBtn');
+    if (!btn) return;
+    if (!currentPlayingContext) {
+      btn.classList.add('hidden');
+      return;
+    }
+    const nxt = getNextSeriesEpisode(
+      currentPlayingContext.seriesId,
+      currentPlayingContext.seasonId,
+      currentPlayingContext.episodeId
+    );
+    btn.classList.toggle('hidden', !nxt);
+  }
+
+  function playNextSeriesEpisode() {
+    if (!currentPlayingContext) return;
+    const nxt = getNextSeriesEpisode(
+      currentPlayingContext.seriesId,
+      currentPlayingContext.seasonId,
+      currentPlayingContext.episodeId
+    );
+    if (!nxt) return;
+    playSeriesEpisode(nxt.seriesObj, nxt.seasonObj, nxt.nextEp);
   }
 
   /* ================= Visits & Visitors Analytics ================= */
@@ -1053,7 +1193,8 @@
       channels: 'القنوات', favorites: 'القنوات المفضلة', clearFavs: 'مسح المفضلة',
       back: '← رجوع', searchPlaceholder: 'ابحث عن قناة...',
       emptyChannels: 'لا توجد قائمة مفتوحة حالياً.<br>اذهب إلى الرئيسية واختر القائمة لعرض قنواتها.',
-      series: 'المسلسلات', backToSeries: '← المسلسلات', close: '✕ إغلاق',
+      series: 'المسلسلات', seriesContinueLabel: 'متابعة المسلسلات', nextEpisode: '⏭ الحلقة التالية',
+      backToSeries: '← المسلسلات', close: '✕ إغلاق',
       settings: 'الإعدادات', navHome: 'الرئيسية', navChannel: 'القنوات',
       navSeries: 'المسلسلات', navSettings: 'الإعدادات',
       noPlaylists: 'لا توجد قوائم حالياً.<br>يمكنك إضافة قائمة جديدة من الإعدادات.',
@@ -1086,7 +1227,8 @@
       channels: 'Channels', favorites: 'Favorite Channels', clearFavs: 'Clear Favorites',
       back: '← Back', searchPlaceholder: 'Search channels...',
       emptyChannels: 'No playlist open.<br>Go to Home and choose a playlist.',
-      series: 'Series', backToSeries: '← Series', close: '✕ Close',
+      series: 'Series', seriesContinueLabel: 'CONTINUE SERIES', nextEpisode: '⏭ Next Episode',
+      backToSeries: '← Series', close: '✕ Close',
       settings: 'Settings', navHome: 'Home', navChannel: 'Channels',
       navSeries: 'Series', navSettings: 'Settings',
       noPlaylists: 'No playlists yet.<br>Add one from Settings.',
@@ -1119,7 +1261,8 @@
       channels: 'کەناڵەکان', favorites: 'کەناڵە دڵخوازەکان', clearFavs: 'سڕینەوەی دڵخوازەکان',
       back: '← گەڕانەوە', searchPlaceholder: 'گەڕان بۆ کەناڵ...',
       emptyChannels: 'هیچ لیستێک کراوە نییە.<br>بڕۆ بۆ سەرەتا و لیستێک هەڵبژێرە.',
-      series: 'زنجیرەکان', backToSeries: '← زنجیرەکان', close: '✕ داخستن',
+      series: 'زنجیرەکان', seriesContinueLabel: 'بەردەوامبوون لە زنجیرە', nextEpisode: '⏭ ئەڵقەی دواتر',
+      backToSeries: '← زنجیرەکان', close: '✕ داخستن',
       settings: 'ڕێکخستنەکان', navHome: 'سەرەتا', navChannel: 'کەناڵەکان',
       navSeries: 'زنجیرەکان', navSettings: 'ڕێکخستنەکان',
       noPlaylists: 'هیچ لیستێک نییە.<br>لە ڕێکخستنەکان لیستێک زیاد بکە.',
@@ -1152,7 +1295,8 @@
       channels: 'Chaînes', favorites: 'Chaînes favorites', clearFavs: 'Effacer favoris',
       back: '← Retour', searchPlaceholder: 'Rechercher une chaîne...',
       emptyChannels: 'Aucune playlist ouverte.<br>Allez à Accueil et choisissez une playlist.',
-      series: 'Séries', backToSeries: '← Séries', close: '✕ Fermer',
+      series: 'Séries', seriesContinueLabel: 'REPRENDRE LA SÉRIE', nextEpisode: '⏭ Épisode suivant',
+      backToSeries: '← Séries', close: '✕ Fermer',
       settings: 'Paramètres', navHome: 'Accueil', navChannel: 'Chaînes',
       navSeries: 'Séries', navSettings: 'Paramètres',
       noPlaylists: 'Aucune playlist pour le moment.<br>Ajoutez-en une dans Paramètres.',
@@ -1185,7 +1329,8 @@
       channels: 'Canales', favorites: 'Canales favoritos', clearFavs: 'Borrar favoritos',
       back: '← Volver', searchPlaceholder: 'Buscar canal...',
       emptyChannels: 'No hay ninguna lista abierta.<br>Ve a Inicio y elige una lista.',
-      series: 'Series', backToSeries: '← Series', close: '✕ Cerrar',
+      series: 'Series', seriesContinueLabel: 'CONTINUAR SERIE', nextEpisode: '⏭ Siguiente episodio',
+      backToSeries: '← Series', close: '✕ Cerrar',
       settings: 'Ajustes', navHome: 'Inicio', navChannel: 'Canales',
       navSeries: 'Series', navSettings: 'Ajustes',
       noPlaylists: 'No hay listas todavía.<br>Añade una desde Ajustes.',
@@ -1248,6 +1393,7 @@
     $('clearFavsBtn').innerText = tr('clearFavs');
     $('channelsEmpty').innerHTML = tr('emptyChannels');
     $('hSeries').innerText = tr('series');
+    $('nextEpisodeBtn').innerText = tr('nextEpisode');
     $('backToSeriesBtn').innerText = tr('backToSeries');
     $('closeSeriesPlayerBtn').innerText = tr('close');
     $('hSettings').innerText = tr('settings');
@@ -1276,6 +1422,7 @@
     renderPlaylists();
     renderFavoritesSection();
     renderSeries();
+    renderSeriesContinueCard();
     if (selectedSeriesId) renderSeriesDetail();
   }
 
@@ -1376,9 +1523,11 @@
     else if (action === 'clearHistory') {
       if (!confirm(tr('confirmClear'))) return;
       localStorage.removeItem('ps4_iptv_last');
+      localStorage.removeItem(SERIES_LAST_KEY);
       $('cwTitle').innerText = tr('noChannel');
       $('cwDate').innerText = tr('selectHint');
       $('cwLogo').innerHTML = 'TV';
+      renderSeriesContinueCard();
     } else if (action === 'resetSettings') {
       if (!confirm(tr('confirmReset'))) return;
       settings = Object.assign({}, DEFAULT_SETTINGS);
@@ -1536,6 +1685,14 @@
     stopPlayback();
     $('playerOverlay').style.display = 'none';
 
+    currentPlayingContext = {
+      seriesId: seriesObj.id,
+      seasonId: seasonObj ? seasonObj.id : '',
+      episodeId: epObj ? epObj.id : ''
+    };
+    saveLastSeriesEpisode(seriesObj, seasonObj, epObj);
+    updateNextEpisodeButton();
+
     recordVisitEvent(`مشاهدة: ${seriesObj.title} - ${epObj.title}`, true);
 
     const box = $('seriesPlayerBox');
@@ -1581,6 +1738,8 @@
   }
 
   function closeSeriesPlayer() {
+    currentPlayingContext = null;
+    updateNextEpisodeButton();
     const stage = $('seriesPlayerStage');
     if (stage) stage.innerHTML = '';
     $('seriesPlayerBox').classList.add('hidden');
@@ -1689,7 +1848,7 @@
       ]
     });
     await saveSeriesData();
-    renderSeries(); refreshAdminUI();
+    renderSeries(); renderSeriesContinueCard(); refreshAdminUI();
     $('newSeriesTitle').value = ''; $('newSeriesPoster').value = '';
     msg.innerText = 'تم نشر المسلسل وحفظه في Firebase.';
   }
@@ -1717,6 +1876,7 @@
       url: isUrl ? epSource : ''
     });
     await saveSeriesData();
+    renderSeriesContinueCard();
     if (selectedSeriesId === s.id) renderSeriesDetail();
     refreshAdminUI();
     $('epTitleInput').value = ''; $('epSourceInput').value = '';
@@ -1748,7 +1908,7 @@
     if (!newTitle) { $('editSeriesMsg').innerText = 'اسم المسلسل لا يمكن أن يكون فارغاً.'; return; }
     s.title = newTitle; s.poster = newPoster;
     await saveSeriesData();
-    renderSeries();
+    renderSeries(); renderSeriesContinueCard();
     if (selectedSeriesId === s.id) renderSeriesDetail();
     refreshAdminUI(); closeEditSeriesModal();
   }
@@ -1759,7 +1919,7 @@
     seriesList = seriesList.filter((x) => x.id !== seriesId);
     if (selectedSeriesId === seriesId) closeSeriesDetail();
     await saveSeriesData();
-    renderSeries(); refreshAdminUI();
+    renderSeries(); renderSeriesContinueCard(); refreshAdminUI();
   }
 
   async function deleteEpisodeItem(seriesId, seasonId, epId) {
@@ -1770,6 +1930,7 @@
     if (!sn) return;
     sn.episodes = (sn.episodes || []).filter((e) => e.id !== epId);
     await saveSeriesData();
+    renderSeriesContinueCard();
     if (selectedSeriesId === s.id) renderSeriesDetail();
     refreshAdminUI();
   }
@@ -2287,6 +2448,7 @@
     $('navSettings').classList.toggle('active', tab === 'settings');
 
     if (tab === 'channel') renderFavoritesSection();
+    if (tab === 'series') renderSeriesContinueCard();
     $('channelsEmpty').classList.toggle('hidden', activeChannels.length > 0 && filteredChannels.length > 0);
     if (tab === 'admin') updateAdminAuthView();
     window.scrollTo(0, 0);
@@ -2306,6 +2468,7 @@
   renderPlaylists();
   renderFavoritesSection();
   renderSeries();
+  renderSeriesContinueCard();
   ensureDefaultPlaylistLoaded();
   loadSeriesFromFirebase();
   checkSecretHash();
