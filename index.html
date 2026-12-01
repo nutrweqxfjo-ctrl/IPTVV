@@ -120,6 +120,35 @@
     color: transparent;
   }
 
+  .music-top-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    flex-shrink: 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--glass-strong);
+    border: 1px solid var(--glass-b);
+    color: var(--muted);
+    transition: transform .12s, background .15s, border-color .15s, color .15s, box-shadow .15s;
+  }
+  .music-top-btn:active { transform: scale(0.95); }
+  .music-top-btn.is-playing {
+    color: #fff;
+    background: linear-gradient(135deg, var(--p), var(--pd));
+    border-color: rgba(196, 181, 253, 0.5);
+    box-shadow: 0 4px 16px rgba(139,92,246,0.45);
+  }
+  .music-top-btn svg {
+    width: 19px;
+    height: 19px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+  }
+
   .container {
     width: 100%;
     max-width: 1120px;
@@ -176,7 +205,7 @@
     border-color: var(--p3) !important;
     box-shadow: 0 0 0 3px rgba(167,139,250,0.35), 0 0 26px rgba(139,92,246,0.55) !important;
   }
-  .btn.focusable, .tab.focusable, .episode-card.focusable, .fav-btn.focusable { border-width: 1px; }
+  .btn.focusable, .tab.focusable, .episode-card.focusable, .fav-btn.focusable, .music-top-btn.focusable { border-width: 1px; }
 
   .continue-card {
     width: 100%;
@@ -591,6 +620,13 @@
       <div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg></div>
       <span class="brand-title" id="brandTitle">VOLT SMART TV</span>
     </div>
+    <button type="button" class="music-top-btn focusable" id="topMusicBtn" onclick="toggleMenuMusic()" title="تشغيل / إطفاء الموسيقى" aria-label="تشغيل / إطفاء الموسيقى">
+      <svg viewBox="0 0 24 24">
+        <path d="M9 18V5l12-2v13"/>
+        <circle cx="6" cy="18" r="3"/>
+        <circle cx="18" cy="16" r="3"/>
+      </svg>
+    </button>
   </div>
 </header>
 
@@ -714,6 +750,19 @@
     </div>
 
     <div id="adminPublishSection">
+      <div class="admin-card glass">
+        <h3 style="margin-bottom:8px;">إدارة موسيقى القوائم</h3>
+        <p style="color:var(--muted);font-size:12px;margin-bottom:8px;">الرابط الحالي: <span id="adminCurrentMusicUrl" style="color:var(--p3);word-break:break-all;">—</span></p>
+        <div class="form-grid">
+          <input type="text" id="adminMusicUrlInput" class="field-input" placeholder="رابط الصوت المباشر (https://.../audio.mp3)">
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+          <button type="button" class="btn btn-primary focusable" onclick="updateAdminMusicUrl()">حفظ / تبديل الصوت</button>
+          <button type="button" class="btn btn-danger focusable" onclick="deleteAdminMusicUrl()">حذف الصوت</button>
+        </div>
+        <div id="adminMusicMsg" class="status-msg" style="text-align:start;"></div>
+      </div>
+
       <div class="admin-card glass">
         <h3 style="margin-bottom:8px;">نشر مسلسل جديد</h3>
         <div class="form-grid">
@@ -862,6 +911,114 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  /* ================= Background Menu Music Config ================= */
+  const DEFAULT_BG_MUSIC_URL = 'https://www.image2url.com/r2/default/audio/1796116516682-429cacc5-27a6-4245-8cba-ed2af787ccc5.mp3';
+  const BG_MUSIC_VOLUME = 0.28;
+
+  let activeBgMusicUrl = DEFAULT_BG_MUSIC_URL;
+  try {
+    const savedMusicUrl = localStorage.getItem('volt_bg_music_url');
+    if (savedMusicUrl !== null) {
+      activeBgMusicUrl = savedMusicUrl.trim();
+    }
+  } catch (e) {}
+
+  const bgMusicAudio = new Audio();
+  bgMusicAudio.loop = true;
+  bgMusicAudio.preload = 'auto';
+  bgMusicAudio.volume = BG_MUSIC_VOLUME;
+
+  let isMenuMusicActive = !!activeBgMusicUrl;
+  try {
+    const savedMusicState = localStorage.getItem('volt_bg_music_enabled');
+    if (savedMusicState !== null) {
+      isMenuMusicActive = savedMusicState === 'true' && !!activeBgMusicUrl;
+    }
+  } catch (e) {}
+
+  let suspendedForMedia = false;
+
+  function syncMusicButtonsUI() {
+    const isActuallyPlaying = isMenuMusicActive && !suspendedForMedia && !!activeBgMusicUrl;
+    const topBtn = $('topMusicBtn');
+    if (topBtn) {
+      topBtn.classList.toggle('is-playing', isActuallyPlaying);
+      topBtn.title = isActuallyPlaying ? 'إطفاء الموسيقى' : 'تشغيل الموسيقى';
+      topBtn.setAttribute('aria-label', topBtn.title);
+    }
+    const settingsBtn = $('settingsMusicBtn');
+    if (settingsBtn) {
+      settingsBtn.textContent = isMenuMusicActive ? 'إطفاء الموسيقى' : 'تشغيل الموسيقى';
+      settingsBtn.classList.toggle('btn-ok', isMenuMusicActive);
+      settingsBtn.classList.toggle('btn-primary', !isMenuMusicActive);
+    }
+    const adminCurrentEl = $('adminCurrentMusicUrl');
+    if (adminCurrentEl) {
+      adminCurrentEl.textContent = activeBgMusicUrl || 'لا يوجد صوت حالياً';
+    }
+    const adminInputEl = $('adminMusicUrlInput');
+    if (adminInputEl && document.activeElement !== adminInputEl) {
+      adminInputEl.value = activeBgMusicUrl || '';
+    }
+  }
+
+  function startBgMusicPlayback() {
+    if (!isMenuMusicActive || suspendedForMedia || !activeBgMusicUrl) {
+      bgMusicAudio.pause();
+      syncMusicButtonsUI();
+      return;
+    }
+    if (bgMusicAudio.src !== activeBgMusicUrl) {
+      bgMusicAudio.src = activeBgMusicUrl;
+    }
+    bgMusicAudio.play().then(() => {
+      syncMusicButtonsUI();
+    }).catch(() => {
+      syncMusicButtonsUI();
+    });
+  }
+
+  function pauseBgMusicPlayback() {
+    bgMusicAudio.pause();
+    syncMusicButtonsUI();
+  }
+
+  function toggleMenuMusic() {
+    if (!activeBgMusicUrl) {
+      isMenuMusicActive = false;
+      try { localStorage.setItem('volt_bg_music_enabled', 'false'); } catch (e) {}
+      pauseBgMusicPlayback();
+      return;
+    }
+    isMenuMusicActive = !isMenuMusicActive;
+    suspendedForMedia = false;
+    try { localStorage.setItem('volt_bg_music_enabled', String(isMenuMusicActive)); } catch (e) {}
+    if (isMenuMusicActive) {
+      startBgMusicPlayback();
+    } else {
+      pauseBgMusicPlayback();
+    }
+    syncMusicButtonsUI();
+  }
+
+  function suspendMusicForMedia(suspend) {
+    suspendedForMedia = !!suspend;
+    if (suspendedForMedia) {
+      bgMusicAudio.pause();
+    } else if (isMenuMusicActive && activeBgMusicUrl) {
+      startBgMusicPlayback();
+    }
+    syncMusicButtonsUI();
+  }
+
+  function unlockAutoplayOnce() {
+    if (isMenuMusicActive && !suspendedForMedia && activeBgMusicUrl && bgMusicAudio.paused) {
+      startBgMusicPlayback();
+    }
+  }
+  document.addEventListener('pointerdown', unlockAutoplayOnce, { passive: true });
+  document.addEventListener('keydown', unlockAutoplayOnce, { passive: true });
+
   /* ================= Firebase Config (tvvolt-fe6aa) ================= */
   const FIREBASE_CONFIG = {
     apiKey: "AIzaSyAxyN6v-UPqsCVdC2MDTlOm9IxQP6RRLCs",
@@ -888,6 +1045,81 @@
     }
   } catch (e) {
     firebaseReady = false;
+  }
+
+  async function saveMusicConfigToCloud(urlValue, enabledValue) {
+    try {
+      localStorage.setItem('volt_bg_music_url', urlValue);
+      localStorage.setItem('volt_bg_music_enabled', String(enabledValue));
+    } catch (e) {}
+    if (firebaseReady && fbDb && currentAdminUser) {
+      try {
+        await fbDb.collection('volt_data').doc('music').set({
+          url: urlValue,
+          enabled: !!enabledValue,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          updatedBy: currentAdminUser.email || ''
+        });
+      } catch (e) {}
+    }
+  }
+
+  async function loadMusicConfigFromFirebase() {
+    if (!firebaseReady || !fbDb) return;
+    try {
+      const doc = await fbDb.collection('volt_data').doc('music').get();
+      if (doc.exists) {
+        const data = doc.data() || {};
+        if (typeof data.url === 'string') {
+          activeBgMusicUrl = data.url.trim();
+          try { localStorage.setItem('volt_bg_music_url', activeBgMusicUrl); } catch (e) {}
+        }
+        if (typeof data.enabled === 'boolean') {
+          isMenuMusicActive = data.enabled && !!activeBgMusicUrl;
+          try { localStorage.setItem('volt_bg_music_enabled', String(isMenuMusicActive)); } catch (e) {}
+        }
+        syncMusicButtonsUI();
+        if (isMenuMusicActive && !suspendedForMedia && activeBgMusicUrl) {
+          startBgMusicPlayback();
+        } else {
+          pauseBgMusicPlayback();
+        }
+      }
+    } catch (e) {}
+  }
+
+  async function updateAdminMusicUrl() {
+    if (!currentAdminUser) return;
+    const inputEl = $('adminMusicUrlInput');
+    const msgEl = $('adminMusicMsg');
+    const nextUrl = (inputEl ? inputEl.value : '').trim();
+    if (!nextUrl || !/^https?:\/\//i.test(nextUrl)) {
+      if (msgEl) msgEl.innerText = 'أدخل رابط صوت صحيح يبدأ بـ http:// أو https://';
+      return;
+    }
+    activeBgMusicUrl = nextUrl;
+    isMenuMusicActive = true;
+    bgMusicAudio.pause();
+    bgMusicAudio.src = activeBgMusicUrl;
+    await saveMusicConfigToCloud(activeBgMusicUrl, true);
+    syncMusicButtonsUI();
+    if (!suspendedForMedia) {
+      startBgMusicPlayback();
+    }
+    if (msgEl) msgEl.innerText = 'تم تبديل الصوت وحفظه بنجاح.';
+  }
+
+  async function deleteAdminMusicUrl() {
+    if (!currentAdminUser) return;
+    const msgEl = $('adminMusicMsg');
+    activeBgMusicUrl = '';
+    isMenuMusicActive = false;
+    bgMusicAudio.pause();
+    bgMusicAudio.removeAttribute('src');
+    bgMusicAudio.load();
+    await saveMusicConfigToCloud('', false);
+    syncMusicButtonsUI();
+    if (msgEl) msgEl.innerText = 'تم حذف الصوت وإيقاف موسيقى القوائم.';
   }
 
   /* ================= Secret Access Config (30 Taps on Brand Logo) ================= */
@@ -1275,6 +1507,7 @@
       noEpisodes: 'لا توجد حلقات مضافة في هذا الموسم حالياً.',
       modePrefix: 'الوضع: ', modeAuto: 'تلقائي', modeProxy: 'بروكسي', modeDirect: 'مباشر',
       gPlayback: 'التشغيل', gInterface: 'الواجهة', gData: 'البيانات والقوائم',
+      sMusic: 'موسيقى القوائم', sMusicHint: 'تشغيل أو إطفاء الموسيقى أثناء تصفح القوائم.',
       sLang: 'اللغة', sLangHint: 'تغيير لغة الواجهة والاتجاه.',
       sMode: 'الاتصال', sModeHint: 'التلقائي يجرب المباشر أولاً ثم البروكسي.',
       sBuffer: 'التخزين المؤقت', sBufferHint: 'مستقر = تشغيل أنعم على الإنترنت الضعيف.',
@@ -1309,6 +1542,7 @@
       noEpisodes: 'No episodes added in this season yet.',
       modePrefix: 'Mode: ', modeAuto: 'Auto', modeProxy: 'Proxy', modeDirect: 'Direct',
       gPlayback: 'Playback', gInterface: 'Interface', gData: 'Data & Playlists',
+      sMusic: 'Menu Music', sMusicHint: 'Turn menu background music on or off while browsing.',
       sLang: 'Language', sLangHint: 'Switch interface language and layout direction.',
       sMode: 'Connection', sModeHint: 'Auto tries direct first, then proxy.',
       sBuffer: 'Buffer', sBufferHint: 'Stable gives smoother playback on weak connections.',
@@ -1343,6 +1577,7 @@
       noEpisodes: 'هیچ ئەڵقەیەک لەم وەرزەدا زیاد نەکراوە.',
       modePrefix: 'دۆخ: ', modeAuto: 'خۆکار', modeProxy: 'پرۆکسی', modeDirect: 'ڕاستەوخۆ',
       gPlayback: 'لێدان', gInterface: 'ڕووکار', gData: 'داتا و لیستەکان',
+      sMusic: 'مۆسیقای لیستەکان', sMusicHint: 'داگیرساندن یان کوژاندنەوەی مۆسیقا لەکاتی گەڕان.',
       sLang: 'زمان', sLangHint: 'گۆڕینی زمانی ڕووکار و ئاراستە.',
       sMode: 'پەیوەندی', sModeHint: 'خۆکار سەرەتا ڕاستەوخۆ تاقی دەکاتەوە و پاشان پرۆکسی.',
       sBuffer: 'بافەر', sBufferHint: 'جێگیر بۆ ئینتەرنێتی لاواز نەرمترە.',
@@ -1377,6 +1612,7 @@
       noEpisodes: 'Aucun épisode ajouté dans cette saison pour le moment.',
       modePrefix: 'Mode : ', modeAuto: 'Auto', modeProxy: 'Proxy', modeDirect: 'Direct',
       gPlayback: 'Lecture', gInterface: 'Interface', gData: 'Données & Playlists',
+      sMusic: 'Musique des menus', sMusicHint: 'Activer ou couper la musique pendant la navigation.',
       sLang: 'Langue', sLangHint: 'Changer la langue et le sens de lecture.',
       sMode: 'Connexion', sModeHint: 'Auto essaie le direct puis le proxy.',
       sBuffer: 'Mémoire tampon', sBufferHint: 'Stable offre une lecture plus fluide sur connexion faible.',
@@ -1411,6 +1647,7 @@
       noEpisodes: 'Aún no hay episodios añadidos en esta temporada.',
       modePrefix: 'Modo: ', modeAuto: 'Auto', modeProxy: 'Proxy', modeDirect: 'Directo',
       gPlayback: 'Reproducción', gInterface: 'Interfaz', gData: 'Datos y Listas',
+      sMusic: 'Música de menús', sMusicHint: 'Activar o apagar la música al navegar por los menús.',
       sLang: 'Idioma', sLangHint: 'Cambiar idioma de la interfaz y dirección.',
       sMode: 'Conexión', sModeHint: 'Auto prueba directo primero y luego proxy.',
       sBuffer: 'Búfer', sBufferHint: 'Estable ofrece reproducción más fluida con mala conexión.',
@@ -1497,6 +1734,7 @@
     renderSeries();
     renderSeriesContinueCard();
     if (selectedSeriesId) renderSeriesDetail();
+    syncMusicButtonsUI();
   }
 
   function getSettingsSchema() {
@@ -1514,6 +1752,7 @@
         { key: 'volume', label: tr('sVol'), type: 'range' }
       ]},
       { title: tr('gInterface'), items: [
+        { label: tr('sMusic'), hint: tr('sMusicHint'), type: 'musicToggle' },
         { key: 'logos', label: tr('sLogos'), hint: tr('sLogosHint'), type: 'toggle' },
         { key: 'cardSize', label: tr('sSize'), hint: '', type: 'seg',
           options: [['normal', tr('normal')], ['compact', tr('compact')]] }
@@ -1543,7 +1782,15 @@
         lab.innerHTML = '<b>' + esc(it.label) + '</b>' + (it.hint ? '<small>' + esc(it.hint) + '</small>' : '');
         row.appendChild(lab);
 
-        if (it.type === 'seg') {
+        if (it.type === 'musicToggle') {
+          const mBtn = document.createElement('button');
+          mBtn.type = 'button';
+          mBtn.id = 'settingsMusicBtn';
+          mBtn.className = 'btn focusable ' + (isMenuMusicActive ? 'btn-ok' : 'btn-primary');
+          mBtn.textContent = isMenuMusicActive ? 'إطفاء الموسيقى' : 'تشغيل الموسيقى';
+          mBtn.onclick = () => toggleMenuMusic();
+          row.appendChild(mBtn);
+        } else if (it.type === 'seg') {
           const seg = document.createElement('div');
           seg.className = 'seg row-ctrl';
           it.options.forEach(([val, text]) => {
@@ -1589,6 +1836,7 @@
     about.className = 'about';
     about.innerHTML = esc(tr('about'));
     box.appendChild(about);
+    syncMusicButtonsUI();
   }
 
   function runSettingsAction(action) {
@@ -1757,6 +2005,7 @@
   function playSeriesEpisode(seriesObj, seasonObj, epObj) {
     stopPlayback();
     $('playerOverlay').style.display = 'none';
+    suspendMusicForMedia(true);
 
     currentPlayingContext = {
       seriesId: seriesObj.id,
@@ -1816,6 +2065,9 @@
     const stage = $('seriesPlayerStage');
     if (stage) stage.innerHTML = '';
     $('seriesPlayerBox').classList.add('hidden');
+    if (!$('playerOverlay').style.display || $('playerOverlay').style.display === 'none') {
+      suspendMusicForMedia(false);
+    }
   }
 
   function updateAdminAuthView() {
@@ -1886,6 +2138,7 @@
 
   function refreshAdminUI() {
     if (!currentAdminUser) return;
+    syncMusicButtonsUI();
     const sel = $('epSeriesSelect');
     sel.innerHTML = '';
     seriesList.forEach((s) => sel.add(new Option(s.title, s.id)));
@@ -2488,7 +2741,9 @@
   function startChannel(ch) { playToken++; runAttempt(buildAttempts(ch.url), 0, playToken, '', 0); }
   function modeLabel() { const map = { auto: tr('modeAuto'), proxy: tr('modeProxy'), direct: tr('modeDirect') }; return tr('modePrefix') + (map[streamMode] || tr('modeAuto')); }
   function playChannel(ch) {
-    closeSeriesPlayer(); currentChannelObj = ch; streamMode = settings.mode;
+    closeSeriesPlayer();
+    suspendMusicForMedia(true);
+    currentChannelObj = ch; streamMode = settings.mode;
     localStorage.setItem('ps4_iptv_last', JSON.stringify(ch)); updateContinueWatching();
     $('playingTitle').innerText = ch.name; $('toggleModeBtn').innerText = modeLabel();
     $('playerOverlay').style.display = 'flex'; startChannel(ch);
@@ -2498,7 +2753,12 @@
     const order = ['auto', 'proxy', 'direct']; streamMode = order[(order.indexOf(streamMode) + 1) % order.length];
     $('toggleModeBtn').innerText = modeLabel(); startChannel(currentChannelObj);
   }
-  function closePlayer() { playToken++; stopPlayback(); $('playerOverlay').style.display = 'none'; }
+  function closePlayer() {
+    playToken++; stopPlayback(); $('playerOverlay').style.display = 'none';
+    if ($('seriesPlayerBox').classList.contains('hidden')) {
+      suspendMusicForMedia(false);
+    }
+  }
 
   function updateContinueWatching() {
     let last = null; try { last = JSON.parse(localStorage.getItem('ps4_iptv_last') || 'null'); } catch (e) {}
@@ -2548,7 +2808,9 @@
   renderSeriesContinueCard();
   ensureDefaultPlaylistLoaded();
   loadSeriesFromFirebase();
+  loadMusicConfigFromFirebase();
   checkSecretHash();
+  startBgMusicPlayback();
 </script>
 </body>
 </html>
