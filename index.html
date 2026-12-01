@@ -857,7 +857,7 @@
     <div class="channels-grid" id="favoritesGrid"></div>
   </div>
 
-  <div class="empty-note hidden" id="channelsEmpty">لا توجد قائمة مفتوحة حالياً.<br>اذهب إلى الرئيسية واختر القائمة لعرض قنواتها.</div>
+  <div class="empty-note hidden" id="channelsEmpty">جارٍ تحميل القنوات...</div>
   <div class="channels-grid" id="channelsGrid"></div>
   <button id="loadMoreBtn" class="btn btn-block load-more-btn focusable hidden" onclick="loadMoreChannels()">تحميل المزيد</button>
 </div>
@@ -1967,12 +1967,12 @@
   const I18N = {
     ar: {
       continueWatching: 'متابعة المشاهدة', resume: 'استئناف',
-      noChannel: 'لم يتم تشغيل أي قناة بعد', selectHint: 'افتح قائمة القنوات الرئيسية واختر قناة',
+      noChannel: 'لم يتم تشغيل أي قناة بعد', selectHint: 'القنوات تظهر مباشرة في قسم القنوات',
       myPlaylists: 'قوائمي', all: 'الكل', url: 'رابط', file: 'ملف',
       catAll: 'الكل', catSports: 'رياضة', catMovies: 'أفلام', catCartoons: 'كارتون', catNews: 'أخبار',
       channels: 'القنوات', favorites: 'القنوات المفضلة', clearFavs: 'مسح المفضلة',
       back: '← رجوع', searchPlaceholder: 'ابحث عن قناة...',
-      emptyChannels: 'لا توجد قائمة مفتوحة حالياً.<br>اذهب إلى الرئيسية واختر القائمة لعرض قنواتها.',
+      emptyChannels: 'جارٍ تحميل القنوات...<br>يمكنك أيضاً إضافة قائمة جديدة من الإعدادات.',
       series: 'المسلسلات', seriesContinueLabel: 'متابعة المسلسلات', nextEpisode: '⏭ الحلقة التالية',
       backToSeries: '← المسلسلات', close: '✕ إغلاق',
       settings: 'الإعدادات', navHome: 'الرئيسية', navChannel: 'القنوات',
@@ -2003,12 +2003,12 @@
     },
     en: {
       continueWatching: 'Continue Watching', resume: 'RESUME',
-      noChannel: 'No channel played yet', selectHint: 'Open a playlist and pick a channel',
+      noChannel: 'No channel played yet', selectHint: 'Channels open directly in the Channels tab',
       myPlaylists: 'My Playlists', all: 'All', url: 'URL', file: 'File',
       catAll: 'All', catSports: 'Sports', catMovies: 'Movies', catCartoons: 'Cartoons', catNews: 'News',
       channels: 'Channels', favorites: 'Favorite Channels', clearFavs: 'Clear Favorites',
       back: '← Back', searchPlaceholder: 'Search channels...',
-      emptyChannels: 'No playlist open.<br>Go to Home and choose a playlist.',
+      emptyChannels: 'Loading channels...<br>You can also add a playlist in Settings.',
       series: 'Series', seriesContinueLabel: 'CONTINUE SERIES', nextEpisode: '⏭ Next Episode',
       backToSeries: '← Series', close: '✕ Close',
       settings: 'Settings', navHome: 'Home', navChannel: 'Channels',
@@ -2039,12 +2039,12 @@
     },
     ku: {
       continueWatching: 'بەردەوامبوون لە سەیرکردن', resume: 'بەردەوامبە',
-      noChannel: 'هیچ کەناڵێک لێنەدراوە', selectHint: 'لیستی کەناڵە سەرەکییەکان بکەرەوە و کەناڵێک هەڵبژێرە',
+      noChannel: 'هیچ کەناڵێک لێنەدراوە', selectHint: 'کەناڵەکان ڕاستەوخۆ لە بەشی کەناڵەکان دەردەکەون',
       myPlaylists: 'لیستەکانم', all: 'هەمووی', url: 'بەستەر', file: 'فایل',
       catAll: 'هەمووی', catSports: 'وەرزش', catMovies: 'فیلم', catCartoons: 'کارتۆن', catNews: 'هەواڵ',
       channels: 'کەناڵەکان', favorites: 'کەناڵە دڵخوازەکان', clearFavs: 'سڕینەوەی دڵخوازەکان',
       back: '← گەڕانەوە', searchPlaceholder: 'گەڕان بۆ کەناڵ...',
-      emptyChannels: 'هیچ لیستێک کراوە نییە.<br>بڕۆ بۆ سەرەتا و لیستێک هەڵبژێرە.',
+      emptyChannels: 'کەناڵەکان باردەکرێن...<br>لە ڕێکخستنەکانیش دەتوانیت لیست زیاد بکەیت.',
       series: 'زنجیرەکان', seriesContinueLabel: 'بەردەوامبوون لە زنجیرە', nextEpisode: '⏭ ئەڵقەی دواتر',
       backToSeries: '← زنجیرەکان', close: '✕ داخستن',
       settings: 'ڕێکخستنەکان', navHome: 'سەرەتا', navChannel: 'کەناڵەکان',
@@ -2075,12 +2075,12 @@
     },
     fr: {
       continueWatching: 'Reprendre le visionnage', resume: 'REPRENDRE',
-      noChannel: 'Aucune chaîne lancée', selectHint: 'Ouvrez une playlist et choisissez une chaîne',
+      noChannel: 'Aucune chaîne lancée', selectHint: 'Les chaînes s’affichent directement dans l’onglet Chaînes',
       myPlaylists: 'Mes Playlists', all: 'Tout', url: 'Lien', file: 'Fichier',
       catAll: 'Tout', catSports: 'Sports', catMovies: 'Films', catCartoons: 'Dessins animés', catNews: 'Infos',
       channels: 'Chaînes', favorites: 'Chaînes favorites', clearFavs: 'Effacer favoris',
       back: '← Retour', searchPlaceholder: 'Rechercher une chaîne...',
-      emptyChannels: 'Aucune playlist ouverte.<br>Allez à Accueil et choisissez une playlist.',
+      emptyChannels: 'Chargement des chaînes...<br>Vous pouvez aussi ajouter une liste dans Paramètres.',
       series: 'Séries', seriesContinueLabel: 'REPRENDRE LA SÉRIE', nextEpisode: '⏭ Épisode suivant',
       backToSeries: '← Séries', close: '✕ Fermer',
       settings: 'Paramètres', navHome: 'Accueil', navChannel: 'Chaînes',
@@ -2111,12 +2111,12 @@
     },
     es: {
       continueWatching: 'Seguir viendo', resume: 'CONTINUAR',
-      noChannel: 'Aún no se ha reproducido ningún canal', selectHint: 'Abre una lista y elige un canal',
+      noChannel: 'Aún no se ha reproducido ningún canal', selectHint: 'Los canales aparecen directo en la pestaña Canales',
       myPlaylists: 'Mis Listas', all: 'Todo', url: 'Enlace', file: 'Archivo',
       catAll: 'Todo', catSports: 'Deportes', catMovies: 'Películas', catCartoons: 'Dibujos', catNews: 'Noticias',
       channels: 'Canales', favorites: 'Canales favoritos', clearFavs: 'Borrar favoritos',
       back: '← Volver', searchPlaceholder: 'Buscar canal...',
-      emptyChannels: 'No hay ninguna lista abierta.<br>Ve a Inicio y elige una lista.',
+      emptyChannels: 'Cargando canales...<br>También puedes añadir una lista en Ajustes.',
       series: 'Series', seriesContinueLabel: 'CONTINUAR SERIE', nextEpisode: '⏭ Siguiente episodio',
       backToSeries: '← Series', close: '✕ Cerrar',
       settings: 'Ajustes', navHome: 'Inicio', navChannel: 'Canales',
@@ -3065,14 +3065,27 @@
     return await proxyRes.text();
   }
 
+  function activateChannelsDirectView(pl) {
+    if (!pl) return;
+    activeChannels = pl.channels || [];
+    $('currentPlaylistTitle').innerText = pl.name + (activeChannels.length ? ' (' + activeChannels.length + ')' : '');
+    resetAndRenderChannels();
+  }
+
   async function ensureDefaultPlaylistLoaded() {
     const mainIdx = playlists.findIndex((p) => p.isMain || p.url === DEFAULT_PLAYLIST_URL);
     if (mainIdx === -1) return;
     playlists[mainIdx].name = DEFAULT_PLAYLIST_NAME; playlists[mainIdx].isMain = true;
+    activateChannelsDirectView(playlists[mainIdx]);
     if (playlists[mainIdx].channels && playlists[mainIdx].channels.length > 0) { renderPlaylists(); return; }
     try {
       const channels = parseM3U(await fetchWithFallback(DEFAULT_PLAYLIST_URL));
-      if (channels.length) { playlists[mainIdx].channels = channels; persistPlaylists(); renderPlaylists(); }
+      if (channels.length) {
+        playlists[mainIdx].channels = channels;
+        persistPlaylists();
+        renderPlaylists();
+        activateChannelsDirectView(playlists[mainIdx]);
+      }
     } catch (_) {}
   }
 
@@ -3140,7 +3153,14 @@
     const pl = playlists[idx]; if (!pl || !pl.url) return;
     try {
       const channels = parseM3U(await fetchWithFallback(pl.url));
-      if (channels.length) { playlists[idx].channels = channels; persistPlaylists(); renderPlaylists(); }
+      if (channels.length) {
+        playlists[idx].channels = channels;
+        persistPlaylists();
+        renderPlaylists();
+        if (activeChannels === playlists[idx].channels || pl.isMain) {
+          activateChannelsDirectView(playlists[idx]);
+        }
+      }
     } catch (e) {}
   }
 
@@ -3397,7 +3417,15 @@
     $('navSettings').classList.toggle('active', tab === 'settings');
 
     if (tab === 'home') renderBannerCarousel();
-    if (tab === 'channel') renderFavoritesSection();
+    if (tab === 'channel') {
+      if (!activeChannels.length) {
+        const mainPl = playlists.find((p) => p.isMain || p.url === DEFAULT_PLAYLIST_URL) || playlists[0];
+        if (mainPl) activateChannelsDirectView(mainPl);
+        ensureDefaultPlaylistLoaded();
+      } else {
+        resetAndRenderChannels();
+      }
+    }
     if (tab === 'series') {
       renderSeriesContinueCard();
       loadSeriesFromFirebase();
