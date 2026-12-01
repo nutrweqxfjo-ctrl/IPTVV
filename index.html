@@ -176,7 +176,7 @@
     border-color: var(--p3) !important;
     box-shadow: 0 0 0 3px rgba(167,139,250,0.35), 0 0 26px rgba(139,92,246,0.55) !important;
   }
-  .btn.focusable, .tab.focusable, .episode-card.focusable { border-width: 1px; }
+  .btn.focusable, .tab.focusable, .episode-card.focusable, .fav-btn.focusable { border-width: 1px; }
 
   .continue-card {
     width: 100%;
@@ -246,9 +246,49 @@
     background: var(--glass); border: 1px solid var(--glass-b);
   }
   .search::placeholder { color: var(--muted); }
+
+  .fav-section {
+    margin-bottom: 16px;
+    padding: 14px;
+    border-radius: 20px;
+  }
+  .fav-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .fav-head h3 {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--p3);
+  }
+  .fav-btn {
+    border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(0,0,0,0.28);
+    color: var(--muted);
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform .12s, color .12s, background .12s, border-color .12s;
+  }
+  .fav-btn:active { transform: scale(0.92); }
+  .fav-btn.is-fav {
+    color: #fbbf24;
+    background: rgba(251,191,36,0.14);
+    border-color: rgba(251,191,36,0.45);
+  }
+
   .channels-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
   body.compact .channels-grid { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px; }
-  .ch-item { padding: 10px 12px; border-radius: 16px; cursor: pointer; display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .ch-item { padding: 10px 12px; border-radius: 16px; cursor: pointer; display: flex; align-items: center; gap: 10px; min-width: 0; }
   .ch-logo-box {
     width: 42px; height: 42px; border-radius: 11px; background: rgba(0,0,0,0.3);
     border: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center;
@@ -280,7 +320,6 @@
   .series-detail-head h3 { font-size: 18px; font-weight: 800; min-width: 0; flex: 1; }
   .seasons-tabs { margin-bottom: 14px; width: 100%; flex-wrap: wrap; }
 
-  /* بطاقة كل حلقة: صورة الغلاف نفسها + رقم الحلقة + علامة التشغيل فوق الصورة */
   .episodes-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -446,7 +485,6 @@
   .row-label small { color: var(--muted); font-size: 12px; display: block; margin-top: 3px; line-height: 1.5; overflow-wrap: anywhere; }
   .row-ctrl { flex: 1 1 220px; max-width: 340px; width: 100%; }
 
-  /* إصلاح مفتاح التبديل ليبقى داخل الإطار في جميع الاتجاهات */
   .switch {
     flex: 0 0 auto;
     width: 54px;
@@ -585,6 +623,15 @@
     <button class="btn focusable" id="backBtn" onclick="switchTab('home')">← رجوع</button>
   </div>
   <input type="text" id="searchInput" class="search focusable" placeholder="ابحث عن قناة..." oninput="resetAndRenderChannels()">
+
+  <div class="fav-section glass hidden" id="favoritesSection">
+    <div class="fav-head">
+      <h3 id="favSectionTitle">★ القنوات المفضلة</h3>
+      <button type="button" class="btn btn-sm btn-danger focusable" id="clearFavsBtn" onclick="clearFavoriteChannels()">مسح المفضلة</button>
+    </div>
+    <div class="channels-grid" id="favoritesGrid"></div>
+  </div>
+
   <div class="empty-note hidden" id="channelsEmpty">لا توجد قائمة مفتوحة حالياً.<br>اذهب إلى الرئيسية واختر القائمة لعرض قنواتها.</div>
   <div class="channels-grid" id="channelsGrid"></div>
   <button id="loadMoreBtn" class="btn btn-block load-more-btn focusable hidden" onclick="loadMoreChannels()">تحميل المزيد</button>
@@ -1003,7 +1050,8 @@
       continueWatching: 'متابعة المشاهدة', resume: 'استئناف',
       noChannel: 'لم يتم تشغيل أي قناة بعد', selectHint: 'افتح قائمة القنوات الرئيسية واختر قناة',
       myPlaylists: 'قوائمي', all: 'الكل', url: 'رابط', file: 'ملف',
-      channels: 'القنوات', back: '← رجوع', searchPlaceholder: 'ابحث عن قناة...',
+      channels: 'القنوات', favorites: 'القنوات المفضلة', clearFavs: 'مسح المفضلة',
+      back: '← رجوع', searchPlaceholder: 'ابحث عن قناة...',
       emptyChannels: 'لا توجد قائمة مفتوحة حالياً.<br>اذهب إلى الرئيسية واختر القائمة لعرض قنواتها.',
       series: 'المسلسلات', backToSeries: '← المسلسلات', close: '✕ إغلاق',
       settings: 'الإعدادات', navHome: 'الرئيسية', navChannel: 'القنوات',
@@ -1035,7 +1083,8 @@
       continueWatching: 'Continue Watching', resume: 'RESUME',
       noChannel: 'No channel played yet', selectHint: 'Open a playlist and pick a channel',
       myPlaylists: 'My Playlists', all: 'All', url: 'URL', file: 'File',
-      channels: 'Channels', back: '← Back', searchPlaceholder: 'Search channels...',
+      channels: 'Channels', favorites: 'Favorite Channels', clearFavs: 'Clear Favorites',
+      back: '← Back', searchPlaceholder: 'Search channels...',
       emptyChannels: 'No playlist open.<br>Go to Home and choose a playlist.',
       series: 'Series', backToSeries: '← Series', close: '✕ Close',
       settings: 'Settings', navHome: 'Home', navChannel: 'Channels',
@@ -1067,7 +1116,8 @@
       continueWatching: 'بەردەوامبوون لە سەیرکردن', resume: 'بەردەوامبە',
       noChannel: 'هیچ کەناڵێک لێنەدراوە', selectHint: 'لیستی کەناڵە سەرەکییەکان بکەرەوە و کەناڵێک هەڵبژێرە',
       myPlaylists: 'لیستەکانم', all: 'هەمووی', url: 'بەستەر', file: 'فایل',
-      channels: 'کەناڵەکان', back: '← گەڕانەوە', searchPlaceholder: 'گەڕان بۆ کەناڵ...',
+      channels: 'کەناڵەکان', favorites: 'کەناڵە دڵخوازەکان', clearFavs: 'سڕینەوەی دڵخوازەکان',
+      back: '← گەڕانەوە', searchPlaceholder: 'گەڕان بۆ کەناڵ...',
       emptyChannels: 'هیچ لیستێک کراوە نییە.<br>بڕۆ بۆ سەرەتا و لیستێک هەڵبژێرە.',
       series: 'زنجیرەکان', backToSeries: '← زنجیرەکان', close: '✕ داخستن',
       settings: 'ڕێکخستنەکان', navHome: 'سەرەتا', navChannel: 'کەناڵەکان',
@@ -1099,7 +1149,8 @@
       continueWatching: 'Reprendre le visionnage', resume: 'REPRENDRE',
       noChannel: 'Aucune chaîne lancée', selectHint: 'Ouvrez une playlist et choisissez une chaîne',
       myPlaylists: 'Mes Playlists', all: 'Tout', url: 'Lien', file: 'Fichier',
-      channels: 'Chaînes', back: '← Retour', searchPlaceholder: 'Rechercher une chaîne...',
+      channels: 'Chaînes', favorites: 'Chaînes favorites', clearFavs: 'Effacer favoris',
+      back: '← Retour', searchPlaceholder: 'Rechercher une chaîne...',
       emptyChannels: 'Aucune playlist ouverte.<br>Allez à Accueil et choisissez une playlist.',
       series: 'Séries', backToSeries: '← Séries', close: '✕ Fermer',
       settings: 'Paramètres', navHome: 'Accueil', navChannel: 'Chaînes',
@@ -1131,7 +1182,8 @@
       continueWatching: 'Seguir viendo', resume: 'CONTINUAR',
       noChannel: 'Aún no se ha reproducido ningún canal', selectHint: 'Abre una lista y elige un canal',
       myPlaylists: 'Mis Listas', all: 'Todo', url: 'Enlace', file: 'Archivo',
-      channels: 'Canales', back: '← Volver', searchPlaceholder: 'Buscar canal...',
+      channels: 'Canales', favorites: 'Canales favoritos', clearFavs: 'Borrar favoritos',
+      back: '← Volver', searchPlaceholder: 'Buscar canal...',
       emptyChannels: 'No hay ninguna lista abierta.<br>Ve a Inicio y elige una lista.',
       series: 'Series', backToSeries: '← Series', close: '✕ Cerrar',
       settings: 'Ajustes', navHome: 'Inicio', navChannel: 'Canales',
@@ -1193,6 +1245,7 @@
     $('tabFile').innerText = tr('file');
     $('backBtn').innerText = tr('back');
     $('searchInput').placeholder = tr('searchPlaceholder');
+    $('clearFavsBtn').innerText = tr('clearFavs');
     $('channelsEmpty').innerHTML = tr('emptyChannels');
     $('hSeries').innerText = tr('series');
     $('backToSeriesBtn').innerText = tr('backToSeries');
@@ -1221,6 +1274,7 @@
     }
 
     renderPlaylists();
+    renderFavoritesSection();
     renderSeries();
     if (selectedSeriesId) renderSeriesDetail();
   }
@@ -1803,7 +1857,47 @@
     renderVisitorsDashboard();
   }
 
-  /* ================= Playlists, Channels & Player ================= */
+  /* ================= Favorites, Playlists, Channels & Player ================= */
+  const FAV_STORAGE_KEY = 'volt_favorite_channels_v1';
+  let favoriteChannels = [];
+  try {
+    const savedFavs = JSON.parse(localStorage.getItem(FAV_STORAGE_KEY) || '[]');
+    if (Array.isArray(savedFavs)) favoriteChannels = savedFavs;
+  } catch (e) {
+    favoriteChannels = [];
+  }
+
+  function saveFavoriteChannels() {
+    try { localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify(favoriteChannels)); } catch (e) {}
+  }
+
+  function isFavoriteChannel(ch) {
+    return favoriteChannels.some((item) => item.url === ch.url);
+  }
+
+  function toggleFavoriteChannel(ch, event) {
+    if (event) event.stopPropagation();
+    if (!ch || !ch.url) return;
+    const idx = favoriteChannels.findIndex((item) => item.url === ch.url);
+    if (idx !== -1) {
+      favoriteChannels.splice(idx, 1);
+    } else {
+      favoriteChannels.unshift({ name: ch.name || 'Channel', url: ch.url, logo: ch.logo || '' });
+    }
+    saveFavoriteChannels();
+    renderFavoritesSection();
+    resetAndRenderChannels();
+  }
+
+  function clearFavoriteChannels() {
+    if (!favoriteChannels.length) return;
+    if (!confirm('تفريغ قائمة القنوات المفضلة؟')) return;
+    favoriteChannels = [];
+    saveFavoriteChannels();
+    renderFavoritesSection();
+    resetAndRenderChannels();
+  }
+
   let playlists = [];
   let activeChannels = [];
   let filteredChannels = [];
@@ -1984,29 +2078,83 @@
     }
   }
 
+  function buildChannelCard(ch) {
+    const div = document.createElement('div');
+    div.className = 'ch-item glass focusable';
+    div.tabIndex = 0;
+
+    const logoBox = document.createElement('div');
+    logoBox.className = 'ch-logo-box';
+    if (settings.logos && ch.logo) {
+      const img = document.createElement('img');
+      img.src = ch.logo;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.onerror = () => { logoBox.innerHTML = '<span>' + esc(getInitials(ch.name)) + '</span>'; };
+      logoBox.appendChild(img);
+    } else {
+      logoBox.innerHTML = '<span>' + esc(getInitials(ch.name)) + '</span>';
+    }
+
+    const nameEl = document.createElement('div');
+    nameEl.className = 'ch-name';
+    nameEl.innerText = ch.name;
+
+    const favBtn = document.createElement('button');
+    favBtn.type = 'button';
+    const starred = isFavoriteChannel(ch);
+    favBtn.className = 'fav-btn focusable' + (starred ? ' is-fav' : '');
+    favBtn.title = starred ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة';
+    favBtn.setAttribute('aria-label', favBtn.title);
+    favBtn.textContent = starred ? '★' : '☆';
+    favBtn.onclick = (e) => toggleFavoriteChannel(ch, e);
+
+    div.appendChild(logoBox);
+    div.appendChild(nameEl);
+    div.appendChild(favBtn);
+    div.onclick = () => playChannel(ch);
+    return div;
+  }
+
+  function renderFavoritesSection() {
+    const sec = $('favoritesSection');
+    const grid = $('favoritesGrid');
+    const titleEl = $('favSectionTitle');
+    if (!sec || !grid) return;
+
+    const q = ($('searchInput') ? $('searchInput').value : '').trim().toLowerCase();
+    const visibleFavs = q
+      ? favoriteChannels.filter((c) => (c.name || '').toLowerCase().includes(q))
+      : favoriteChannels;
+
+    if (!visibleFavs.length) {
+      sec.classList.add('hidden');
+      grid.innerHTML = '';
+      return;
+    }
+
+    if (titleEl) {
+      titleEl.innerText = '★ ' + tr('favorites') + ' (' + visibleFavs.length + ')';
+    }
+    grid.innerHTML = '';
+    visibleFavs.forEach((ch) => grid.appendChild(buildChannelCard(ch)));
+    sec.classList.remove('hidden');
+  }
+
   function resetAndRenderChannels() {
     const q = $('searchInput').value.toLowerCase();
     filteredChannels = activeChannels.filter((c) => c.name.toLowerCase().includes(q));
-    renderedCount = 0; $('channelsGrid').innerHTML = '';
-    $('channelsEmpty').classList.toggle('hidden', activeChannels.length > 0);
+    renderedCount = 0;
+    $('channelsGrid').innerHTML = '';
+    $('channelsEmpty').classList.toggle('hidden', activeChannels.length > 0 && filteredChannels.length > 0);
+    renderFavoritesSection();
     loadMoreChannels();
   }
 
   function loadMoreChannels() {
     const grid = $('channelsGrid');
     const slice = filteredChannels.slice(renderedCount, renderedCount + PAGE_SIZE);
-    slice.forEach((ch) => {
-      const div = document.createElement('div'); div.className = 'ch-item glass focusable'; div.tabIndex = 0;
-      const logoBox = document.createElement('div'); logoBox.className = 'ch-logo-box';
-      if (settings.logos && ch.logo) {
-        const img = document.createElement('img'); img.src = ch.logo; img.alt = ''; img.loading = 'lazy';
-        img.onerror = () => { logoBox.innerHTML = '<span>' + esc(getInitials(ch.name)) + '</span>'; };
-        logoBox.appendChild(img);
-      } else { logoBox.innerHTML = '<span>' + esc(getInitials(ch.name)) + '</span>'; }
-      const nameEl = document.createElement('div'); nameEl.className = 'ch-name'; nameEl.innerText = ch.name;
-      div.appendChild(logoBox); div.appendChild(nameEl);
-      div.onclick = () => playChannel(ch); grid.appendChild(div);
-    });
+    slice.forEach((ch) => grid.appendChild(buildChannelCard(ch)));
     renderedCount += slice.length;
     const moreBtn = $('loadMoreBtn');
     if (renderedCount < filteredChannels.length) {
@@ -2138,7 +2286,8 @@
     $('navSeries').classList.toggle('active', tab === 'series');
     $('navSettings').classList.toggle('active', tab === 'settings');
 
-    $('channelsEmpty').classList.toggle('hidden', activeChannels.length > 0);
+    if (tab === 'channel') renderFavoritesSection();
+    $('channelsEmpty').classList.toggle('hidden', activeChannels.length > 0 && filteredChannels.length > 0);
     if (tab === 'admin') updateAdminAuthView();
     window.scrollTo(0, 0);
   }
@@ -2155,6 +2304,7 @@
   renderSettings();
   updateContinueWatching();
   renderPlaylists();
+  renderFavoritesSection();
   renderSeries();
   ensureDefaultPlaylistLoaded();
   loadSeriesFromFirebase();
