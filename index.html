@@ -157,57 +157,99 @@
     min-width: 0;
   }
 
-  .promo-banner {
+  /* Animated Banner Carousel */
+  .banner-carousel {
+    position: relative;
     margin-top: 14px;
     border-radius: 22px;
-    padding: 15px 18px;
+    overflow: hidden;
+    width: 100%;
+    aspect-ratio: 16 / 7;
+    min-height: 165px;
+    max-height: 310px;
+    background: linear-gradient(135deg, rgba(91,33,182,0.45), rgba(16,8,36,0.9));
+  }
+  .banner-track {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    background:
-      linear-gradient(125deg, rgba(139,92,246,0.28), rgba(91,33,182,0.18) 55%, rgba(16,8,36,0.72));
-    border: 1px solid rgba(196,181,253,0.28);
+    width: 100%;
+    height: 100%;
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .promo-banner-main {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-    flex: 1;
-  }
-  .promo-badge {
-    flex-shrink: 0;
-    padding: 5px 11px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.4px;
-    color: #fff;
-    background: linear-gradient(135deg, var(--p2), var(--pd));
-    box-shadow: 0 4px 14px rgba(139,92,246,0.45);
-  }
-  .promo-text {
-    font-size: clamp(14px, 2vw, 16px);
-    font-weight: 800;
-    line-height: 1.5;
-    color: #fff;
-  }
-  .promo-tags {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
+  .banner-slide {
+    position: relative;
+    min-width: 100%;
+    height: 100%;
     flex-shrink: 0;
   }
-  .promo-chip {
-    font-size: 11px;
+  .banner-slide img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .banner-caption {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    padding: 18px 16px 12px;
+    background: linear-gradient(to top, rgba(8, 3, 20, 0.88), rgba(8, 3, 20, 0));
+    color: #fff;
+    font-size: clamp(13px, 2vw, 16px);
+    font-weight: 800;
+    pointer-events: none;
+  }
+  .banner-nav-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.28);
+    background: rgba(11, 6, 24, 0.65);
+    color: #fff;
+    font-size: 16px;
     font-weight: 700;
-    padding: 4px 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  .banner-nav-btn.prev { inset-inline-start: 10px; }
+  .banner-nav-btn.next { inset-inline-end: 10px; }
+  .banner-dots {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    display: flex;
+    gap: 6px;
+  }
+  .banner-dot {
+    width: 8px;
+    height: 8px;
     border-radius: 999px;
-    color: var(--p3);
-    background: rgba(11,6,24,0.55);
-    border: 1px solid rgba(196,181,253,0.22);
+    border: 0;
+    cursor: pointer;
+    background: rgba(255,255,255,0.35);
+    transition: width 0.25s, background 0.25s;
+  }
+  .banner-dot.active {
+    width: 22px;
+    background: var(--p3);
+  }
+  .banner-thumb-preview {
+    width: 72px;
+    height: 44px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 1px solid var(--glass-b);
+    flex-shrink: 0;
+    background: #120928;
   }
 
   h2 {
@@ -545,7 +587,7 @@
     padding: 12px; border-radius: 15px; background: rgba(0,0,0,0.26); border: 1px solid rgba(255,255,255,0.08);
     margin-top: 8px;
   }
-  .manage-item-info { min-width: 0; flex: 1; }
+  .manage-item-info { min-width: 0; flex: 1; display: flex; align-items: center; gap: 10px; }
   .manage-item-info b { display: block; font-size: 14px; }
   .manage-item-info small { color: var(--muted); font-size: 12px; display: block; word-break: break-all; }
   .manage-actions { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -667,7 +709,7 @@
   .player-error { color: var(--danger); font-size: 13px; margin-top: 6px; }
 
   @media (max-width: 600px) {
-    .promo-banner { flex-direction: column; align-items: flex-start; gap: 10px; }
+    .banner-carousel { aspect-ratio: 16 / 9; min-height: 155px; }
   }
   @media (max-width: 480px) {
     .series-grid, .episodes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -695,16 +737,11 @@
 
 <!-- HOME -->
 <div class="container" id="homeView">
-  <div class="promo-banner glass" id="homePromoBanner">
-    <div class="promo-banner-main">
-      <span class="promo-badge">مجاني</span>
-      <div class="promo-text">جميع القنوات الرياضية والاخبارية والترفيه مجانية في VOLT SMART</div>
-    </div>
-    <div class="promo-tags">
-      <span class="promo-chip">رياضة</span>
-      <span class="promo-chip">أخبار</span>
-      <span class="promo-chip">ترفيه</span>
-    </div>
+  <div class="banner-carousel glass hidden" id="heroCarouselBox">
+    <div class="banner-track" id="bannerTrack"></div>
+    <button type="button" class="banner-nav-btn prev" id="prevBannerBtn" onclick="stepBannerSlide(-1)" aria-label="السابق">‹</button>
+    <button type="button" class="banner-nav-btn next" id="nextBannerBtn" onclick="stepBannerSlide(1)" aria-label="التالي">›</button>
+    <div class="banner-dots" id="bannerDots"></div>
   </div>
 
   <h2 id="hContinue">متابعة المشاهدة</h2>
@@ -825,6 +862,21 @@
     </div>
 
     <div id="adminPublishSection">
+      <div class="admin-card glass">
+        <h3 style="margin-bottom:8px;">إدارة صور البنر المتحرك (واحدة تلو الأخرى)</h3>
+        <p style="color:var(--muted);font-size:12px;margin-bottom:8px;">أضف رابط صورة بنر جديدة في كل مرة لتظهر كشرائح متحركة في القائمة الرئيسية.</p>
+        <div class="form-grid">
+          <input type="text" id="newBannerImageInput" class="field-input" placeholder="رابط صورة البنر (https://...)">
+          <input type="text" id="newBannerCaptionInput" class="field-input" placeholder="عنوان قصير على البنر (اختياري)">
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+          <button type="button" class="btn btn-primary focusable" onclick="addBannerSlide()">＋ إضافة صورة للبنر</button>
+          <button type="button" class="btn btn-danger focusable" onclick="clearAllBannerSlides()">مسح كل صور البنر</button>
+        </div>
+        <div id="adminBannerMsg" class="status-msg" style="text-align:start;"></div>
+        <div id="adminBannerList"></div>
+      </div>
+
       <div class="admin-card glass">
         <h3 style="margin-bottom:8px;">إدارة موسيقى القوائم</h3>
         <p style="color:var(--muted);font-size:12px;margin-bottom:8px;">الرابط الحالي: <span id="adminCurrentMusicUrl" style="color:var(--p3);word-break:break-all;">—</span></p>
@@ -991,6 +1043,262 @@
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /* ================= Animated Banner Slides Config ================= */
+  const BANNER_STORAGE_KEY = 'volt_banner_slides_v1';
+  let bannerSlides = [];
+  let currentBannerIndex = 0;
+  let bannerAutoTimer = null;
+
+  try {
+    const savedBanners = JSON.parse(localStorage.getItem(BANNER_STORAGE_KEY) || '[]');
+    if (Array.isArray(savedBanners)) bannerSlides = savedBanners;
+  } catch (e) {
+    bannerSlides = [];
+  }
+
+  function isValidBannerImageUrl(url) {
+    return /^https?:\/\/.+/i.test(String(url || '').trim());
+  }
+
+  function getSlideDirectionSign() {
+    return document.documentElement.dir === 'rtl' ? 1 : -1;
+  }
+
+  function renderBannerCarousel() {
+    const box = $('heroCarouselBox');
+    const track = $('bannerTrack');
+    const dots = $('bannerDots');
+    const prevBtn = $('prevBannerBtn');
+    const nextBtn = $('nextBannerBtn');
+    if (!box || !track || !dots) return;
+
+    const validSlides = bannerSlides.filter((item) => item && isValidBannerImageUrl(item.image));
+    if (!validSlides.length) {
+      box.classList.add('hidden');
+      track.innerHTML = '';
+      dots.innerHTML = '';
+      clearInterval(bannerAutoTimer);
+      bannerAutoTimer = null;
+      return;
+    }
+
+    if (currentBannerIndex >= validSlides.length) currentBannerIndex = 0;
+    if (currentBannerIndex < 0) currentBannerIndex = validSlides.length - 1;
+
+    box.classList.remove('hidden');
+    track.innerHTML = '';
+    dots.innerHTML = '';
+
+    validSlides.forEach((slide, idx) => {
+      const slideEl = document.createElement('div');
+      slideEl.className = 'banner-slide';
+
+      const img = document.createElement('img');
+      img.src = slide.image.trim();
+      img.alt = slide.caption || `Banner ${idx + 1}`;
+      img.loading = idx === 0 ? 'eager' : 'lazy';
+      slideEl.appendChild(img);
+
+      if (slide.caption && slide.caption.trim()) {
+        const cap = document.createElement('div');
+        cap.className = 'banner-caption';
+        cap.textContent = slide.caption.trim();
+        slideEl.appendChild(cap);
+      }
+
+      track.appendChild(slideEl);
+
+      if (validSlides.length > 1) {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'banner-dot' + (idx === currentBannerIndex ? ' active' : '');
+        dot.setAttribute('aria-label', `شريحة ${idx + 1}`);
+        dot.onclick = () => goToBannerSlide(idx);
+        dots.appendChild(dot);
+      }
+    });
+
+    const multi = validSlides.length > 1;
+    if (prevBtn) prevBtn.classList.toggle('hidden', !multi);
+    if (nextBtn) nextBtn.classList.toggle('hidden', !multi);
+
+    const offsetPercent = currentBannerIndex * 100 * getSlideDirectionSign();
+    track.style.transform = `translateX(${offsetPercent}%)`;
+
+    clearInterval(bannerAutoTimer);
+    bannerAutoTimer = null;
+    if (multi) {
+      bannerAutoTimer = setInterval(() => {
+        stepBannerSlide(1);
+      }, 4500);
+    }
+  }
+
+  function goToBannerSlide(idx) {
+    const validSlides = bannerSlides.filter((item) => item && isValidBannerImageUrl(item.image));
+    if (!validSlides.length) return;
+    currentBannerIndex = ((idx % validSlides.length) + validSlides.length) % validSlides.length;
+    renderBannerCarousel();
+  }
+
+  function stepBannerSlide(delta) {
+    goToBannerSlide(currentBannerIndex + delta);
+  }
+
+  async function persistBannerSlides() {
+    try { localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(bannerSlides)); } catch (e) {}
+    if (firebaseReady && fbDb && currentAdminUser) {
+      try {
+        await fbDb.collection('volt_data').doc('banners').set({
+          slides: bannerSlides,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          updatedBy: currentAdminUser.email || ''
+        });
+      } catch (e) {}
+    }
+  }
+
+  async function loadBannerSlidesFromFirebase() {
+    if (!firebaseReady || !fbDb) return;
+    try {
+      const doc = await fbDb.collection('volt_data').doc('banners').get();
+      if (doc.exists && Array.isArray(doc.data().slides)) {
+        bannerSlides = doc.data().slides.filter((item) => item && isValidBannerImageUrl(item.image));
+        try { localStorage.setItem(BANNER_STORAGE_KEY, JSON.stringify(bannerSlides)); } catch (e) {}
+        currentBannerIndex = 0;
+        renderBannerCarousel();
+        if (currentAdminUser) renderAdminBannerList();
+      }
+    } catch (e) {}
+  }
+
+  async function addBannerSlide() {
+    if (!currentAdminUser) return;
+    const imgInput = $('newBannerImageInput');
+    const capInput = $('newBannerCaptionInput');
+    const msgEl = $('adminBannerMsg');
+    const url = (imgInput ? imgInput.value : '').trim();
+    const caption = (capInput ? capInput.value : '').trim();
+
+    if (!isValidBannerImageUrl(url)) {
+      if (msgEl) msgEl.innerText = 'أدخل رابط صورة صحيح يبدأ بـ http:// أو https://';
+      return;
+    }
+
+    bannerSlides.push({
+      id: 'bn-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 5),
+      image: url,
+      caption
+    });
+    if (imgInput) imgInput.value = '';
+    if (capInput) capInput.value = '';
+    currentBannerIndex = bannerSlides.length - 1;
+
+    await persistBannerSlides();
+    renderBannerCarousel();
+    renderAdminBannerList();
+    if (msgEl) msgEl.innerText = 'تمت إضافة صورة البنر المتحرك بنجاح.';
+  }
+
+  async function moveBannerSlide(idx, delta) {
+    if (!currentAdminUser) return;
+    const targetIdx = idx + delta;
+    if (targetIdx < 0 || targetIdx >= bannerSlides.length) return;
+    const temp = bannerSlides[idx];
+    bannerSlides[idx] = bannerSlides[targetIdx];
+    bannerSlides[targetIdx] = temp;
+    currentBannerIndex = targetIdx;
+    await persistBannerSlides();
+    renderBannerCarousel();
+    renderAdminBannerList();
+  }
+
+  async function deleteBannerSlide(idx) {
+    if (!currentAdminUser) return;
+    bannerSlides.splice(idx, 1);
+    if (currentBannerIndex >= bannerSlides.length) currentBannerIndex = 0;
+    await persistBannerSlides();
+    renderBannerCarousel();
+    renderAdminBannerList();
+  }
+
+  async function clearAllBannerSlides() {
+    if (!currentAdminUser) return;
+    if (!bannerSlides.length) return;
+    if (!confirm('حذف جميع صور البنر المتحرك؟')) return;
+    bannerSlides = [];
+    currentBannerIndex = 0;
+    await persistBannerSlides();
+    renderBannerCarousel();
+    renderAdminBannerList();
+    const msgEl = $('adminBannerMsg');
+    if (msgEl) msgEl.innerText = 'تم مسح جميع صور البنر.';
+  }
+
+  function renderAdminBannerList() {
+    const list = $('adminBannerList');
+    if (!list) return;
+    list.innerHTML = '';
+    if (!bannerSlides.length) {
+      list.innerHTML = '<div class="empty-note">لا توجد صور مضافة في البنر المتحرك حالياً. أضف صورة أولى من الأعلى.</div>';
+      return;
+    }
+
+    bannerSlides.forEach((slide, idx) => {
+      const row = document.createElement('div');
+      row.className = 'manage-item';
+
+      const info = document.createElement('div');
+      info.className = 'manage-item-info';
+      const thumb = document.createElement('img');
+      thumb.className = 'banner-thumb-preview';
+      thumb.src = slide.image;
+      thumb.alt = slide.caption || `Banner ${idx + 1}`;
+      thumb.onerror = () => { thumb.style.opacity = '0.35'; };
+
+      const textWrap = document.createElement('div');
+      textWrap.style.minWidth = '0';
+      textWrap.style.flex = '1';
+      textWrap.innerHTML =
+        '<b>#' + (idx + 1) + (slide.caption ? ' — ' + esc(slide.caption) : '') + '</b>' +
+        '<small>' + esc(slide.image) + '</small>';
+
+      info.appendChild(thumb);
+      info.appendChild(textWrap);
+
+      const actions = document.createElement('div');
+      actions.className = 'manage-actions';
+
+      const upBtn = document.createElement('button');
+      upBtn.type = 'button';
+      upBtn.className = 'btn btn-sm focusable';
+      upBtn.textContent = '↑';
+      upBtn.disabled = idx === 0;
+      upBtn.onclick = () => moveBannerSlide(idx, -1);
+
+      const downBtn = document.createElement('button');
+      downBtn.type = 'button';
+      downBtn.className = 'btn btn-sm focusable';
+      downBtn.textContent = '↓';
+      downBtn.disabled = idx === bannerSlides.length - 1;
+      downBtn.onclick = () => moveBannerSlide(idx, 1);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn btn-sm btn-danger focusable';
+      delBtn.textContent = 'حذف';
+      delBtn.onclick = () => deleteBannerSlide(idx);
+
+      actions.appendChild(upBtn);
+      actions.appendChild(downBtn);
+      actions.appendChild(delBtn);
+
+      row.appendChild(info);
+      row.appendChild(actions);
+      list.appendChild(row);
+    });
+  }
 
   /* ================= Background Menu Music Config ================= */
   const DEFAULT_BG_MUSIC_URL = 'https://www.image2url.com/r2/default/audio/1796116516682-429cacc5-27a6-4245-8cba-ed2af787ccc5.mp3';
@@ -1822,6 +2130,7 @@
       updateContinueWatching();
     }
 
+    renderBannerCarousel();
     renderPlaylists();
     renderFavoritesSection();
     renderSeries();
@@ -2232,6 +2541,7 @@
 
   function refreshAdminUI() {
     if (!currentAdminUser) return;
+    renderAdminBannerList();
     syncMusicButtonsUI();
     const sel = $('epSeriesSelect');
     sel.innerHTML = '';
@@ -2395,7 +2705,7 @@
 
       const info = document.createElement('div');
       info.className = 'manage-item-info';
-      info.innerHTML = '<b>' + esc(s.title) + ' (' + totalEp + ' حلقات)</b><small>الغلاف العام: ' + esc(s.poster || 'بدون صورة') + ' | ' + esc(seasonsSummary) + '</small>';
+      info.innerHTML = '<div><b>' + esc(s.title) + ' (' + totalEp + ' حلقات)</b><small>الغلاف العام: ' + esc(s.poster || 'بدون صورة') + ' | ' + esc(seasonsSummary) + '</small></div>';
 
       const actions = document.createElement('div');
       actions.className = 'manage-actions';
@@ -2906,6 +3216,7 @@
     $('navSeries').classList.toggle('active', tab === 'series');
     $('navSettings').classList.toggle('active', tab === 'settings');
 
+    if (tab === 'home') renderBannerCarousel();
     if (tab === 'channel') renderFavoritesSection();
     if (tab === 'series') {
       renderSeriesContinueCard();
@@ -2927,12 +3238,14 @@
   applySettings();
   renderSettings();
   updateContinueWatching();
+  renderBannerCarousel();
   renderPlaylists();
   renderFavoritesSection();
   renderSeries();
   renderSeriesContinueCard();
   ensureDefaultPlaylistLoaded();
   loadSeriesFromFirebase();
+  loadBannerSlidesFromFirebase();
   loadMusicConfigFromFirebase();
   checkSecretHash();
   startBgMusicPlayback();
