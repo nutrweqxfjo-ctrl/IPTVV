@@ -461,12 +461,13 @@
   .manage-item-info small { color: var(--muted); font-size: 12px; display: block; word-break: break-all; }
   .manage-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
-  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
   .stat-box {
     padding: 14px; border-radius: 16px; background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.09);
   }
   .stat-box small { color: var(--muted); font-size: 12px; display: block; }
-  .stat-box strong { font-size: 22px; color: var(--p3); margin-top: 4px; display: block; }
+  .stat-box strong { font-size: 20px; color: var(--p3); margin-top: 4px; display: block; overflow-wrap: anywhere; }
+  .stat-box span { color: var(--muted); font-size: 11px; margin-top: 3px; display: block; }
 
   .visitor-row {
     padding: 10px 12px; border-radius: 14px; background: rgba(0,0,0,0.24);
@@ -760,8 +761,9 @@
           <strong id="statEpisodePlays">0</strong>
         </div>
         <div class="stat-box">
-          <small>عدد المسلسلات</small>
-          <strong id="statSeriesCount">0</strong>
+          <small>أكثر منطقة زيارة</small>
+          <strong id="statTopRegion">—</strong>
+          <span id="statTopRegionCount"></span>
         </div>
         <div class="stat-box">
           <small>سجلات الزائرين</small>
@@ -1096,7 +1098,7 @@
     playSeriesEpisode(nxt.seriesObj, nxt.seasonObj, nxt.nextEp);
   }
 
-  /* ================= Visits & Visitors Analytics ================= */
+  /* ================= Visits, IP & Region Analytics ================= */
   const DEFAULT_ANALYTICS = { totalVisits: 0, episodePlays: 0, visitors: [] };
   let analytics = Object.assign({}, DEFAULT_ANALYTICS);
   try {
@@ -1104,8 +1106,54 @@
     if (!Array.isArray(analytics.visitors)) analytics.visitors = [];
   } catch (e) {}
 
+  let cachedIpGeo = null;
+  try {
+    cachedIpGeo = JSON.parse(sessionStorage.getItem('volt_ip_geo_v1') || 'null');
+  } catch (e) {}
+
   function saveAnalytics() {
     try { localStorage.setItem('volt_analytics_v1', JSON.stringify(analytics)); } catch (e) {}
+  }
+
+  async function fetchVisitorIpGeo() {
+    if (cachedIpGeo && cachedIpGeo.ip) return cachedIpGeo;
+
+    const fetchJsonWithTimeout = async (url, ms = 3500) => {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), ms);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+        if (!res.ok) return null;
+        return await res.json();
+      } catch (_) {
+        return null;
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+
+    const d1 = await fetchJsonWithTimeout('https://ipwho.is/');
+    if (d1 && (d1.ip || d1.success !== false)) {
+      const regionParts = [d1.city, d1.region, d1.country].filter(Boolean);
+      cachedIpGeo = {
+        ip: d1.ip || 'غير متوفر',
+        region: regionParts.join(' · ') || 'غير محددة'
+      };
+    } else {
+      const d2 = await fetchJsonWithTimeout('https://ipapi.co/json/');
+      if (d2 && d2.ip) {
+        const regionParts = [d2.city, d2.region, d2.country_name].filter(Boolean);
+        cachedIpGeo = {
+          ip: d2.ip || 'غير متوفر',
+          region: regionParts.join(' · ') || 'غير محددة'
+        };
+      } else {
+        cachedIpGeo = { ip: 'غير متوفر', region: 'غير محددة' };
+      }
+    }
+
+    try { sessionStorage.setItem('volt_ip_geo_v1', JSON.stringify(cachedIpGeo)); } catch (e) {}
+    return cachedIpGeo;
   }
 
   function detectDeviceInfo() {
@@ -1135,8 +1183,13 @@
       visitorId = 'V-' + Math.random().toString(36).slice(2, 7).toUpperCase();
       localStorage.setItem('volt_visitor_id', visitorId);
     }
+
+    const geo = await fetchVisitorIpGeo();
+
     const entry = {
       id: visitorId,
+      ip: geo.ip || 'غير متوفر',
+      region: geo.region || 'غير محددة',
       time: new Date().toLocaleString('ar-IQ'),
       device: detectDeviceInfo(),
       activity: actionLabel || 'دخول المنصة'
@@ -1173,6 +1226,8 @@
         cloudLogs.push({
           docId: d.id,
           id: data.id || 'V-CLOUD',
+          ip: data.ip || 'غير متوفر',
+          region: data.region || 'غير محددة',
           time: data.time || '',
           device: data.device || '',
           activity: data.activity || ''
@@ -1182,6 +1237,24 @@
       saveAnalytics();
       renderVisitorsDashboard();
     } catch (e) {}
+  }
+
+  function getTopRegionStats() {
+    const counts = {};
+    analytics.visitors.forEach((v) => {
+      const reg = (v.region || '').trim();
+      if (!reg || reg === 'غير محددة') return;
+      counts[reg] = (counts[reg] || 0) + 1;
+    });
+    let topName = 'غير محددة';
+    let topCount = 0;
+    Object.keys(counts).forEach((k) => {
+      if (counts[k] > topCount) {
+        topName = k;
+        topCount = counts[k];
+      }
+    });
+    return { topName, topCount };
   }
 
   /* ================= Multi-Language Translations & Settings ================= */
@@ -1985,8 +2058,11 @@
   function renderVisitorsDashboard() {
     $('statTotalVisits').innerText = String(analytics.totalVisits);
     $('statEpisodePlays').innerText = String(analytics.episodePlays);
-    $('statSeriesCount').innerText = String(seriesList.length);
     $('statVisitorLogs').innerText = String(analytics.visitors.length);
+
+    const topReg = getTopRegionStats();
+    $('statTopRegion').innerText = topReg.topName;
+    $('statTopRegionCount').innerText = topReg.topCount ? `${topReg.topCount} زيارة` : '';
 
     const list = $('visitorsList');
     list.innerHTML = '';
@@ -1996,7 +2072,8 @@
       const row = document.createElement('div');
       row.className = 'visitor-row';
       row.innerHTML =
-        '<div><b>' + esc(v.id) + '</b> · <span>' + esc(v.activity) + '</span><br><span>' + esc(v.device) + '</span></div>' +
+        '<div><b>' + esc(v.id) + '</b> · <span>IP: ' + esc(v.ip || 'غير متوفر') + '</span> · <span>' + esc(v.region || 'غير محددة') + '</span>' +
+        '<br><span>' + esc(v.activity) + ' · ' + esc(v.device) + '</span></div>' +
         '<span>' + esc(v.time) + '</span>';
       list.appendChild(row);
     });
