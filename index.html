@@ -741,6 +741,47 @@
     padding: calc(14px + var(--safe-top)) calc(14px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(14px + var(--safe-left));
     background: rgba(6,2,16,0.85); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   }
+  .gate-modal { z-index: 80; }
+  .gate-box {
+    border-radius: 26px;
+    padding: 24px 20px;
+    width: 100%;
+    max-width: 440px;
+    background: rgba(26, 13, 56, 0.96);
+    border: 1px solid rgba(196, 181, 253, 0.32);
+    text-align: center;
+    box-shadow: 0 18px 46px rgba(5, 1, 16, 0.75);
+  }
+  .gate-badge {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--p3);
+    background: rgba(139, 92, 246, 0.22);
+    border: 1px solid rgba(196, 181, 253, 0.28);
+    margin-bottom: 12px;
+  }
+  .gate-msg {
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.75;
+    color: #fff;
+    margin: 8px 0 18px;
+  }
+  .gate-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .gate-link-btn {
+    text-decoration: none;
+    width: 100%;
+    padding: 12px 16px;
+    font-size: 15px;
+  }
+
   .modal-box { border-radius: 26px; padding: 22px; width: 100%; max-width: 480px; background: rgba(30,16,62,0.92); max-height: 90dvh; overflow-y: auto; }
   .modal-box h3 { font-size: 19px; margin-bottom: 10px; }
   .modal-box input[type=text], .modal-box input[type=file] {
@@ -817,7 +858,7 @@
       <div class="cw-info">
         <small id="cwResumeLabel">استئناف</small>
         <strong id="cwTitle">لم يتم تشغيل أي قناة بعد</strong>
-        <span id="cwDate">افتح قائمة القنوات الرئيسية واختر قناة</span>
+        <span id="cwDate">القنوات تظهر مباشرة في قسم القنوات</span>
       </div>
     </div>
     <div class="play-btn"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></div>
@@ -1061,6 +1102,19 @@
   </button>
 </nav>
 
+<!-- Telegram Join Gate Modal (Shown up to 3 playback starts) -->
+<div class="modal gate-modal" id="telegramGateModal" role="dialog" aria-modal="true" aria-labelledby="telegramGateMsg">
+  <div class="gate-box">
+    <div class="gate-badge" id="telegramGateBadge">تنبيه المشاهدة</div>
+    <p class="gate-msg" id="telegramGateMsg">عزيزي يجب عليك الانضمام الى قناة تحديثات smart volt على التليكرام واكمل مشاهدتك بأستمتاع</p>
+    <div class="gate-actions">
+      <a class="btn btn-primary gate-link-btn focusable" id="telegramJoinLink" href="https://t.me/SMART_VOLTT" target="_blank" rel="noopener noreferrer" onclick="confirmTelegramGateAndProceed()">انضم إلى قناة SMART VOLT على التليكرام</a>
+      <button type="button" class="btn btn-ok focusable" id="telegramProceedBtn" onclick="confirmTelegramGateAndProceed()">لقد انضممت — أكمل المشاهدة</button>
+      <button type="button" class="btn btn-sm focusable" id="telegramCancelBtn" onclick="cancelTelegramGate()">إلغاء التشغيل</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="editSeriesModal">
   <div class="modal-box glass">
     <h3>تعديل بيانات المسلسل وأغلفة المواسم</h3>
@@ -1105,7 +1159,6 @@
       <input type="range" id="volSlider" class="focusable" min="0" max="1" step="0.05" value="1" oninput="setVolume(this.value)">
       <select id="audioSel" class="focusable hidden" onchange="setAudioTrack(this.value)"></select>
       <select id="qualitySel" class="focusable hidden" onchange="setQuality(this.value)"></select>
-      <button class="btn focusable" id="toggleModeBtn" onclick="switchStreamMode()">الوضع: تلقائي</button>
     </div>
     <div id="playerInfo" class="player-info"></div>
     <div id="playerWarn" class="player-warn"></div>
@@ -1116,6 +1169,60 @@
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /* ================= Telegram Join Gate (Max 3 Playback Prompts) ================= */
+  const TG_CHANNEL_URL = 'https://t.me/SMART_VOLTT';
+  const TG_GATE_TEXT = 'عزيزي يجب عليك الانضمام الى قناة تحديثات smart volt على التليكرام واكمل مشاهدتك بأستمتاع';
+  const TG_GATE_COUNT_KEY = 'volt_tg_gate_shown_count_v1';
+  const TG_GATE_MAX_SHOWS = 3;
+
+  let pendingPlaybackAction = null;
+  let gateShownThisLaunch = false;
+
+  function getTelegramGateCount() {
+    try {
+      const n = parseInt(localStorage.getItem(TG_GATE_COUNT_KEY) || '0', 10);
+      return Number.isFinite(n) && n >= 0 ? n : 0;
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  function incrementTelegramGateCount() {
+    const next = getTelegramGateCount() + 1;
+    try { localStorage.setItem(TG_GATE_COUNT_KEY, String(next)); } catch (e) {}
+    return next;
+  }
+
+  function runWithTelegramGate(actionFn) {
+    const usedCount = getTelegramGateCount();
+    if (usedCount >= TG_GATE_MAX_SHOWS || gateShownThisLaunch) {
+      actionFn();
+      return;
+    }
+    pendingPlaybackAction = actionFn;
+    gateShownThisLaunch = true;
+    const currentNum = incrementTelegramGateCount();
+    const badge = $('telegramGateBadge');
+    const msgEl = $('telegramGateMsg');
+    const linkEl = $('telegramJoinLink');
+    if (badge) badge.innerText = `تنبيه المشاهدة (${currentNum} من ${TG_GATE_MAX_SHOWS})`;
+    if (msgEl) msgEl.innerText = TG_GATE_TEXT;
+    if (linkEl) linkEl.href = TG_CHANNEL_URL;
+    $('telegramGateModal').style.display = 'flex';
+  }
+
+  function confirmTelegramGateAndProceed() {
+    $('telegramGateModal').style.display = 'none';
+    const act = pendingPlaybackAction;
+    pendingPlaybackAction = null;
+    if (typeof act === 'function') act();
+  }
+
+  function cancelTelegramGate() {
+    $('telegramGateModal').style.display = 'none';
+    pendingPlaybackAction = null;
+  }
 
   /* ================= Animated Banner Slides Config ================= */
   const BANNER_STORAGE_KEY = 'volt_banner_slides_v1';
@@ -1980,11 +2087,9 @@
       noPlaylists: 'لا توجد قوائم حالياً.<br>يمكنك إضافة قائمة جديدة من الإعدادات.',
       loadMore: 'تحميل المزيد', watchEp: 'تشغيل', epPrefix: 'الحلقة ',
       noEpisodes: 'لا توجد حلقات مضافة في هذا الموسم حالياً.',
-      modePrefix: 'الوضع: ', modeAuto: 'تلقائي', modeProxy: 'بروكسي', modeDirect: 'مباشر',
       gPlayback: 'التشغيل', gInterface: 'الواجهة', gData: 'البيانات والقوائم',
       sMusic: 'موسيقى القوائم', sMusicHint: 'تشغيل أو إطفاء الموسيقى أثناء تصفح القوائم.',
       sLang: 'اللغة', sLangHint: 'تغيير لغة الواجهة والاتجاه.',
-      sMode: 'الاتصال', sModeHint: 'التلقائي يجرب المباشر أولاً ثم البروكسي.',
       sBuffer: 'التخزين المؤقت', sBufferHint: 'مستقر = تشغيل أنعم على الإنترنت الضعيف.',
       sQual: 'الجودة الافتراضية', sQualHint: 'اختر منخفضة إذا كان الإنترنت ضعيفاً.',
       sRecon: 'إعادة الاتصال التلقائي', sReconHint: 'إعادة تشغيل البث تلقائياً عند التوقف.',
@@ -2016,11 +2121,9 @@
       noPlaylists: 'No playlists yet.<br>Add one from Settings.',
       loadMore: 'Load more', watchEp: 'Play', epPrefix: 'EP ',
       noEpisodes: 'No episodes added in this season yet.',
-      modePrefix: 'Mode: ', modeAuto: 'Auto', modeProxy: 'Proxy', modeDirect: 'Direct',
       gPlayback: 'Playback', gInterface: 'Interface', gData: 'Data & Playlists',
       sMusic: 'Menu Music', sMusicHint: 'Turn menu background music on or off while browsing.',
       sLang: 'Language', sLangHint: 'Switch interface language and layout direction.',
-      sMode: 'Connection', sModeHint: 'Auto tries direct first, then proxy.',
       sBuffer: 'Buffer', sBufferHint: 'Stable gives smoother playback on weak connections.',
       sQual: 'Default Quality', sQualHint: 'Choose Low if your connection is slow.',
       sRecon: 'Auto Reconnect', sReconHint: 'Automatically restart stream if interrupted.',
@@ -2052,11 +2155,9 @@
       noPlaylists: 'هیچ لیستێک نییە.<br>لە ڕێکخستنەکان لیستێک زیاد بکە.',
       loadMore: 'زیاتر پیشان بدە', watchEp: 'لێدان', epPrefix: 'ئەڵقەی ',
       noEpisodes: 'هیچ ئەڵقەیەک لەم وەرزەدا زیاد نەکراوە.',
-      modePrefix: 'دۆخ: ', modeAuto: 'خۆکار', modeProxy: 'پرۆکسی', modeDirect: 'ڕاستەوخۆ',
       gPlayback: 'لێدان', gInterface: 'ڕووکار', gData: 'داتا و لیستەکان',
       sMusic: 'مۆسیقای لیستەکان', sMusicHint: 'داگیرساندن یان کوژاندنەوەی مۆسیقا لەکاتی گەڕان.',
       sLang: 'زمان', sLangHint: 'گۆڕینی زمانی ڕووکار و ئاراستە.',
-      sMode: 'پەیوەندی', sModeHint: 'خۆکار سەرەتا ڕاستەوخۆ تاقی دەکاتەوە و پاشان پرۆکسی.',
       sBuffer: 'بافەر', sBufferHint: 'جێگیر بۆ ئینتەرنێتی لاواز نەرمترە.',
       sQual: 'کوالێتی بنەڕەتی', sQualHint: 'نزم هەڵبژێرە ئەگەر ئینتەرنێت خاوە.',
       sRecon: 'پەیوەستبوونەوەی خۆکار', sReconHint: 'دووبارە لێدانی پەخش لەکاتی وەستان.',
@@ -2070,7 +2171,7 @@
       modalTitle: 'زیادکردنی لیست', plNamePh: 'ناوی لیست', plUrlPh: 'بەستەری M3U (http://... یان https://...)',
       orLine: '— یان بارکردنی فایل —', cancelBtn: 'پاشگەزبوونەوە', saveBtn: 'پاشەکەوت و بارکردن',
       confirmClear: 'مێژووی سەیرکردن بسڕدرێتەوە؟', confirmReset: 'هەموو ڕێکخستنەکان بگەڕێندرێنەوە بۆ بنەڕەتی؟',
-      confirmDelAll: 'لیستە زیادکراوەکان بسڕدرێنەوە و لیستی سەرەکی بمێنێتەوە؟', confirmDelOne: 'ئەم لیستە بسڕدرێتەوە؟',
+      confirmDelAll: 'لیستە زیادکراوەکان بسڕدرێنەوە و لیستی سەرەکی بمێنێتەوە؟', confirmDelOne: 'ئەم لیستە بسڕێتەوە؟',
       about: 'VOLT SMART TV · ئاڕاستەکان: گەڕان · X: هەڵبژاردن · O: گەڕانەوە'
     },
     fr: {
@@ -2088,11 +2189,9 @@
       noPlaylists: 'Aucune playlist pour le moment.<br>Ajoutez-en une dans Paramètres.',
       loadMore: 'Charger plus', watchEp: 'Lire', epPrefix: 'Ép. ',
       noEpisodes: 'Aucun épisode ajouté dans cette saison pour le moment.',
-      modePrefix: 'Mode : ', modeAuto: 'Auto', modeProxy: 'Proxy', modeDirect: 'Direct',
       gPlayback: 'Lecture', gInterface: 'Interface', gData: 'Données & Playlists',
       sMusic: 'Musique des menus', sMusicHint: 'Activer ou couper la musique pendant la navigation.',
       sLang: 'Langue', sLangHint: 'Changer la langue et le sens de lecture.',
-      sMode: 'Connexion', sModeHint: 'Auto essaie le direct puis le proxy.',
       sBuffer: 'Mémoire tampon', sBufferHint: 'Stable offre une lecture plus fluide sur connexion faible.',
       sQual: 'Qualité par défaut', sQualHint: 'Choisissez Basse si votre connexion est lente.',
       sRecon: 'Reconnexion auto', sReconHint: 'Relance automatiquement le flux en cas d’interruption.',
@@ -2124,11 +2223,9 @@
       noPlaylists: 'No hay listas todavía.<br>Añade una desde Ajustes.',
       loadMore: 'Cargar más', watchEp: 'Ver', epPrefix: 'Ep. ',
       noEpisodes: 'Aún no hay episodios añadidos en esta temporada.',
-      modePrefix: 'Modo: ', modeAuto: 'Auto', modeProxy: 'Proxy', modeDirect: 'Directo',
       gPlayback: 'Reproducción', gInterface: 'Interfaz', gData: 'Datos y Listas',
       sMusic: 'Música de menús', sMusicHint: 'Activar o apagar la música al navegar por los menús.',
       sLang: 'Idioma', sLangHint: 'Cambiar idioma de la interfaz y dirección.',
-      sMode: 'Conexión', sModeHint: 'Auto prueba directo primero y luego proxy.',
       sBuffer: 'Búfer', sBufferHint: 'Estable ofrece reproducción más fluida con mala conexión.',
       sQual: 'Calidad por defecto', sQualHint: 'Elige Baja si tu conexión es lenta.',
       sRecon: 'Reconexión automática', sReconHint: 'Reinicia la transmisión si se interrumpe.',
@@ -2160,8 +2257,10 @@
   try {
     settings = Object.assign({}, DEFAULT_SETTINGS, JSON.parse(localStorage.getItem('volt_settings') || '{}'));
   } catch (e) {}
+  settings.mode = 'auto';
 
   function saveSettings() {
+    settings.mode = 'auto';
     try { localStorage.setItem('volt_settings', JSON.stringify(settings)); } catch (e) {}
   }
 
@@ -2206,7 +2305,6 @@
     $('cancelModalBtn').innerText = tr('cancelBtn');
     $('saveBtn').innerText = tr('saveBtn');
     $('closePlayerBtn').innerText = tr('close');
-    $('toggleModeBtn').innerText = modeLabel();
 
     let last = null;
     try { last = JSON.parse(localStorage.getItem('ps4_iptv_last') || 'null'); } catch (e) {}
@@ -2231,8 +2329,6 @@
       { title: tr('gPlayback'), items: [
         { key: 'lang', label: tr('sLang'), hint: tr('sLangHint'), type: 'seg',
           options: [['ar', 'عربي'], ['en', 'EN'], ['ku', 'کوردی'], ['fr', 'FR'], ['es', 'ES']] },
-        { key: 'mode', label: tr('sMode'), hint: tr('sModeHint'), type: 'seg',
-          options: [['auto', tr('modeAuto')], ['proxy', tr('modeProxy')], ['direct', tr('modeDirect')]] },
         { key: 'buffer', label: tr('sBuffer'), hint: tr('sBufferHint'), type: 'seg',
           options: [['fast', tr('fast')], ['balanced', tr('balanced')], ['stable', tr('stable')]] },
         { key: 'quality', label: tr('sQual'), hint: tr('sQualHint'), type: 'seg',
@@ -2289,6 +2385,7 @@
             b.onclick = () => {
               settings[it.key] = val;
               saveSettings(); applySettings(); renderSettings();
+              if (it.key === 'quality' && hls) applyQualityToHls(hls);
             };
             seg.appendChild(b);
           });
@@ -2480,7 +2577,7 @@
         '</div>';
 
       card.appendChild(overlay);
-      card.onclick = () => playSeriesEpisode(s, activeSeason, ep);
+      card.onclick = () => runWithTelegramGate(() => playSeriesEpisode(s, activeSeason, ep));
       epBox.appendChild(card);
     });
   }
@@ -2985,7 +3082,6 @@
   let currentFilter = 'all';
   let hls = null;
   let currentChannelObj = null;
-  let streamMode = 'auto';
   let playToken = 0;
   let startTimer = null;
   let stallTimer = null;
@@ -3176,12 +3272,12 @@
     document.querySelectorAll('#channelCategoryTabs .cat-tab').forEach((t) => {
       t.classList.toggle('active', t.getAttribute('data-cat') === 'all');
     });
-    $('currentPlaylistTitle').innerText = playlists[idx].name + ' (' + activeChannels.length + ')';
+    $('currentPlaylistTitle').innerText = playlists[idx].name + (activeChannels.length ? ' (' + activeChannels.length + ')' : '');
     $('searchInput').value = ''; switchTab('channel'); resetAndRenderChannels();
     if (!activeChannels.length && playlists[idx].url) {
       refreshPlaylist(idx).then(() => {
         activeChannels = playlists[idx].channels || [];
-        $('currentPlaylistTitle').innerText = playlists[idx].name + ' (' + activeChannels.length + ')';
+        $('currentPlaylistTitle').innerText = playlists[idx].name + (activeChannels.length ? ' (' + activeChannels.length + ')' : '');
         resetAndRenderChannels();
       });
     }
@@ -3226,7 +3322,7 @@
 
     div.appendChild(logoBox);
     div.appendChild(footer);
-    div.onclick = () => playChannel(ch);
+    div.onclick = () => runWithTelegramGate(() => playChannel(ch));
     return div;
   }
 
@@ -3293,8 +3389,6 @@
     const mixedContent = location.protocol === 'https:' && /^http:/i.test(url);
     const direct = { src: url, orig: url, label: 'Direct' };
     const proxy = { src: proxied(url), orig: url, label: 'Proxy' };
-    if (streamMode === 'proxy') return [proxy];
-    if (streamMode === 'direct') return [direct];
     return mixedContent ? [proxy] : [direct, proxy];
   }
   function hlsConfig() { return { enableWorker: false, maxBufferLength: 60, maxMaxBufferLength: 120 }; }
@@ -3321,24 +3415,73 @@
   }
   function setAudioTrack(v) { if (hls) hls.audioTrack = parseInt(v, 10); }
 
-  function setupQualityMenu(h) {
-    const sel = $('qualitySel'); sel.innerHTML = ''; sel.add(new Option(tr('auto'), '-1'));
-    h.levels.forEach((l, i) => sel.add(new Option(l.height ? l.height + 'p' : Math.round(l.bitrate / 1000) + 'k', String(i))));
-    sel.classList.toggle('hidden', h.levels.length < 2);
+  function applyQualityToHls(h) {
+    if (!h || !Array.isArray(h.levels)) return -1;
     let idx = -1;
-    if (settings.quality === 'low') idx = 0; else if (settings.quality === 'high') idx = h.levels.length - 1;
-    h.currentLevel = idx; sel.value = String(idx);
+    if (h.levels.length > 0) {
+      if (settings.quality === 'low') idx = 0;
+      else if (settings.quality === 'high') idx = h.levels.length - 1;
+    }
+    h.loadLevel = idx;
+    h.currentLevel = idx;
+    h.nextLevel = idx;
+    return idx;
   }
-  function setQuality(v) { if (hls) hls.currentLevel = parseInt(v, 10); }
+
+  function setupQualityMenu(h) {
+    const sel = $('qualitySel');
+    sel.innerHTML = '';
+    sel.add(new Option(tr('auto'), '-1'));
+    const levels = h.levels || [];
+    levels.forEach((l, i) => {
+      const lbl = l.height ? (l.height + 'p') : (l.bitrate ? (Math.round(l.bitrate / 1000) + 'k') : ('Q' + (i + 1)));
+      sel.add(new Option(lbl, String(i)));
+    });
+    sel.classList.toggle('hidden', levels.length < 2);
+    const chosen = applyQualityToHls(h);
+    sel.value = String(chosen);
+  }
+
+  function setQuality(v) {
+    if (!hls) return;
+    const idx = parseInt(v, 10);
+    if (Number.isNaN(idx)) return;
+    $('playerError').innerText = '';
+    $('playerWarn').innerText = '';
+    if (idx < 0) {
+      settings.quality = 'auto';
+      hls.loadLevel = -1;
+      hls.currentLevel = -1;
+      hls.nextLevel = -1;
+    } else {
+      hls.loadLevel = idx;
+      hls.currentLevel = idx;
+      hls.nextLevel = idx;
+      if (idx === 0) settings.quality = 'low';
+      else if (hls.levels && idx === hls.levels.length - 1) settings.quality = 'high';
+      else settings.quality = 'auto';
+    }
+    saveSettings();
+    const vid = $('videoPlayer');
+    if (vid && vid.paused && currentChannelObj) {
+      vid.play().catch(() => {});
+    }
+    updateInfo({ label: 'Auto' });
+  }
 
   function updateInfo(attempt) {
     const t = [];
     if (hls && hls.levels && hls.levels.length) {
-      const li = hls.currentLevel >= 0 ? hls.currentLevel : hls.loadLevel;
-      const l = hls.levels[li];
-      if (l && l.height) t.push(l.height + 'p');
+      const li = hls.currentLevel >= 0 ? hls.currentLevel : (hls.loadLevel >= 0 ? hls.loadLevel : -1);
+      if (li >= 0 && hls.levels[li]) {
+        const l = hls.levels[li];
+        t.push(l.height ? l.height + 'p' : ('Q' + (li + 1)));
+      } else {
+        t.push(tr('auto'));
+      }
     }
-    t.push(attempt.label); $('playerInfo').innerText = t.join(' • ');
+    if (attempt && attempt.label) t.push(attempt.label);
+    $('playerInfo').innerText = t.join(' • ');
   }
 
   function runAttempt(attempts, index, token, lastReason, restarts) {
@@ -3358,12 +3501,38 @@
       const h = new Hls(hlsConfig()); hls = h; h.loadSource(attempt.src); h.attachMedia(video);
       h.on(Hls.Events.MANIFEST_PARSED, () => { setupQualityMenu(h); video.play().catch(() => {}); });
       h.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => setupAudioMenu(h));
-      h.on(Hls.Events.LEVEL_SWITCHED, () => updateInfo(attempt));
+      h.on(Hls.Events.LEVEL_SWITCHED, () => {
+        const sel = $('qualitySel');
+        if (sel && h.currentLevel >= 0 && settings.quality === 'auto') {
+          sel.value = '-1';
+        }
+        updateInfo(attempt);
+      });
       h.on(Hls.Events.ERROR, (_, data) => {
-        if (!data.fatal || token !== playToken) return;
+        if (token !== playToken) return;
+        if (!data.fatal) {
+          if (data.details === Hls.ErrorDetails.FRAG_LOAD_ERROR || data.details === Hls.ErrorDetails.LEVEL_LOAD_ERROR) {
+            if (h.currentLevel >= 0) {
+              h.loadLevel = -1;
+              h.currentLevel = -1;
+              h.nextLevel = -1;
+              const sel = $('qualitySel');
+              if (sel) sel.value = '-1';
+              $('playerWarn').innerText = 'تعذرت الدقة المحددة، تم التحويل إلى الدقة التلقائية.';
+            }
+          }
+          return;
+        }
         const reason = data.details + (data.response && data.response.code ? ' ' + data.response.code : '');
         if (!looksHls && data.details === Hls.ErrorDetails.MANIFEST_PARSING_ERROR) {
           h.destroy(); if (hls === h) hls = null; video.onerror = () => fail('native playback error'); video.src = attempt.src; video.play().catch(() => {}); return;
+        }
+        if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+          try {
+            h.recoverMediaError();
+            $('playerWarn').innerText = 'جارٍ استعادة تشغيل الفيديو...';
+            return;
+          } catch (_) {}
         }
         fail(reason);
       });
@@ -3371,19 +3540,13 @@
   }
 
   function startChannel(ch) { playToken++; runAttempt(buildAttempts(ch.url), 0, playToken, '', 0); }
-  function modeLabel() { const map = { auto: tr('modeAuto'), proxy: tr('modeProxy'), direct: tr('modeDirect') }; return tr('modePrefix') + (map[streamMode] || tr('modeAuto')); }
   function playChannel(ch) {
     closeSeriesPlayer();
     suspendMusicForMedia(true);
-    currentChannelObj = ch; streamMode = settings.mode;
+    currentChannelObj = ch;
     localStorage.setItem('ps4_iptv_last', JSON.stringify(ch)); updateContinueWatching();
-    $('playingTitle').innerText = ch.name; $('toggleModeBtn').innerText = modeLabel();
+    $('playingTitle').innerText = ch.name;
     $('playerOverlay').style.display = 'flex'; startChannel(ch);
-  }
-  function switchStreamMode() {
-    if (!currentChannelObj) return;
-    const order = ['auto', 'proxy', 'direct']; streamMode = order[(order.indexOf(streamMode) + 1) % order.length];
-    $('toggleModeBtn').innerText = modeLabel(); startChannel(currentChannelObj);
   }
   function closePlayer() {
     playToken++; stopPlayback(); $('playerOverlay').style.display = 'none';
@@ -3401,7 +3564,11 @@
       img.onerror = () => { thumb.innerText = getInitials(last.name); }; thumb.appendChild(img);
     } else { thumb.innerText = getInitials(last.name); }
   }
-  function resumeLastChannel() { let last = null; try { last = JSON.parse(localStorage.getItem('ps4_iptv_last') || 'null'); } catch (e) {} if (last) playChannel(last); }
+  function resumeLastChannel() {
+    let last = null;
+    try { last = JSON.parse(localStorage.getItem('ps4_iptv_last') || 'null'); } catch (e) {}
+    if (last) runWithTelegramGate(() => playChannel(last));
+  }
 
   function switchTab(tab) {
     if (tab !== 'series') closeSeriesPlayer();
