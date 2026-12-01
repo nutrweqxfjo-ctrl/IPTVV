@@ -350,6 +350,35 @@
     box-shadow: 0 4px 14px rgba(139,92,246,0.45);
   }
   .tabs { margin-bottom: 14px; width: 100%; }
+  .channel-cat-tabs {
+    display: flex;
+    gap: 8px;
+    padding: 5px;
+    border-radius: 16px;
+    background: rgba(0,0,0,0.28);
+    border: 1px solid rgba(255,255,255,0.08);
+    margin-bottom: 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .channel-cat-tabs::-webkit-scrollbar { display: none; }
+  .channel-cat-tabs .cat-tab {
+    flex: 0 0 auto;
+    padding: 8px 14px;
+    border-radius: 11px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .channel-cat-tabs .cat-tab.active {
+    color: #fff;
+    background: linear-gradient(135deg, var(--p), var(--pd));
+    box-shadow: 0 4px 14px rgba(139,92,246,0.45);
+  }
 
   .playlist-card {
     width: 100%; border-radius: 20px; padding: 14px 16px; margin-bottom: 12px;
@@ -393,16 +422,16 @@
     color: var(--p3);
   }
   .fav-btn {
-    border: 1px solid rgba(255,255,255,0.14);
-    background: rgba(0,0,0,0.28);
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(11,6,24,0.65);
     color: var(--muted);
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 16px;
+    font-size: 15px;
     cursor: pointer;
     flex-shrink: 0;
     transition: transform .12s, color .12s, background .12s, border-color .12s;
@@ -410,20 +439,57 @@
   .fav-btn:active { transform: scale(0.92); }
   .fav-btn.is-fav {
     color: #fbbf24;
-    background: rgba(251,191,36,0.14);
-    border-color: rgba(251,191,36,0.45);
+    background: rgba(251,191,36,0.16);
+    border-color: rgba(251,191,36,0.5);
   }
 
-  .channels-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-  body.compact .channels-grid { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px; }
-  .ch-item { padding: 10px 12px; border-radius: 16px; cursor: pointer; display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .ch-logo-box {
-    width: 42px; height: 42px; border-radius: 11px; background: rgba(0,0,0,0.3);
-    border: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center;
-    overflow: hidden; flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--p3);
+  .channels-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px; }
+  body.compact .channels-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .ch-item {
+    position: relative;
+    padding: 12px;
+    border-radius: 18px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    min-width: 0;
   }
-  .ch-logo-box img { width: 100%; height: 100%; object-fit: contain; display: block; }
-  .ch-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 500; flex: 1; min-width: 0; }
+  .ch-logo-box {
+    width: 100%;
+    height: 112px;
+    border-radius: 14px;
+    background: rgba(0,0,0,0.34);
+    border: 1px solid rgba(255,255,255,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--p3);
+  }
+  body.compact .ch-logo-box { height: 88px; font-size: 18px; }
+  .ch-logo-box img { width: 100%; height: 100%; object-fit: contain; padding: 8px; display: block; }
+  .ch-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+  }
+  .ch-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+    flex: 1;
+    min-width: 0;
+  }
   .load-more-btn { margin-top: 16px; }
 
   .series-grid {
@@ -712,7 +778,7 @@
     .banner-carousel { aspect-ratio: 16 / 9; min-height: 155px; }
   }
   @media (max-width: 480px) {
-    .series-grid, .episodes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .channels-grid, .series-grid, .episodes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .bottom-nav { height: 60px; border-radius: 20px; }
   }
 </style>
@@ -773,6 +839,13 @@
   <div class="channels-header">
     <h2 id="currentPlaylistTitle">القنوات</h2>
     <button class="btn focusable" id="backBtn" onclick="switchTab('home')">← رجوع</button>
+  </div>
+  <div class="channel-cat-tabs" id="channelCategoryTabs" role="tablist" aria-label="أقسام القنوات">
+    <button type="button" class="cat-tab active focusable" data-cat="all" onclick="selectChannelCategory('all', this)">الكل</button>
+    <button type="button" class="cat-tab focusable" data-cat="sports" onclick="selectChannelCategory('sports', this)">رياضة</button>
+    <button type="button" class="cat-tab focusable" data-cat="movies" onclick="selectChannelCategory('movies', this)">أفلام</button>
+    <button type="button" class="cat-tab focusable" data-cat="cartoons" onclick="selectChannelCategory('cartoons', this)">كارتون</button>
+    <button type="button" class="cat-tab focusable" data-cat="news" onclick="selectChannelCategory('news', this)">أخبار</button>
   </div>
   <input type="text" id="searchInput" class="search focusable" placeholder="ابحث عن قناة..." oninput="resetAndRenderChannels()">
 
@@ -1896,6 +1969,7 @@
       continueWatching: 'متابعة المشاهدة', resume: 'استئناف',
       noChannel: 'لم يتم تشغيل أي قناة بعد', selectHint: 'افتح قائمة القنوات الرئيسية واختر قناة',
       myPlaylists: 'قوائمي', all: 'الكل', url: 'رابط', file: 'ملف',
+      catAll: 'الكل', catSports: 'رياضة', catMovies: 'أفلام', catCartoons: 'كارتون', catNews: 'أخبار',
       channels: 'القنوات', favorites: 'القنوات المفضلة', clearFavs: 'مسح المفضلة',
       back: '← رجوع', searchPlaceholder: 'ابحث عن قناة...',
       emptyChannels: 'لا توجد قائمة مفتوحة حالياً.<br>اذهب إلى الرئيسية واختر القائمة لعرض قنواتها.',
@@ -1931,6 +2005,7 @@
       continueWatching: 'Continue Watching', resume: 'RESUME',
       noChannel: 'No channel played yet', selectHint: 'Open a playlist and pick a channel',
       myPlaylists: 'My Playlists', all: 'All', url: 'URL', file: 'File',
+      catAll: 'All', catSports: 'Sports', catMovies: 'Movies', catCartoons: 'Cartoons', catNews: 'News',
       channels: 'Channels', favorites: 'Favorite Channels', clearFavs: 'Clear Favorites',
       back: '← Back', searchPlaceholder: 'Search channels...',
       emptyChannels: 'No playlist open.<br>Go to Home and choose a playlist.',
@@ -1966,6 +2041,7 @@
       continueWatching: 'بەردەوامبوون لە سەیرکردن', resume: 'بەردەوامبە',
       noChannel: 'هیچ کەناڵێک لێنەدراوە', selectHint: 'لیستی کەناڵە سەرەکییەکان بکەرەوە و کەناڵێک هەڵبژێرە',
       myPlaylists: 'لیستەکانم', all: 'هەمووی', url: 'بەستەر', file: 'فایل',
+      catAll: 'هەمووی', catSports: 'وەرزش', catMovies: 'فیلم', catCartoons: 'کارتۆن', catNews: 'هەواڵ',
       channels: 'کەناڵەکان', favorites: 'کەناڵە دڵخوازەکان', clearFavs: 'سڕینەوەی دڵخوازەکان',
       back: '← گەڕانەوە', searchPlaceholder: 'گەڕان بۆ کەناڵ...',
       emptyChannels: 'هیچ لیستێک کراوە نییە.<br>بڕۆ بۆ سەرەتا و لیستێک هەڵبژێرە.',
@@ -2001,6 +2077,7 @@
       continueWatching: 'Reprendre le visionnage', resume: 'REPRENDRE',
       noChannel: 'Aucune chaîne lancée', selectHint: 'Ouvrez une playlist et choisissez une chaîne',
       myPlaylists: 'Mes Playlists', all: 'Tout', url: 'Lien', file: 'Fichier',
+      catAll: 'Tout', catSports: 'Sports', catMovies: 'Films', catCartoons: 'Dessins animés', catNews: 'Infos',
       channels: 'Chaînes', favorites: 'Chaînes favorites', clearFavs: 'Effacer favoris',
       back: '← Retour', searchPlaceholder: 'Rechercher une chaîne...',
       emptyChannels: 'Aucune playlist ouverte.<br>Allez à Accueil et choisissez une playlist.',
@@ -2036,6 +2113,7 @@
       continueWatching: 'Seguir viendo', resume: 'CONTINUAR',
       noChannel: 'Aún no se ha reproducido ningún canal', selectHint: 'Abre una lista y elige un canal',
       myPlaylists: 'Mis Listas', all: 'Todo', url: 'Enlace', file: 'Archivo',
+      catAll: 'Todo', catSports: 'Deportes', catMovies: 'Películas', catCartoons: 'Dibujos', catNews: 'Noticias',
       channels: 'Canales', favorites: 'Canales favoritos', clearFavs: 'Borrar favoritos',
       back: '← Volver', searchPlaceholder: 'Buscar canal...',
       emptyChannels: 'No hay ninguna lista abierta.<br>Ve a Inicio y elige una lista.',
@@ -2087,6 +2165,14 @@
     try { localStorage.setItem('volt_settings', JSON.stringify(settings)); } catch (e) {}
   }
 
+  function applyChannelCategoryLabels() {
+    const map = { all: 'catAll', sports: 'catSports', movies: 'catMovies', cartoons: 'catCartoons', news: 'catNews' };
+    document.querySelectorAll('#channelCategoryTabs .cat-tab').forEach((btn) => {
+      const k = map[btn.getAttribute('data-cat')];
+      if (k) btn.innerText = tr(k);
+    });
+  }
+
   function applySettings() {
     const isRtl = settings.lang === 'ar' || settings.lang === 'ku';
     document.documentElement.lang = settings.lang || 'ar';
@@ -2099,6 +2185,7 @@
     $('tabAll').innerText = tr('all');
     $('tabUrl').innerText = tr('url');
     $('tabFile').innerText = tr('file');
+    applyChannelCategoryLabels();
     $('backBtn').innerText = tr('back');
     $('searchInput').placeholder = tr('searchPlaceholder');
     $('clearFavsBtn').innerText = tr('clearFavs');
@@ -2780,6 +2867,75 @@
     renderVisitorsDashboard();
   }
 
+  /* ================= Channel Categories & Arab Priority ================= */
+  let currentChannelCategory = 'all';
+
+  const CATEGORY_KEYWORDS = {
+    sports: [
+      'sport', 'sports', 'bein', 'ssc', 'alkass', 'kass', 'abu dhabi sport', 'ad sport',
+      'dubai sport', 'sharjah sport', 'iraq sport', 'alkarraya', 'alrabiaa sport',
+      'on sport', 'ontime', 'arriyadiyah', 'رياضة', 'الرياضية', 'بي ان', 'بي إن',
+      'الكأس', 'العراقية الرياضية', 'الرابعة الرياضية', 'دبي الرياضية', 'أبوظبي الرياضية'
+    ],
+    movies: [
+      'movie', 'movies', 'cinema', 'film', 'films', 'mbc2', 'mbc 2', 'mbc max', 'mbc action',
+      'mbc bollywood', 'rotana cinema', 'rotana aflam', 'osn', 'art aflam', 'fox movies',
+      'أفلام', 'افلام', 'سينما', 'روتانا سينما', 'روتانا افلام', 'ام بي سي 2', 'ام بي سي ماكس', 'اكشن'
+    ],
+    cartoons: [
+      'cartoon', 'cartoons', 'kids', 'kid', 'anime', 'spacetoon', 'mbc3', 'mbc 3',
+      'toon', 'nick', 'disney', 'masha', 'كارتون', 'كرتون', 'أطفال', 'اطفال', 'سبيستون', 'انمي'
+    ],
+    news: [
+      'news', 'bbc', 'cnn', 'france 24', 'sky news', 'al jazeera', 'aljazeera', 'alarabiya',
+      'al arabiya', 'alhadath', 'al hadath', 'alarabia', 'asharq', 'alsharqiya', 'الشرقية',
+      'أخبار', 'اخبار', 'الجزيرة', 'العربية', 'الحدث', 'سكاي نيوز', 'بي بي سي', 'الشرق'
+    ]
+  };
+
+  const ARAB_PRIORITY_TERMS = [
+    'bein', 'بي ان', 'بي إن', 'ssc', 'الكأس', 'alkass',
+    'mbc', 'ام بي سي', 'rotana', 'روتانا', 'osn',
+    'spacetoon', 'سبيستون', 'mbc3', 'mbc 3',
+    'al jazeera', 'aljazeera', 'الجزيرة', 'alarabiya', 'العربية', 'alhadath', 'الحدث',
+    'sky news arabia', 'سكاي نيوز عربية', 'alsharqiya', 'الشرقية', 'iraq', 'العراقية',
+    'abu dhabi', 'أبوظبي', 'ابوظبي', 'dubai', 'دبي', 'on sport', 'ontime', 'النهار', 'dmc', 'cbc'
+  ];
+
+  function detectChannelCategory(ch) {
+    const text = ((ch.name || '') + ' ' + (ch.group || '')).toLowerCase();
+    for (const cat of ['sports', 'movies', 'cartoons', 'news']) {
+      const kws = CATEGORY_KEYWORDS[cat] || [];
+      if (kws.some((kw) => text.includes(kw))) return cat;
+    }
+    return 'other';
+  }
+
+  function getArabPriorityScore(ch) {
+    const name = (ch.name || '').toLowerCase();
+    const hasArabicScript = /[\u0600-\u06FF]/.test(ch.name || '');
+    const idx = ARAB_PRIORITY_TERMS.findIndex((term) => name.includes(term));
+    if (idx !== -1) return idx;
+    if (hasArabicScript) return ARAB_PRIORITY_TERMS.length + 5;
+    return ARAB_PRIORITY_TERMS.length + 50;
+  }
+
+  function sortChannelsArabFirst(list) {
+    return list.slice().sort((a, b) => {
+      const diff = getArabPriorityScore(a) - getArabPriorityScore(b);
+      if (diff !== 0) return diff;
+      return String(a.name || '').localeCompare(String(b.name || ''), ['ar', 'en']);
+    });
+  }
+
+  function selectChannelCategory(cat, btn) {
+    currentChannelCategory = cat || 'all';
+    document.querySelectorAll('#channelCategoryTabs .cat-tab').forEach((t) => {
+      t.classList.toggle('active', t.getAttribute('data-cat') === currentChannelCategory);
+    });
+    resetAndRenderChannels();
+  }
+
   /* ================= Favorites, Playlists, Channels & Player ================= */
   const FAV_STORAGE_KEY = 'volt_favorite_channels_v1';
   let favoriteChannels = [];
@@ -2840,8 +2996,8 @@
   playlists = playlists.map((p) => ({
     name: p.name, type: p.type, url: p.url || '', isMain: !!p.isMain,
     channels: (p.channels || []).map((c) => Array.isArray(c)
-      ? { name: c[0], url: c[1], logo: c[2] || '' }
-      : { name: c.name, url: c.url, logo: c.logo || '' })
+      ? { name: c[0], url: c[1], logo: c[2] || '', group: c[3] || '' }
+      : { name: c.name, url: c.url, logo: c.logo || '', group: c.group || '' })
   }));
   if (!playlists.length || !playlists.some((p) => p.isMain || p.url === DEFAULT_PLAYLIST_URL)) {
     playlists.unshift({ name: DEFAULT_PLAYLIST_NAME, type: 'URL', url: DEFAULT_PLAYLIST_URL, channels: [], isMain: true });
@@ -2851,7 +3007,7 @@
     try {
       const compact = playlists.map((p) => ({
         name: p.name, type: p.type, url: p.url || '', isMain: !!p.isMain,
-        channels: p.channels.map((c) => [c.name, c.url, c.logo || ''])
+        channels: p.channels.map((c) => [c.name, c.url, c.logo || '', c.group || ''])
       }));
       localStorage.setItem('ps4_iptv_playlists', JSON.stringify(compact));
     } catch (e) {}
@@ -2859,6 +3015,11 @@
 
   function extractLogo(extinfLine) {
     const match = extinfLine.match(/tvg-logo=["']([^"']+)["']/i);
+    return match ? match[1].trim() : '';
+  }
+
+  function extractGroupTitle(extinfLine) {
+    const match = extinfLine.match(/group-title=["']([^"']+)["']/i);
     return match ? match[1].trim() : '';
   }
 
@@ -2871,18 +3032,19 @@
   function parseM3U(text) {
     const lines = text.split(/\r?\n/);
     const channels = [];
-    let currentName = ''; let currentLogo = '';
+    let currentName = ''; let currentLogo = ''; let currentGroup = '';
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i].trim();
       if (!line) continue;
       if (line.startsWith('#EXTINF:')) {
         currentLogo = extractLogo(line);
+        currentGroup = extractGroupTitle(line);
         const commaIdx = line.lastIndexOf(',');
         currentName = commaIdx !== -1 ? line.substring(commaIdx + 1).trim() : '';
       } else if (/^(https?|rtmp|rtsp):\/\//i.test(line)) {
         const fallbackName = line.split('/').pop().split('?')[0] || 'Channel ' + (channels.length + 1);
-        channels.push({ name: currentName || fallbackName, url: line, logo: currentLogo });
-        currentName = ''; currentLogo = '';
+        channels.push({ name: currentName || fallbackName, url: line, logo: currentLogo, group: currentGroup });
+        currentName = ''; currentLogo = ''; currentGroup = '';
       }
     }
     return channels;
@@ -2990,6 +3152,10 @@
 
   function openPlaylist(idx) {
     activeChannels = playlists[idx].channels || [];
+    currentChannelCategory = 'all';
+    document.querySelectorAll('#channelCategoryTabs .cat-tab').forEach((t) => {
+      t.classList.toggle('active', t.getAttribute('data-cat') === 'all');
+    });
     $('currentPlaylistTitle').innerText = playlists[idx].name + ' (' + activeChannels.length + ')';
     $('searchInput').value = ''; switchTab('channel'); resetAndRenderChannels();
     if (!activeChannels.length && playlists[idx].url) {
@@ -3011,13 +3177,16 @@
     if (settings.logos && ch.logo) {
       const img = document.createElement('img');
       img.src = ch.logo;
-      img.alt = '';
+      img.alt = ch.name || '';
       img.loading = 'lazy';
       img.onerror = () => { logoBox.innerHTML = '<span>' + esc(getInitials(ch.name)) + '</span>'; };
       logoBox.appendChild(img);
     } else {
       logoBox.innerHTML = '<span>' + esc(getInitials(ch.name)) + '</span>';
     }
+
+    const footer = document.createElement('div');
+    footer.className = 'ch-footer';
 
     const nameEl = document.createElement('div');
     nameEl.className = 'ch-name';
@@ -3032,9 +3201,11 @@
     favBtn.textContent = starred ? '★' : '☆';
     favBtn.onclick = (e) => toggleFavoriteChannel(ch, e);
 
+    footer.appendChild(nameEl);
+    footer.appendChild(favBtn);
+
     div.appendChild(logoBox);
-    div.appendChild(nameEl);
-    div.appendChild(favBtn);
+    div.appendChild(footer);
     div.onclick = () => playChannel(ch);
     return div;
   }
@@ -3046,9 +3217,13 @@
     if (!sec || !grid) return;
 
     const q = ($('searchInput') ? $('searchInput').value : '').trim().toLowerCase();
-    const visibleFavs = q
-      ? favoriteChannels.filter((c) => (c.name || '').toLowerCase().includes(q))
-      : favoriteChannels;
+    const visibleFavs = sortChannelsArabFirst(
+      favoriteChannels.filter((c) => {
+        const matchQ = !q || (c.name || '').toLowerCase().includes(q);
+        const matchCat = currentChannelCategory === 'all' || detectChannelCategory(c) === currentChannelCategory;
+        return matchQ && matchCat;
+      })
+    );
 
     if (!visibleFavs.length) {
       sec.classList.add('hidden');
@@ -3066,7 +3241,12 @@
 
   function resetAndRenderChannels() {
     const q = $('searchInput').value.toLowerCase();
-    filteredChannels = activeChannels.filter((c) => c.name.toLowerCase().includes(q));
+    const matched = activeChannels.filter((c) => {
+      const matchQ = !q || c.name.toLowerCase().includes(q);
+      const matchCat = currentChannelCategory === 'all' || detectChannelCategory(c) === currentChannelCategory;
+      return matchQ && matchCat;
+    });
+    filteredChannels = sortChannelsArabFirst(matched);
     renderedCount = 0;
     $('channelsGrid').innerHTML = '';
     $('channelsEmpty').classList.toggle('hidden', activeChannels.length > 0 && filteredChannels.length > 0);
