@@ -1116,6 +1116,19 @@
   </div>
 </div>
 
+<div class="modal" id="editEpisodeModal">
+  <div class="modal-box glass">
+    <h3>تعديل بيانات الحلقة</h3>
+    <input type="text" id="editEpisodeTitleInput" placeholder="عنوان الحلقة">
+    <input type="text" id="editEpisodeSourceInput" placeholder="رابط الفيديو أو Videas Embed ID">
+    <div id="editEpisodeMsg" class="status-msg"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn focusable" onclick="closeEditEpisodeModal()">إلغاء</button>
+      <button type="button" class="btn btn-primary focusable" onclick="saveEpisodeEdit()">حفظ التعديل</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="addModal">
   <div class="modal-box glass">
     <h3 id="modalTitle">إضافة قائمة</h3>
@@ -2459,6 +2472,7 @@
   let selectedSeriesId = null;
   let selectedSeasonId = null;
   let editingSeriesId = null;
+  let editingEpisodeCtx = null;
 
   function isDirectImageUrl(url) {
     return /^https?:\/\/.+\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(String(url || '').trim());
@@ -2862,6 +2876,66 @@
     refreshAdminUI(); closeEditSeriesModal();
   }
 
+  function openEditEpisodeModal(seriesId, seasonId, epId) {
+    if (!currentAdminUser) return;
+    const s = seriesList.find((x) => x.id === seriesId);
+    if (!s) return;
+    const sn = (s.seasons || []).find((x) => x.id === seasonId);
+    if (!sn) return;
+    const ep = (sn.episodes || []).find((e) => e.id === epId);
+    if (!ep) return;
+
+    editingEpisodeCtx = { seriesId, seasonId, epId };
+    $('editEpisodeTitleInput').value = ep.title || '';
+    $('editEpisodeSourceInput').value = (ep.url && ep.url.trim()) ? ep.url.trim() : (ep.embedId || '');
+    $('editEpisodeMsg').innerText = '';
+    $('editEpisodeModal').style.display = 'flex';
+  }
+
+  function closeEditEpisodeModal() {
+    editingEpisodeCtx = null;
+    $('editEpisodeModal').style.display = 'none';
+  }
+
+  async function saveEpisodeEdit() {
+    if (!currentAdminUser || !editingEpisodeCtx) return;
+    const { seriesId, seasonId, epId } = editingEpisodeCtx;
+    const s = seriesList.find((x) => x.id === seriesId);
+    if (!s) return;
+    const sn = (s.seasons || []).find((x) => x.id === seasonId);
+    if (!sn) return;
+    const ep = (sn.episodes || []).find((e) => e.id === epId);
+    if (!ep) return;
+
+    const newTitle = ($('editEpisodeTitleInput').value || '').trim();
+    const newSource = ($('editEpisodeSourceInput').value || '').trim();
+    if (!newTitle || !newSource) {
+      $('editEpisodeMsg').innerText = 'أدخل عنوان الحلقة والرابط أو Embed ID.';
+      return;
+    }
+
+    const isUrl = /^https?:\/\//i.test(newSource);
+    ep.title = newTitle;
+    ep.url = isUrl ? newSource : '';
+    ep.embedId = isUrl ? '' : newSource;
+
+    await saveSeriesData();
+    renderSeriesContinueCard();
+    if (selectedSeriesId === s.id) renderSeriesDetail();
+
+    if (
+      currentPlayingContext &&
+      currentPlayingContext.seriesId === s.id &&
+      currentPlayingContext.seasonId === sn.id &&
+      currentPlayingContext.episodeId === ep.id
+    ) {
+      playSeriesEpisode(s, sn, ep);
+    }
+
+    refreshAdminUI();
+    closeEditEpisodeModal();
+  }
+
   async function deleteSeriesItem(seriesId) {
     if (!currentAdminUser) return;
     if (!confirm('حذف هذا المسلسل وجميع حلقاته؟')) return;
@@ -2916,14 +2990,29 @@
 
       (s.seasons || []).forEach((sn) => {
         (sn.episodes || []).forEach((ep) => {
+          const epSrc = (ep.url && ep.url.trim()) ? ep.url.trim() : (ep.embedId || '');
           const epLine = document.createElement('div');
-          epLine.style.cssText = 'width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);font-size:12px;color:var(--muted);';
-          epLine.innerHTML = '<span>' + esc(sn.title) + ' — ' + esc(ep.title) + '</span>';
+          epLine.style.cssText = 'width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);font-size:12px;color:var(--muted);flex-wrap:wrap;';
+          epLine.innerHTML = '<span style="min-width:0;flex:1;">' + esc(sn.title) + ' — ' + esc(ep.title) + (epSrc ? ' <small style="color:var(--p3);">(' + esc(epSrc) + ')</small>' : '') + '</span>';
+
+          const epBtns = document.createElement('div');
+          epBtns.style.cssText = 'display:flex;gap:6px;flex-shrink:0;';
+
+          const editEp = document.createElement('button');
+          editEp.type = 'button';
+          editEp.className = 'btn btn-sm btn-ok';
+          editEp.textContent = 'تعديل';
+          editEp.onclick = () => openEditEpisodeModal(s.id, sn.id, ep.id);
+
           const rmEp = document.createElement('button');
+          rmEp.type = 'button';
           rmEp.className = 'btn btn-sm btn-danger';
           rmEp.textContent = 'حذف الحلقة';
           rmEp.onclick = () => deleteEpisodeItem(s.id, sn.id, ep.id);
-          epLine.appendChild(rmEp);
+
+          epBtns.appendChild(editEp);
+          epBtns.appendChild(rmEp);
+          epLine.appendChild(epBtns);
           wrap.appendChild(epLine);
         });
       });
