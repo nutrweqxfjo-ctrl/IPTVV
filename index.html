@@ -4,7 +4,30 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0b0618">
-<title>VOLT SMART TV</title>
+<title>VOLT SMART TV — البث المباشر والقنوات</title>
+
+<!-- وسوم SEO لتصدر اسم VOLT SMART TV -->
+<meta name="description" content="VOLT SMART TV — منصة مشاهدة القنوات المباشرة والمسلسلات بجودة عالية واستقرار ممتاز عبر الهاتف والتلفاز الذكي.">
+<meta name="keywords" content="VOLT SMART TV, volt smart tv, فولت سمارت تي في, بث مباشر, قنوات تلفزيونية, مسلسلات, IPTV">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://iptv-woad-ten.vercel.app/">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="VOLT SMART TV">
+<meta property="og:title" content="VOLT SMART TV — البث المباشر والقنوات">
+<meta property="og:description" content="شاهد القنوات المباشرة والمسلسلات بواجهة سريعة وبسيطة عبر VOLT SMART TV.">
+<meta property="og:url" content="https://iptv-woad-ten.vercel.app/">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "VOLT SMART TV",
+  "alternateName": ["Volt Smart TV", "فولت سمارت تي في"],
+  "url": "https://iptv-woad-ten.vercel.app/"
+}
+</script>
+
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -649,13 +672,13 @@
   }
   .field-select option { background: #1b0f3a; color: #fff; }
   .manage-item {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    display: flex; flex-direction: column; align-items: stretch; gap: 10px;
     padding: 12px; border-radius: 15px; background: rgba(0,0,0,0.26); border: 1px solid rgba(255,255,255,0.08);
-    margin-top: 8px;
+    margin-top: 8px; min-width: 0;
   }
-  .manage-item-info { min-width: 0; flex: 1; display: flex; align-items: center; gap: 10px; }
+  .manage-item-info { min-width: 0; width: 100%; display: flex; align-items: center; gap: 10px; }
   .manage-item-info b { display: block; font-size: 14px; }
-  .manage-item-info small { color: var(--muted); font-size: 12px; display: block; word-break: break-all; }
+  .manage-item-info small { color: var(--muted); font-size: 12px; display: block; overflow-wrap: anywhere; }
   .manage-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
   .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
@@ -831,7 +854,7 @@
   </div>
 </header>
 
-<!-- HOME -->
+<!-- HOME (Banner + Direct Channels) -->
 <div class="container" id="homeView">
   <div class="banner-carousel glass hidden" id="heroCarouselBox">
     <div class="banner-track" id="bannerTrack"></div>
@@ -840,28 +863,11 @@
     <div class="banner-dots" id="bannerDots"></div>
   </div>
 
-  <h2 id="hContinue">متابعة المشاهدة</h2>
-  <div class="continue-card glass focusable" tabindex="0" id="continueCard" onclick="resumeLastChannel()">
-    <div class="cw-left">
-      <div class="cw-thumb" id="cwLogo">TV</div>
-      <div class="cw-info">
-        <small id="cwResumeLabel">استئناف</small>
-        <strong id="cwTitle">لم يتم تشغيل أي قناة بعد</strong>
-        <span id="cwDate">القنوات تظهر مباشرة في قسم القنوات</span>
-      </div>
-    </div>
-    <div class="play-btn"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></div>
+  <div class="section-head" id="homeChannelsHead">
+    <h2 id="homeChannelsTitle">القنوات</h2>
+    <button type="button" class="btn btn-sm focusable" id="homeRefreshChannelsBtn" onclick="refreshDefaultPlaylist()">🔄 تحديث</button>
   </div>
-
-  <div class="section-head">
-    <h2 id="hPlaylists">قوائمي</h2>
-  </div>
-  <div class="seg tabs">
-    <button class="tab active focusable" id="tabAll" onclick="filterPlaylists('all', this)">الكل</button>
-    <button class="tab focusable" id="tabUrl" onclick="filterPlaylists('URL', this)">رابط</button>
-    <button class="tab focusable" id="tabFile" onclick="filterPlaylists('File', this)">ملف</button>
-  </div>
-  <div id="playlistsContainer"></div>
+  <div id="homeChannelsMount"></div>
 </div>
 
 <!-- CHANNELS -->
@@ -870,26 +876,28 @@
     <h2 id="currentPlaylistTitle">القنوات</h2>
     <button class="btn focusable" id="backBtn" onclick="switchTab('home')">← رجوع</button>
   </div>
-  <div class="channel-cat-tabs" id="channelCategoryTabs" role="tablist" aria-label="أقسام القنوات">
-    <button type="button" class="cat-tab active focusable" data-cat="all" onclick="selectChannelCategory('all', this)">الكل</button>
-    <button type="button" class="cat-tab focusable" data-cat="sports" onclick="selectChannelCategory('sports', this)">رياضة</button>
-    <button type="button" class="cat-tab focusable" data-cat="movies" onclick="selectChannelCategory('movies', this)">أفلام</button>
-    <button type="button" class="cat-tab focusable" data-cat="cartoons" onclick="selectChannelCategory('cartoons', this)">كارتون</button>
-    <button type="button" class="cat-tab focusable" data-cat="news" onclick="selectChannelCategory('news', this)">أخبار</button>
-  </div>
-  <input type="text" id="searchInput" class="search focusable" placeholder="ابحث عن قناة..." oninput="resetAndRenderChannels()">
-
-  <div class="fav-section glass hidden" id="favoritesSection">
-    <div class="fav-head">
-      <h3 id="favSectionTitle">★ القنوات المفضلة</h3>
-      <button type="button" class="btn btn-sm btn-danger focusable" id="clearFavsBtn" onclick="clearFavoriteChannels()">مسح المفضلة</button>
+  <div id="sharedChannelsPanel">
+    <div class="channel-cat-tabs" id="channelCategoryTabs" role="tablist" aria-label="أقسام القنوات">
+      <button type="button" class="cat-tab active focusable" data-cat="all" onclick="selectChannelCategory('all', this)">الكل</button>
+      <button type="button" class="cat-tab focusable" data-cat="sports" onclick="selectChannelCategory('sports', this)">رياضة</button>
+      <button type="button" class="cat-tab focusable" data-cat="movies" onclick="selectChannelCategory('movies', this)">أفلام</button>
+      <button type="button" class="cat-tab focusable" data-cat="cartoons" onclick="selectChannelCategory('cartoons', this)">كارتون</button>
+      <button type="button" class="cat-tab focusable" data-cat="news" onclick="selectChannelCategory('news', this)">أخبار</button>
     </div>
-    <div class="channels-grid" id="favoritesGrid"></div>
-  </div>
+    <input type="text" id="searchInput" class="search focusable" placeholder="ابحث عن قناة..." oninput="resetAndRenderChannels()">
 
-  <div class="empty-note hidden" id="channelsEmpty">جارٍ تحميل القنوات...</div>
-  <div class="channels-grid" id="channelsGrid"></div>
-  <button id="loadMoreBtn" class="btn btn-block load-more-btn focusable hidden" onclick="loadMoreChannels()">تحميل المزيد</button>
+    <div class="fav-section glass hidden" id="favoritesSection">
+      <div class="fav-head">
+        <h3 id="favSectionTitle">★ القنوات المفضلة</h3>
+        <button type="button" class="btn btn-sm btn-danger focusable" id="clearFavsBtn" onclick="clearFavoriteChannels()">مسح المفضلة</button>
+      </div>
+      <div class="channels-grid" id="favoritesGrid"></div>
+    </div>
+
+    <div class="empty-note hidden" id="channelsEmpty">جارٍ تحميل القنوات...</div>
+    <div class="channels-grid" id="channelsGrid"></div>
+    <button id="loadMoreBtn" class="btn btn-block load-more-btn focusable hidden" onclick="loadMoreChannels()">تحميل المزيد</button>
+  </div>
 </div>
 
 <!-- SERIES -->
@@ -2094,9 +2102,6 @@
   /* ================= Multi-Language Translations & Settings ================= */
   const I18N = {
     ar: {
-      continueWatching: 'متابعة المشاهدة', resume: 'استئناف',
-      noChannel: 'لم يتم تشغيل أي قناة بعد', selectHint: 'القنوات تظهر مباشرة في قسم القنوات',
-      myPlaylists: 'قوائمي', all: 'الكل', url: 'رابط', file: 'ملف',
       catAll: 'الكل', catSports: 'رياضة', catMovies: 'أفلام', catCartoons: 'كارتون', catNews: 'أخبار',
       channels: 'القنوات', favorites: 'القنوات المفضلة', clearFavs: 'مسح المفضلة',
       back: '← رجوع', searchPlaceholder: 'ابحث عن قناة...',
@@ -2105,7 +2110,6 @@
       backToSeries: '← المسلسلات', close: '✕ إغلاق',
       settings: 'الإعدادات', navHome: 'الرئيسية', navChannel: 'القنوات',
       navSeries: 'المسلسلات', navSettings: 'الإعدادات',
-      noPlaylists: 'لا توجد قوائم حالياً.<br>يمكنك إضافة قائمة جديدة من الإعدادات.',
       loadMore: 'تحميل المزيد', watchEp: 'تشغيل', epPrefix: 'الحلقة ',
       noEpisodes: 'لا توجد حلقات مضافة في هذا الموسم حالياً.',
       gPlayback: 'التشغيل', gInterface: 'الواجهة', gData: 'البيانات والقوائم',
@@ -2117,20 +2121,17 @@
       sVol: 'مستوى الصوت الافتراضي', sLogos: 'شعارات القنوات', sLogosHint: 'أوقفها لتسريع تحميل القوائم.',
       sSize: 'حجم البطاقات', fast: 'سريع', balanced: 'متوازن', stable: 'مستقر',
       auto: 'تلقائي', low: 'منخفضة', high: 'عالية', normal: 'عادي', compact: 'مصغر',
-      sHist: 'سجل المشاهدة', sHistHint: 'مسح بطاقة متابعة المشاهدة.', clear: 'مسح',
+      sHist: 'القناة الأخيرة', sHistHint: 'مسح آخر قناة تم تشغيلها.', clear: 'مسح',
       sReset: 'إعادة ضبط الإعدادات', sResetHint: 'استعادة الإعدادات الافتراضية.', reset: 'ضبط',
-      sDelAll: 'حذف القوائم المضافة', sDelAllHint: 'حذف القوائم الإضافية والاحتفاظ بالقنوات الرئيسية.', del: 'حذف',
+      sDelAll: 'إعادة ضبط القنوات الرئيسية', sDelAllHint: 'إعادة تحميل قائمة القنوات الرئيسية.', del: 'إعادة ضبط',
       addPlaylistTitle: 'إضافة قائمة', addPlaylistHint: 'أضف رابط M3U أو ارفع ملف قناة خاص بك.', addPlaylistBtn: '＋ إضافة قائمة',
       modalTitle: 'إضافة قائمة', plNamePh: 'اسم القائمة', plUrlPh: 'رابط M3U (http://... أو https://...)',
       orLine: '— أو رفع ملف —', cancelBtn: 'إلغاء', saveBtn: 'حفظ وتحميل',
-      confirmClear: 'مسح سجل المشاهدة؟', confirmReset: 'إعادة ضبط جميع الإعدادات؟',
-      confirmDelAll: 'حذف القوائم المضافة والعودة للقنوات الرئيسية؟', confirmDelOne: 'حذف هذه القائمة؟',
+      confirmClear: 'مسح سجل القناة الأخيرة؟', confirmReset: 'إعادة ضبط جميع الإعدادات؟',
+      confirmDelAll: 'إعادة ضبط قائمة القنوات الرئيسية؟',
       about: 'VOLT SMART TV · الأسهم: تنقل · X: اختيار · O: رجوع'
     },
     en: {
-      continueWatching: 'Continue Watching', resume: 'RESUME',
-      noChannel: 'No channel played yet', selectHint: 'Channels open directly in the Channels tab',
-      myPlaylists: 'My Playlists', all: 'All', url: 'URL', file: 'File',
       catAll: 'All', catSports: 'Sports', catMovies: 'Movies', catCartoons: 'Cartoons', catNews: 'News',
       channels: 'Channels', favorites: 'Favorite Channels', clearFavs: 'Clear Favorites',
       back: '← Back', searchPlaceholder: 'Search channels...',
@@ -2139,7 +2140,6 @@
       backToSeries: '← Series', close: '✕ Close',
       settings: 'Settings', navHome: 'Home', navChannel: 'Channels',
       navSeries: 'Series', navSettings: 'Settings',
-      noPlaylists: 'No playlists yet.<br>Add one from Settings.',
       loadMore: 'Load more', watchEp: 'Play', epPrefix: 'EP ',
       noEpisodes: 'No episodes added in this season yet.',
       gPlayback: 'Playback', gInterface: 'Interface', gData: 'Data & Playlists',
@@ -2151,20 +2151,17 @@
       sVol: 'Default Volume', sLogos: 'Channel Logos', sLogosHint: 'Turn off to load playlists faster.',
       sSize: 'Card Size', fast: 'Fast', balanced: 'Balanced', stable: 'Stable',
       auto: 'Auto', low: 'Low', high: 'High', normal: 'Normal', compact: 'Compact',
-      sHist: 'Watch History', sHistHint: 'Clear the Continue Watching card.', clear: 'Clear',
+      sHist: 'Last Channel', sHistHint: 'Clear the last played channel.', clear: 'Clear',
       sReset: 'Reset Settings', sResetHint: 'Restore default preferences.', reset: 'Reset',
-      sDelAll: 'Delete Added Playlists', sDelAllHint: 'Remove extra playlists and keep the main list.', del: 'Delete',
+      sDelAll: 'Reset Main Channels', sDelAllHint: 'Reload the main channel list.', del: 'Reset',
       addPlaylistTitle: 'Add Playlist', addPlaylistHint: 'Add an M3U URL or upload your own channel file.', addPlaylistBtn: '＋ Add Playlist',
       modalTitle: 'Add Playlist', plNamePh: 'Playlist Name', plUrlPh: 'M3U URL (http://... or https://...)',
       orLine: '— or upload file —', cancelBtn: 'Cancel', saveBtn: 'Save & Load',
-      confirmClear: 'Clear watch history?', confirmReset: 'Reset all settings to defaults?',
-      confirmDelAll: 'Delete added playlists and keep the main list?', confirmDelOne: 'Delete this playlist?',
+      confirmClear: 'Clear last played channel?', confirmReset: 'Reset all settings to defaults?',
+      confirmDelAll: 'Reset the main channel list?',
       about: 'VOLT SMART TV · D-Pad: Navigate · X: Select · O: Back'
     },
     ku: {
-      continueWatching: 'بەردەوامبوون لە سەیرکردن', resume: 'بەردەوامبە',
-      noChannel: 'هیچ کەناڵێک لێنەدراوە', selectHint: 'کەناڵەکان ڕاستەوخۆ لە بەشی کەناڵەکان دەردەکەون',
-      myPlaylists: 'لیستەکانم', all: 'هەمووی', url: 'بەستەر', file: 'فایل',
       catAll: 'هەمووی', catSports: 'وەرزش', catMovies: 'فیلم', catCartoons: 'کارتۆن', catNews: 'هەواڵ',
       channels: 'کەناڵەکان', favorites: 'کەناڵە دڵخوازەکان', clearFavs: 'سڕینەوەی دڵخوازەکان',
       back: '← گەڕانەوە', searchPlaceholder: 'گەڕان بۆ کەناڵ...',
@@ -2173,7 +2170,6 @@
       backToSeries: '← زنجیرەکان', close: '✕ داخستن',
       settings: 'ڕێکخستنەکان', navHome: 'سەرەتا', navChannel: 'کەناڵەکان',
       navSeries: 'زنجیرەکان', navSettings: 'ڕێکخستنەکان',
-      noPlaylists: 'هیچ لیستێک نییە.<br>لە ڕێکخستنەکان لیستێک زیاد بکە.',
       loadMore: 'زیاتر پیشان بدە', watchEp: 'لێدان', epPrefix: 'ئەڵقەی ',
       noEpisodes: 'هیچ ئەڵقەیەک لەم وەرزەدا زیاد نەکراوە.',
       gPlayback: 'لێدان', gInterface: 'ڕووکار', gData: 'داتا و لیستەکان',
@@ -2185,20 +2181,17 @@
       sVol: 'دەنگی بنەڕەتی', sLogos: 'لۆگۆی کەناڵەکان', sLogosHint: 'بیکوژێنەرەوە بۆ خێراتر بارکردنی لیستەکان.',
       sSize: 'قەبارەی کارتەکان', fast: 'خێرا', balanced: 'هاوسەنگ', stable: 'جێگیر',
       auto: 'خۆکار', low: 'نزم', high: 'بەرز', normal: 'ئاسایی', compact: 'بچووک',
-      sHist: 'مێژووی سەیرکردن', sHistHint: 'سڕینەوەی کارتی بەردەوامبوون.', clear: 'سڕینەوە',
+      sHist: 'دوایین کەناڵ', sHistHint: 'سڕینەوەی دوایین کەناڵی لێدراو.', clear: 'سڕینەوە',
       sReset: 'ڕێکخستنەوەی ڕێکخستنەکان', sResetHint: 'گەڕانەوە بۆ دۆخی بنەڕەتی.', reset: 'ڕێکخستنەوە',
-      sDelAll: 'سڕینەوەی لیستە زیادکراوەکان', sDelAllHint: 'سڕینەوەی لیستە زیادکراوەکان و هێشتنەوەی لیستی سەرەکی.', del: 'سڕینەوە',
+      sDelAll: 'ڕێکخستنەوەی کەناڵە سەرەکییەکان', sDelAllHint: 'دووبارە بارکردنی لیستی کەناڵە سەرەکییەکان.', del: 'ڕێکخستنەوە',
       addPlaylistTitle: 'زیادکردنی لیست', addPlaylistHint: 'بەستەری M3U زیاد بکە یان فایلی کەناڵەکەت بار بکە.', addPlaylistBtn: '＋ زیادکردنی لیست',
       modalTitle: 'زیادکردنی لیست', plNamePh: 'ناوی لیست', plUrlPh: 'بەستەری M3U (http://... یان https://...)',
       orLine: '— یان بارکردنی فایل —', cancelBtn: 'پاشگەزبوونەوە', saveBtn: 'پاشەکەوت و بارکردن',
-      confirmClear: 'مێژووی سەیرکردن بسڕدرێتەوە؟', confirmReset: 'هەموو ڕێکخستنەکان بگەڕێندرێنەوە بۆ بنەڕەتی؟',
-      confirmDelAll: 'لیستە زیادکراوەکان بسڕدرێنەوە و لیستی سەرەکی بمێنێتەوە؟', confirmDelOne: 'ئەم لیستە بسڕێتەوە؟',
+      confirmClear: 'دوایین کەناڵ بسڕدرێتەوە؟', confirmReset: 'هەموو ڕێکخستنەکان بگەڕێندرێنەوە بۆ بنەڕەتی؟',
+      confirmDelAll: 'لیستی کەناڵە سەرەکییەکان ڕێکبخرێتەوە؟',
       about: 'VOLT SMART TV · ئاڕاستەکان: گەڕان · X: هەڵبژاردن · O: گەڕانەوە'
     },
     fr: {
-      continueWatching: 'Reprendre le visionnage', resume: 'REPRENDRE',
-      noChannel: 'Aucune chaîne lancée', selectHint: 'Les chaînes s’affichent directement dans l’onglet Chaînes',
-      myPlaylists: 'Mes Playlists', all: 'Tout', url: 'Lien', file: 'Fichier',
       catAll: 'Tout', catSports: 'Sports', catMovies: 'Films', catCartoons: 'Dessins animés', catNews: 'Infos',
       channels: 'Chaînes', favorites: 'Chaînes favorites', clearFavs: 'Effacer favoris',
       back: '← Retour', searchPlaceholder: 'Rechercher une chaîne...',
@@ -2207,7 +2200,6 @@
       backToSeries: '← Séries', close: '✕ Fermer',
       settings: 'Paramètres', navHome: 'Accueil', navChannel: 'Chaînes',
       navSeries: 'Séries', navSettings: 'Paramètres',
-      noPlaylists: 'Aucune playlist pour le moment.<br>Ajoutez-en une dans Paramètres.',
       loadMore: 'Charger plus', watchEp: 'Lire', epPrefix: 'Ép. ',
       noEpisodes: 'Aucun épisode ajouté dans cette saison pour le moment.',
       gPlayback: 'Lecture', gInterface: 'Interface', gData: 'Données & Playlists',
@@ -2219,20 +2211,17 @@
       sVol: 'Volume par défaut', sLogos: 'Logos des chaînes', sLogosHint: 'Désactiver pour charger les listes plus vite.',
       sSize: 'Taille des cartes', fast: 'Rapide', balanced: 'Équilibré', stable: 'Stable',
       auto: 'Auto', low: 'Basse', high: 'Haute', normal: 'Normal', compact: 'Compact',
-      sHist: 'Historique', sHistHint: 'Effacer la carte Reprendre le visionnage.', clear: 'Effacer',
+      sHist: 'Dernière chaîne', sHistHint: 'Effacer la dernière chaîne lue.', clear: 'Effacer',
       sReset: 'Réinitialiser', sResetHint: 'Restaurer les paramètres par défaut.', reset: 'Réinitialiser',
-      sDelAll: 'Supprimer playlists ajoutées', sDelAllHint: 'Supprimer les listes ajoutées et garder la liste principale.', del: 'Supprimer',
+      sDelAll: 'Réinitialiser chaînes', sDelAllHint: 'Recharger la liste principale des chaînes.', del: 'Réinitialiser',
       addPlaylistTitle: 'Ajouter une playlist', addPlaylistHint: 'Ajoutez un lien M3U ou importez un fichier.', addPlaylistBtn: '＋ Ajouter playlist',
       modalTitle: 'Ajouter une playlist', plNamePh: 'Nom de la playlist', plUrlPh: 'Lien M3U (http://... ou https://...)',
       orLine: '— ou importer un fichier —', cancelBtn: 'Annuler', saveBtn: 'Enregistrer',
-      confirmClear: 'Effacer l’historique de visionnage ?', confirmReset: 'Réinitialiser tous les paramètres ?',
-      confirmDelAll: 'Supprimer les playlists ajoutées et garder la liste principale ?', confirmDelOne: 'Supprimer cette playlist ?',
+      confirmClear: 'Effacer la dernière chaîne lue ?', confirmReset: 'Réinitialiser tous les paramètres ?',
+      confirmDelAll: 'Recharger la liste principale des chaînes ?',
       about: 'VOLT SMART TV · Flèches : Naviguer · X : Choisir · O : Retour'
     },
     es: {
-      continueWatching: 'Seguir viendo', resume: 'CONTINUAR',
-      noChannel: 'Aún no se ha reproducido ningún canal', selectHint: 'Los canales aparecen directo en la pestaña Canales',
-      myPlaylists: 'Mis Listas', all: 'Todo', url: 'Enlace', file: 'Archivo',
       catAll: 'Todo', catSports: 'Deportes', catMovies: 'Películas', catCartoons: 'Dibujos', catNews: 'Noticias',
       channels: 'Canales', favorites: 'Canales favoritos', clearFavs: 'Borrar favoritos',
       back: '← Volver', searchPlaceholder: 'Buscar canal...',
@@ -2241,7 +2230,6 @@
       backToSeries: '← Series', close: '✕ Cerrar',
       settings: 'Ajustes', navHome: 'Inicio', navChannel: 'Canales',
       navSeries: 'Series', navSettings: 'Ajustes',
-      noPlaylists: 'No hay listas todavía.<br>Añade una desde Ajustes.',
       loadMore: 'Cargar más', watchEp: 'Ver', epPrefix: 'Ep. ',
       noEpisodes: 'Aún no hay episodios añadidos en esta temporada.',
       gPlayback: 'Reproducción', gInterface: 'Interfaz', gData: 'Datos y Listas',
@@ -2253,14 +2241,14 @@
       sVol: 'Volumen por defecto', sLogos: 'Logos de canales', sLogosHint: 'Desactívalos para cargar más rápido.',
       sSize: 'Tamaño de tarjetas', fast: 'Rápido', balanced: 'Equilibrado', stable: 'Estable',
       auto: 'Auto', low: 'Baja', high: 'Alta', normal: 'Normal', compact: 'Compacto',
-      sHist: 'Historial', sHistHint: 'Borrar la tarjeta de Seguir viendo.', clear: 'Borrar',
+      sHist: 'Último canal', sHistHint: 'Borrar el último canal reproducido.', clear: 'Borrar',
       sReset: 'Restablecer ajustes', sResetHint: 'Restaurar valores predeterminados.', reset: 'Restablecer',
-      sDelAll: 'Borrar listas añadidas', sDelAllHint: 'Eliminar listas añadidas y mantener la principal.', del: 'Borrar',
+      sDelAll: 'Restablecer canales', sDelAllHint: 'Recargar la lista principal de canales.', del: 'Restablecer',
       addPlaylistTitle: 'Añadir lista', addPlaylistHint: 'Añade un enlace M3U o sube tu archivo.', addPlaylistBtn: '＋ Añadir lista',
       modalTitle: 'Añadir lista', plNamePh: 'Nombre de la lista', plUrlPh: 'Enlace M3U (http://... o https://...)',
       orLine: '— o subir archivo —', cancelBtn: 'Cancelar', saveBtn: 'Guardar y cargar',
-      confirmClear: '¿Borrar historial de reproducción?', confirmReset: '¿Restablecer todos los ajustes?',
-      confirmDelAll: '¿Borrar listas añadidas y mantener la principal?', confirmDelOne: '¿Borrar esta lista?',
+      confirmClear: '¿Borrar el último canal reproducido?', confirmReset: '¿Restablecer todos los ajustes?',
+      confirmDelAll: '¿Recargar la lista principal de canales?',
       about: 'VOLT SMART TV · Cruceta: Navegar · X: Elegir · O: Atrás'
     }
   };
@@ -2299,12 +2287,7 @@
     document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
     document.body.classList.toggle('compact', settings.cardSize === 'compact');
 
-    $('hContinue').innerText = tr('continueWatching');
-    $('cwResumeLabel').innerText = tr('resume');
-    $('hPlaylists').innerText = tr('myPlaylists');
-    $('tabAll').innerText = tr('all');
-    $('tabUrl').innerText = tr('url');
-    $('tabFile').innerText = tr('file');
+    if ($('homeChannelsTitle')) $('homeChannelsTitle').innerText = tr('channels');
     applyChannelCategoryLabels();
     $('backBtn').innerText = tr('back');
     $('searchInput').placeholder = tr('searchPlaceholder');
@@ -2327,17 +2310,7 @@
     $('saveBtn').innerText = tr('saveBtn');
     $('closePlayerBtn').innerText = tr('close');
 
-    let last = null;
-    try { last = JSON.parse(localStorage.getItem('ps4_iptv_last') || 'null'); } catch (e) {}
-    if (!last) {
-      $('cwTitle').innerText = tr('noChannel');
-      $('cwDate').innerText = tr('selectHint');
-    } else {
-      updateContinueWatching();
-    }
-
     renderBannerCarousel();
-    renderPlaylists();
     renderFavoritesSection();
     renderSeries();
     renderSeriesContinueCard();
@@ -2452,19 +2425,16 @@
       if (!confirm(tr('confirmClear'))) return;
       localStorage.removeItem('ps4_iptv_last');
       localStorage.removeItem(SERIES_LAST_KEY);
-      $('cwTitle').innerText = tr('noChannel');
-      $('cwDate').innerText = tr('selectHint');
-      $('cwLogo').innerHTML = 'TV';
       renderSeriesContinueCard();
     } else if (action === 'resetSettings') {
       if (!confirm(tr('confirmReset'))) return;
       settings = Object.assign({}, DEFAULT_SETTINGS);
-      saveSettings(); applySettings(); renderSettings(); renderPlaylists();
+      saveSettings(); applySettings(); renderSettings();
     } else if (action === 'deleteAll') {
       if (!confirm(tr('confirmDelAll'))) return;
       playlists = [{ name: DEFAULT_PLAYLIST_NAME, type: 'URL', url: DEFAULT_PLAYLIST_URL, channels: [], isMain: true }];
       activeChannels = []; filteredChannels = [];
-      persistPlaylists(); renderPlaylists(); resetAndRenderChannels(); ensureDefaultPlaylistLoaded();
+      persistPlaylists(); resetAndRenderChannels(); ensureDefaultPlaylistLoaded();
     }
   }
 
@@ -2971,10 +2941,12 @@
 
       const info = document.createElement('div');
       info.className = 'manage-item-info';
-      info.innerHTML = '<div><b>' + esc(s.title) + ' (' + totalEp + ' حلقات)</b><small>الغلاف العام: ' + esc(s.poster || 'بدون صورة') + ' | ' + esc(seasonsSummary) + '</small></div>';
+      info.style.cssText = 'min-width:0;width:100%;overflow-wrap:anywhere;';
+      info.innerHTML = '<div style="min-width:0;width:100%;"><b>' + esc(s.title) + ' (' + totalEp + ' حلقات)</b><small style="display:block;overflow-wrap:anywhere;">الغلاف العام: ' + esc(s.poster || 'بدون صورة') + ' | ' + esc(seasonsSummary) + '</small></div>';
 
       const actions = document.createElement('div');
       actions.className = 'manage-actions';
+      actions.style.cssText = 'width:100%;justify-content:flex-start;margin-top:4px;';
       const editBtn = document.createElement('button');
       editBtn.className = 'btn btn-sm btn-ok focusable';
       editBtn.textContent = 'تعديل الاسم والأغلفة';
@@ -2992,11 +2964,18 @@
         (sn.episodes || []).forEach((ep) => {
           const epSrc = (ep.url && ep.url.trim()) ? ep.url.trim() : (ep.embedId || '');
           const epLine = document.createElement('div');
-          epLine.style.cssText = 'width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);font-size:12px;color:var(--muted);flex-wrap:wrap;';
-          epLine.innerHTML = '<span style="min-width:0;flex:1;">' + esc(sn.title) + ' — ' + esc(ep.title) + (epSrc ? ' <small style="color:var(--p3);">(' + esc(epSrc) + ')</small>' : '') + '</span>';
+          epLine.style.cssText = 'width:100%;display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);font-size:13px;';
+
+          const textCol = document.createElement('div');
+          textCol.style.cssText = 'width:100%;min-width:0;text-align:start;';
+          textCol.innerHTML =
+            '<div style="font-weight:700;color:var(--text);">' + esc(sn.title) + ' — ' + esc(ep.title) + '</div>' +
+            (epSrc
+              ? '<div dir="ltr" style="color:var(--p3);font-size:11px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">' + esc(epSrc) + '</div>'
+              : '');
 
           const epBtns = document.createElement('div');
-          epBtns.style.cssText = 'display:flex;gap:6px;flex-shrink:0;';
+          epBtns.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
 
           const editEp = document.createElement('button');
           editEp.type = 'button';
@@ -3012,6 +2991,7 @@
 
           epBtns.appendChild(editEp);
           epBtns.appendChild(rmEp);
+          epLine.appendChild(textCol);
           epLine.appendChild(epBtns);
           wrap.appendChild(epLine);
         });
@@ -3176,7 +3156,6 @@
   let filteredChannels = [];
   let renderedCount = 0;
   const PAGE_SIZE = 120;
-  let currentFilter = 'all';
   let hls = null;
   let currentChannelObj = null;
   let playToken = 0;
@@ -3258,10 +3237,25 @@
     return await proxyRes.text();
   }
 
+  function mountChannelsPanel(targetTab) {
+    const panel = $('sharedChannelsPanel');
+    const homeMount = $('homeChannelsMount');
+    const chView = $('channelsView');
+    if (!panel) return;
+    if (targetTab === 'home' && homeMount) {
+      if (panel.parentElement !== homeMount) homeMount.appendChild(panel);
+    } else if (chView) {
+      if (panel.parentElement !== chView) chView.appendChild(panel);
+    }
+  }
+
   function activateChannelsDirectView(pl) {
     if (!pl) return;
     activeChannels = pl.channels || [];
     $('currentPlaylistTitle').innerText = pl.name + (activeChannels.length ? ' (' + activeChannels.length + ')' : '');
+    if ($('homeChannelsTitle')) {
+      $('homeChannelsTitle').innerText = tr('channels') + (activeChannels.length ? ' (' + activeChannels.length + ')' : '');
+    }
     resetAndRenderChannels();
   }
 
@@ -3270,13 +3264,25 @@
     if (mainIdx === -1) return;
     playlists[mainIdx].name = DEFAULT_PLAYLIST_NAME; playlists[mainIdx].isMain = true;
     activateChannelsDirectView(playlists[mainIdx]);
-    if (playlists[mainIdx].channels && playlists[mainIdx].channels.length > 0) { renderPlaylists(); return; }
+    if (playlists[mainIdx].channels && playlists[mainIdx].channels.length > 0) return;
     try {
       const channels = parseM3U(await fetchWithFallback(DEFAULT_PLAYLIST_URL));
       if (channels.length) {
         playlists[mainIdx].channels = channels;
         persistPlaylists();
-        renderPlaylists();
+        activateChannelsDirectView(playlists[mainIdx]);
+      }
+    } catch (_) {}
+  }
+
+  async function refreshDefaultPlaylist() {
+    const mainIdx = playlists.findIndex((p) => p.isMain || p.url === DEFAULT_PLAYLIST_URL);
+    if (mainIdx === -1 || !playlists[mainIdx].url) return;
+    try {
+      const channels = parseM3U(await fetchWithFallback(playlists[mainIdx].url));
+      if (channels.length) {
+        playlists[mainIdx].channels = channels;
+        persistPlaylists();
         activateChannelsDirectView(playlists[mainIdx]);
       }
     } catch (_) {}
@@ -3293,7 +3299,7 @@
       try {
         const channels = parseM3U(await fileInput.files[0].text());
         if (!channels.length) { status.innerText = 'No valid channels found.'; saveBtn.disabled = false; return; }
-        playlists.push({ name, type: 'File', channels }); finishSave();
+        playlists.push({ name, type: 'File', channels }); finishSave(playlists[playlists.length - 1]);
       } catch (e) { status.innerText = 'Failed to read file.'; }
       saveBtn.disabled = false;
     } else if (url) {
@@ -3301,82 +3307,19 @@
       try {
         const channels = parseM3U(await fetchWithFallback(url));
         if (!channels.length) { status.innerText = '0 stream URLs found.'; saveBtn.disabled = false; return; }
-        playlists.push({ name, type: 'URL', url, channels }); finishSave();
+        playlists.push({ name, type: 'URL', url, channels }); finishSave(playlists[playlists.length - 1]);
       } catch (e) { status.innerText = 'Blocked by server/HTTPS.'; }
       saveBtn.disabled = false;
     } else { status.innerText = 'URL / File'; }
   }
 
-  function finishSave() {
+  function finishSave(createdPl) {
     persistPlaylists();
     $('plName').value = ''; $('plUrl').value = ''; $('plFile').value = ''; $('statusMsg').innerText = '';
-    closeAddModal(); renderPlaylists();
-  }
-
-  const ICON_LIST = '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>';
-
-  function renderPlaylists() {
-    const container = $('playlistsContainer'); container.innerHTML = '';
-    const filtered = playlists.map((pl, realIdx) => ({ pl, realIdx })).filter((item) => currentFilter === 'all' || item.pl.type === currentFilter);
-    if (!filtered.length) { container.innerHTML = '<div class="empty-note">' + tr('noPlaylists') + '</div>'; return; }
-
-    filtered.forEach(({ pl, realIdx }) => {
-      const div = document.createElement('div');
-      div.className = 'playlist-card glass focusable'; div.tabIndex = 0;
-      div.innerHTML =
-        '<div class="pl-left"><div class="pl-icon">' + ICON_LIST + '</div>' +
-        '<div style="min-width:0"><span class="pl-name">' + esc(pl.name) + '</span>' +
-        '<div class="pl-meta">' + pl.channels.length + ' • ' + esc(pl.type) + '</div></div></div>';
-      div.onclick = () => openPlaylist(realIdx);
-
-      const actions = document.createElement('div'); actions.className = 'pl-actions';
-      if (pl.type === 'URL') {
-        const r = document.createElement('button'); r.className = 'btn btn-icon focusable'; r.textContent = '🔄';
-        r.onclick = (e) => { e.stopPropagation(); refreshPlaylist(realIdx); }; actions.appendChild(r);
-      }
-      if (!pl.isMain && pl.url !== DEFAULT_PLAYLIST_URL) {
-        const d = document.createElement('button'); d.className = 'btn btn-icon btn-danger focusable'; d.textContent = '🗑️';
-        d.onclick = (e) => { e.stopPropagation(); deletePlaylist(realIdx); }; actions.appendChild(d);
-      }
-      div.appendChild(actions); container.appendChild(div);
-    });
-  }
-
-  async function refreshPlaylist(idx) {
-    const pl = playlists[idx]; if (!pl || !pl.url) return;
-    try {
-      const channels = parseM3U(await fetchWithFallback(pl.url));
-      if (channels.length) {
-        playlists[idx].channels = channels;
-        persistPlaylists();
-        renderPlaylists();
-        if (activeChannels === playlists[idx].channels || pl.isMain) {
-          activateChannelsDirectView(playlists[idx]);
-        }
-      }
-    } catch (e) {}
-  }
-
-  function deletePlaylist(idx) {
-    if (playlists[idx] && (playlists[idx].isMain || playlists[idx].url === DEFAULT_PLAYLIST_URL)) return;
-    if (!confirm(tr('confirmDelOne'))) return;
-    playlists.splice(idx, 1); persistPlaylists(); renderPlaylists();
-  }
-
-  function openPlaylist(idx) {
-    activeChannels = playlists[idx].channels || [];
-    currentChannelCategory = 'all';
-    document.querySelectorAll('#channelCategoryTabs .cat-tab').forEach((t) => {
-      t.classList.toggle('active', t.getAttribute('data-cat') === 'all');
-    });
-    $('currentPlaylistTitle').innerText = playlists[idx].name + (activeChannels.length ? ' (' + activeChannels.length + ')' : '');
-    $('searchInput').value = ''; switchTab('channel'); resetAndRenderChannels();
-    if (!activeChannels.length && playlists[idx].url) {
-      refreshPlaylist(idx).then(() => {
-        activeChannels = playlists[idx].channels || [];
-        $('currentPlaylistTitle').innerText = playlists[idx].name + (activeChannels.length ? ' (' + activeChannels.length + ')' : '');
-        resetAndRenderChannels();
-      });
+    closeAddModal();
+    if (createdPl) {
+      activateChannelsDirectView(createdPl);
+      switchTab('channel');
     }
   }
 
@@ -3641,7 +3584,7 @@
     closeSeriesPlayer();
     suspendMusicForMedia(true);
     currentChannelObj = ch;
-    localStorage.setItem('ps4_iptv_last', JSON.stringify(ch)); updateContinueWatching();
+    localStorage.setItem('ps4_iptv_last', JSON.stringify(ch));
     $('playingTitle').innerText = ch.name;
     $('playerOverlay').style.display = 'flex'; startChannel(ch);
   }
@@ -3652,23 +3595,9 @@
     }
   }
 
-  function updateContinueWatching() {
-    let last = null; try { last = JSON.parse(localStorage.getItem('ps4_iptv_last') || 'null'); } catch (e) {}
-    const thumb = $('cwLogo'); if (!last) return;
-    $('cwTitle').innerText = last.name; $('cwDate').innerText = new Date().toLocaleDateString(settings.lang || 'ar'); thumb.innerHTML = '';
-    if (settings.logos && last.logo) {
-      const img = document.createElement('img'); img.src = last.logo; img.alt = '';
-      img.onerror = () => { thumb.innerText = getInitials(last.name); }; thumb.appendChild(img);
-    } else { thumb.innerText = getInitials(last.name); }
-  }
-  function resumeLastChannel() {
-    let last = null;
-    try { last = JSON.parse(localStorage.getItem('ps4_iptv_last') || 'null'); } catch (e) {}
-    if (last) runWithTelegramGate(() => playChannel(last));
-  }
-
   function switchTab(tab) {
     if (tab !== 'series') closeSeriesPlayer();
+    mountChannelsPanel(tab);
     $('homeView').classList.toggle('hidden', tab !== 'home');
     $('channelsView').classList.toggle('hidden', tab !== 'channel');
     $('seriesView').classList.toggle('hidden', tab !== 'series');
@@ -3680,7 +3609,16 @@
     $('navSeries').classList.toggle('active', tab === 'series');
     $('navSettings').classList.toggle('active', tab === 'settings');
 
-    if (tab === 'home') renderBannerCarousel();
+    if (tab === 'home') {
+      renderBannerCarousel();
+      if (!activeChannels.length) {
+        const mainPl = playlists.find((p) => p.isMain || p.url === DEFAULT_PLAYLIST_URL) || playlists[0];
+        if (mainPl) activateChannelsDirectView(mainPl);
+        ensureDefaultPlaylistLoaded();
+      } else {
+        resetAndRenderChannels();
+      }
+    }
     if (tab === 'channel') {
       if (!activeChannels.length) {
         const mainPl = playlists.find((p) => p.isMain || p.url === DEFAULT_PLAYLIST_URL) || playlists[0];
@@ -3699,19 +3637,14 @@
     window.scrollTo(0, 0);
   }
 
-  function filterPlaylists(type, btn) {
-    currentFilter = type; document.querySelectorAll('.tabs .tab').forEach((t) => t.classList.remove('active'));
-    btn.classList.add('active'); renderPlaylists();
-  }
   function openAddModal() { $('addModal').style.display = 'flex'; }
   function closeAddModal() { $('addModal').style.display = 'none'; }
 
   recordVisitEvent('زيارة الواجهة الرئيسية', false);
+  mountChannelsPanel('home');
   applySettings();
   renderSettings();
-  updateContinueWatching();
   renderBannerCarousel();
-  renderPlaylists();
   renderFavoritesSection();
   renderSeries();
   renderSeriesContinueCard();
