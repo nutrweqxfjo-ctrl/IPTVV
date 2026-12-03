@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0b0618">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VOLT SMART TV">
+<meta name="mobile-web-app-capable" content="yes">
+<link id="pwaAppIcon" rel="icon" type="image/png">
+<link id="pwaAppleIcon" rel="apple-touch-icon">
+<link id="pwaManifestLink" rel="manifest">
+
 <title>VOLT SMART TV — البث المباشر والقنوات</title>
 
 <!-- وسوم SEO لتصدر اسم VOLT SMART TV -->
@@ -833,6 +841,76 @@
   .player-warn { color: #fde68a; font-size: 12px; margin-top: 4px; }
   .player-error { color: var(--danger); font-size: 13px; margin-top: 6px; }
 
+  
+  /* PWA Install Prompt Modal */
+  .pwa-install-modal { z-index: 85; }
+  .pwa-install-box {
+    border-radius: 26px;
+    padding: 24px 20px;
+    width: 100%;
+    max-width: 410px;
+    background: rgba(24, 12, 52, 0.96);
+    border: 1px solid rgba(196, 181, 253, 0.35);
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(5, 1, 16, 0.8);
+    animation: pwaPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes pwaPopIn {
+    from { opacity: 0; transform: translateY(14px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .pwa-app-badge {
+    width: 76px;
+    height: 76px;
+    margin: 0 auto 14px;
+    border-radius: 20px;
+    overflow: hidden;
+    background: linear-gradient(135deg, var(--p2), var(--pd));
+    border: 2px solid rgba(255,255,255,0.28);
+    box-shadow: 0 10px 28px rgba(139, 92, 246, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .pwa-app-badge img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .pwa-install-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 6px;
+  }
+  .pwa-install-desc {
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--p3);
+    margin-bottom: 16px;
+  }
+  .pwa-ios-guide {
+    text-align: start;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 16px;
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.8;
+    color: #f5f3ff;
+    margin-bottom: 14px;
+  }
+  .pwa-install-actions {
+    display: flex;
+    gap: 10px;
+  }
+  .pwa-install-actions .btn {
+    flex: 1;
+    padding: 12px 14px;
+    font-size: 14px;
+  }
+
   @media (max-width: 600px) {
     .banner-carousel { aspect-ratio: 16 / 9; min-height: 155px; }
   }
@@ -979,6 +1057,22 @@
     </div>
 
     <div id="adminPublishSection">
+            <div class="admin-card glass">
+        <h3 style="margin-bottom:8px;">أيقونة التطبيق عند الإضافة للشاشة الرئيسية</h3>
+        <p style="color:var(--muted);font-size:12px;margin-bottom:8px;">يمكنك وضع رابط صورة مخصصة لأيقونة التطبيق على الشاشة الرئيسية (أو تركها على أيقونة VOLT الافتراضية).</p>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+          <img id="adminAppIconPreview" alt="App Icon" style="width:58px;height:58px;border-radius:15px;object-fit:cover;border:1px solid var(--glass-b);background:#120928;">
+          <div class="form-grid" style="flex:1;margin-top:0;">
+            <input type="text" id="adminAppIconInput" class="field-input" placeholder="رابط صورة الأيقونة (https://...png أو jpg)">
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary focusable" onclick="saveAdminAppIcon()">حفظ صورة التطبيق</button>
+          <button type="button" class="btn focusable" onclick="resetAdminAppIcon()">استعادة الأيقونة الافتراضية</button>
+        </div>
+        <div id="adminAppIconMsg" class="status-msg" style="text-align:start;"></div>
+      </div>
+
       <div class="admin-card glass">
         <h3 style="margin-bottom:8px;">إدارة صور البنر المتحرك (واحدة تلو الأخرى)</h3>
         <p style="color:var(--muted);font-size:12px;margin-bottom:8px;">أضف رابط صورة بنر جديدة في كل مرة لتظهر كشرائح متحركة في القائمة الرئيسية.</p>
@@ -1105,6 +1199,22 @@
   </button>
 </nav>
 
+<!-- PWA Install App Prompt Modal -->
+<div class="modal pwa-install-modal" id="pwaInstallModal" role="dialog" aria-modal="true" aria-labelledby="pwaInstallTitle">
+  <div class="pwa-install-box">
+    <div class="pwa-app-badge">
+      <img id="pwaPromptIconImg" alt="VOLT SMART TV">
+    </div>
+    <h3 class="pwa-install-title" id="pwaInstallTitle">هل تريد تثبيت التطبيق؟</h3>
+    <p class="pwa-install-desc" id="pwaInstallDesc">أضف VOLT SMART TV إلى الشاشة الرئيسية للوصول السريع ومشاهدة القنوات والمسلسلات كالتطبيق الأصلي.</p>
+    <div class="pwa-ios-guide hidden" id="pwaManualGuideBox"></div>
+    <div class="pwa-install-actions">
+      <button type="button" class="btn focusable" id="pwaDismissBtn" onclick="dismissPwaInstallPrompt()">لاحقاً</button>
+      <button type="button" class="btn btn-primary focusable" id="pwaConfirmInstallBtn" onclick="triggerPwaInstall()">تثبيت التطبيق</button>
+    </div>
+  </div>
+</div>
+
 <!-- Share Gate Modal (Max 3 Playback Prompts, No Counter, No Cancel) -->
 <div class="modal gate-modal" id="shareGateModal" role="dialog" aria-modal="true" aria-labelledby="shareGateMsg">
   <div class="gate-box">
@@ -1193,6 +1303,276 @@
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  
+  /* ================= PWA Add to Home Screen & App Icon ================= */
+  const PWA_ICON_STORAGE_KEY = 'volt_pwa_app_icon_v1';
+  const PWA_PROMPT_DISMISSED_KEY = 'volt_pwa_prompt_dismissed_v1';
+  let customPwaIconUrl = '';
+  let deferredInstallPrompt = null;
+  let generatedDefaultIconDataUrl = '';
+  let currentManifestBlobUrl = null;
+
+  try {
+    customPwaIconUrl = (localStorage.getItem(PWA_ICON_STORAGE_KEY) || '').trim();
+  } catch (e) {}
+
+  function buildDefaultVoltIconDataUrl() {
+    if (generatedDefaultIconDataUrl) return generatedDefaultIconDataUrl;
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 512, 512);
+      grad.addColorStop(0, '#a78bfa');
+      grad.addColorStop(0.5, '#7c3aed');
+      grad.addColorStop(1, '#3b0764');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Subtle inner glow
+      const radial = ctx.createRadialGradient(256, 200, 30, 256, 256, 260);
+      radial.addColorStop(0, 'rgba(255,255,255,0.24)');
+      radial.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = radial;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Lightning bolt icon (VOLT)
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.35)';
+      ctx.shadowBlur = 24;
+      ctx.shadowOffsetY = 10;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(286, 86);
+      ctx.lineTo(148, 282);
+      ctx.lineTo(246, 282);
+      ctx.lineTo(226, 426);
+      ctx.lineTo(364, 230);
+      ctx.lineTo(266, 230);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // VOLT TV label
+      ctx.fillStyle = 'rgba(245, 243, 255, 0.92)';
+      ctx.font = '800 34px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('VOLT TV', 256, 474);
+
+      generatedDefaultIconDataUrl = canvas.toDataURL('image/png');
+    } catch (e) {
+      generatedDefaultIconDataUrl = 'data:image/svg+xml,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#4c1d95"/></linearGradient></defs><rect width="512" height="512" rx="110" fill="url(#g)"/><path d="M286 90L150 280h95l-20 142 136-190h-95z" fill="#fff"/></svg>'
+      );
+    }
+    return generatedDefaultIconDataUrl;
+  }
+
+  function getActivePwaIconUrl() {
+    if (/^https?:\/\/.+/i.test(customPwaIconUrl)) return customPwaIconUrl;
+    return buildDefaultVoltIconDataUrl();
+  }
+
+  function applyPwaManifestAndIcons() {
+    const iconUrl = getActivePwaIconUrl();
+    const iconLink = $('pwaAppIcon');
+    const appleLink = $('pwaAppleIcon');
+    const promptImg = $('pwaPromptIconImg');
+    const adminPreview = $('adminAppIconPreview');
+    const adminInput = $('adminAppIconInput');
+
+    if (iconLink) iconLink.href = iconUrl;
+    if (appleLink) appleLink.href = iconUrl;
+    if (promptImg) {
+      promptImg.src = iconUrl;
+      promptImg.onerror = () => { promptImg.src = buildDefaultVoltIconDataUrl(); };
+    }
+    if (adminPreview) {
+      adminPreview.src = iconUrl;
+      adminPreview.onerror = () => { adminPreview.src = buildDefaultVoltIconDataUrl(); };
+    }
+    if (adminInput && document.activeElement !== adminInput) {
+      adminInput.value = customPwaIconUrl;
+    }
+
+    const startUrl = location.origin + location.pathname;
+    const manifestObj = {
+      name: 'VOLT SMART TV',
+      short_name: 'VOLT TV',
+      description: 'مشاهدة جميع حلقات ليل البنفسج وجميع القنوات الرياضية مجانا',
+      start_url: startUrl,
+      scope: location.origin + '/',
+      display: 'standalone',
+      orientation: 'any',
+      background_color: '#0b0618',
+      theme_color: '#0b0618',
+      icons: [
+        { src: iconUrl, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+        { src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+      ]
+    };
+
+    try {
+      if (currentManifestBlobUrl) URL.revokeObjectURL(currentManifestBlobUrl);
+      const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+      currentManifestBlobUrl = URL.createObjectURL(blob);
+      const manifestLink = $('pwaManifestLink');
+      if (manifestLink) manifestLink.href = currentManifestBlobUrl;
+    } catch (e) {}
+  }
+
+  function registerInlinePwaServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    if (location.protocol !== 'https:' && location.hostname !== 'localhost') return;
+    try {
+      const swCode = "self.addEventListener('install', e => self.skipWaiting()); self.addEventListener('activate', e => e.waitUntil(self.clients.claim())); self.addEventListener('fetch', () => {});";
+      const swBlob = new Blob([swCode], { type: 'application/javascript' });
+      const swUrl = URL.createObjectURL(swBlob);
+      navigator.serviceWorker.register(swUrl).catch(() => {});
+    } catch (e) {}
+  }
+
+  function isAppAlreadyInstalled() {
+    return window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true;
+  }
+
+  function isIosSafariBrowser() {
+    const ua = navigator.userAgent || '';
+    return /iPhone|iPad|iPod/i.test(ua) && !/CriOS|FxiOS|OPiOS|EdgiOS/i.test(ua);
+  }
+
+  function showPwaInstallPromptIfNeeded() {
+    if (isAppAlreadyInstalled()) return;
+    try {
+      if (sessionStorage.getItem(PWA_PROMPT_DISMISSED_KEY) === '1') return;
+    } catch (e) {}
+
+    const modal = $('pwaInstallModal');
+    const guideBox = $('pwaManualGuideBox');
+    const confirmBtn = $('pwaConfirmInstallBtn');
+    if (!modal) return;
+
+    applyPwaManifestAndIcons();
+    if (guideBox) guideBox.classList.add('hidden');
+    if (confirmBtn) confirmBtn.innerText = 'تثبيت التطبيق';
+    modal.style.display = 'flex';
+  }
+
+  function dismissPwaInstallPrompt() {
+    const modal = $('pwaInstallModal');
+    if (modal) modal.style.display = 'none';
+    try { sessionStorage.setItem(PWA_PROMPT_DISMISSED_KEY, '1'); } catch (e) {}
+  }
+
+  async function triggerPwaInstall() {
+    const guideBox = $('pwaManualGuideBox');
+    const confirmBtn = $('pwaConfirmInstallBtn');
+
+    if (deferredInstallPrompt) {
+      try {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (choice && choice.outcome === 'accepted') {
+          dismissPwaInstallPrompt();
+        }
+      } catch (e) {}
+      return;
+    }
+
+    if (guideBox) {
+      if (isIosSafariBrowser()) {
+        guideBox.innerHTML =
+          '<b>خطوات الإضافة على آيفون / آيباد:</b><br>' +
+          '1. اضغط على زر المشاركة <b>(Share ⬆️)</b> في أسفل المتصفح.<br>' +
+          '2. اختر <b>إضافة إلى الشاشة الرئيسية (Add to Home Screen)</b>.<br>' +
+          '3. اضغط <b>إضافة (Add)</b> في الأعلى.';
+      } else {
+        guideBox.innerHTML =
+          '<b>خطوات التثبيت على الشاشة الرئيسية:</b><br>' +
+          '1. افتح قائمة المتصفح <b>(⋮)</b> في الأعلى.<br>' +
+          '2. اختر <b>تثبيت التطبيق</b> أو <b>الإضافة إلى الشاشة الرئيسية (Add to Home screen)</b>.<br>' +
+          '3. اضغط <b>تثبيت / إضافة</b>.';
+      }
+      guideBox.classList.remove('hidden');
+    }
+    if (confirmBtn) confirmBtn.innerText = 'فهمت';
+    if (confirmBtn && confirmBtn.dataset.guideShown === '1') {
+      dismissPwaInstallPrompt();
+      return;
+    }
+    if (confirmBtn) confirmBtn.dataset.guideShown = '1';
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    const guideBox = $('pwaManualGuideBox');
+    const confirmBtn = $('pwaConfirmInstallBtn');
+    if (guideBox) guideBox.classList.add('hidden');
+    if (confirmBtn) {
+      confirmBtn.innerText = 'تثبيت التطبيق';
+      delete confirmBtn.dataset.guideShown;
+    }
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    dismissPwaInstallPrompt();
+  });
+
+  async function persistPwaAppIconToCloud(iconUrl) {
+    try { localStorage.setItem(PWA_ICON_STORAGE_KEY, iconUrl); } catch (e) {}
+    if (firebaseReady && fbDb && currentAdminUser) {
+      try {
+        await fbDb.collection('volt_data').doc('app_icon').set({
+          iconUrl: iconUrl,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          updatedBy: currentAdminUser.email || ''
+        });
+      } catch (e) {}
+    }
+  }
+
+  async function loadPwaAppIconFromFirebase() {
+    if (!firebaseReady || !fbDb) return;
+    try {
+      const doc = await fbDb.collection('volt_data').doc('app_icon').get();
+      if (doc.exists && typeof doc.data().iconUrl === 'string') {
+        customPwaIconUrl = doc.data().iconUrl.trim();
+        try { localStorage.setItem(PWA_ICON_STORAGE_KEY, customPwaIconUrl); } catch (e) {}
+        applyPwaManifestAndIcons();
+      }
+    } catch (e) {}
+  }
+
+  async function saveAdminAppIcon() {
+    if (!currentAdminUser) return;
+    const inp = $('adminAppIconInput');
+    const msg = $('adminAppIconMsg');
+    const url = (inp ? inp.value : '').trim();
+    if (!/^https?:\/\/.+/i.test(url)) {
+      if (msg) msg.innerText = 'أدخل رابط صورة صحيح يبدأ بـ http:// أو https://';
+      return;
+    }
+    customPwaIconUrl = url;
+    await persistPwaAppIconToCloud(customPwaIconUrl);
+    applyPwaManifestAndIcons();
+    if (msg) msg.innerText = 'تم حفظ أيقونة التطبيق للشاشة الرئيسية بنجاح.';
+  }
+
+  async function resetAdminAppIcon() {
+    if (!currentAdminUser) return;
+    const msg = $('adminAppIconMsg');
+    customPwaIconUrl = '';
+    await persistPwaAppIconToCloud('');
+    applyPwaManifestAndIcons();
+    if (msg) msg.innerText = 'تمت استعادة أيقونة VOLT الافتراضية.';
+  }
 
   /* ================= Share Gate (Max 3 Playback Prompts) ================= */
   const SHARE_SITE_URL = 'https://iptv-woad-ten.vercel.app/';
@@ -2795,6 +3175,7 @@
 
   function refreshAdminUI() {
     if (!currentAdminUser) return;
+    applyPwaManifestAndIcons();
     renderAdminBannerList();
     syncMusicButtonsUI();
     const sel = $('epSeriesSelect');
@@ -3729,9 +4110,13 @@
   ensureDefaultPlaylistLoaded();
   loadSeriesFromFirebase();
   loadBannerSlidesFromFirebase();
+  loadPwaAppIconFromFirebase();
+  applyPwaManifestAndIcons();
+  registerInlinePwaServiceWorker();
+  setTimeout(showPwaInstallPromptIfNeeded, 900);
   loadMusicConfigFromFirebase();
   checkSecretHash();
   startBgMusicPlayback();
 </script>
 </body>
-</html>
+  </html>
