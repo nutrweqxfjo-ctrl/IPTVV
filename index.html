@@ -928,13 +928,22 @@
       <div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg></div>
       <span class="brand-title" id="brandTitle">VOLT SMART TV</span>
     </div>
-    <button type="button" class="music-top-btn focusable" id="topMusicBtn" onclick="toggleMenuMusic()" title="تشغيل / إطفاء الموسيقى" aria-label="تشغيل / إطفاء الموسيقى">
-      <svg viewBox="0 0 24 24">
-        <path d="M9 18V5l12-2v13"/>
-        <circle cx="6" cy="18" r="3"/>
-        <circle cx="18" cy="16" r="3"/>
-      </svg>
-    </button>
+    <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+      <button type="button" class="music-top-btn focusable" id="topInstallBtn" onclick="openPwaInstallFromHeader()" title="تثبيت التطبيق على الشاشة الرئيسية" aria-label="تثبيت التطبيق">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 3v12"/>
+          <path d="M7 10l5 5 5-5"/>
+          <path d="M5 20h14"/>
+        </svg>
+      </button>
+      <button type="button" class="music-top-btn focusable" id="topMusicBtn" onclick="toggleMenuMusic()" title="تشغيل / إطفاء الموسيقى" aria-label="تشغيل / إطفاء الموسيقى">
+        <svg viewBox="0 0 24 24">
+          <path d="M9 18V5l12-2v13"/>
+          <circle cx="6" cy="18" r="3"/>
+          <circle cx="18" cy="16" r="3"/>
+        </svg>
+      </button>
+    </div>
   </div>
 </header>
 
@@ -1445,12 +1454,13 @@
     return /iPhone|iPad|iPod/i.test(ua) && !/CriOS|FxiOS|OPiOS|EdgiOS/i.test(ua);
   }
 
-  function showPwaInstallPromptIfNeeded() {
-    if (isAppAlreadyInstalled()) return;
-    try {
-      if (sessionStorage.getItem(PWA_PROMPT_DISMISSED_KEY) === '1') return;
-    } catch (e) {}
+  function syncTopInstallButtonUI() {
+    const btn = $('topInstallBtn');
+    if (!btn) return;
+    btn.classList.toggle('hidden', isAppAlreadyInstalled());
+  }
 
+  function openPwaInstallFromHeader() {
     const modal = $('pwaInstallModal');
     const guideBox = $('pwaManualGuideBox');
     const confirmBtn = $('pwaConfirmInstallBtn');
@@ -1458,14 +1468,28 @@
 
     applyPwaManifestAndIcons();
     if (guideBox) guideBox.classList.add('hidden');
-    if (confirmBtn) confirmBtn.innerText = 'تثبيت التطبيق';
+    if (confirmBtn) {
+      confirmBtn.innerText = 'تثبيت التطبيق';
+      delete confirmBtn.dataset.guideShown;
+    }
     modal.style.display = 'flex';
+  }
+
+  function showPwaInstallPromptIfNeeded() {
+    syncTopInstallButtonUI();
+    if (isAppAlreadyInstalled()) return;
+    try {
+      if (localStorage.getItem(PWA_PROMPT_DISMISSED_KEY) === '1') return;
+      localStorage.setItem(PWA_PROMPT_DISMISSED_KEY, '1');
+    } catch (e) {}
+
+    openPwaInstallFromHeader();
   }
 
   function dismissPwaInstallPrompt() {
     const modal = $('pwaInstallModal');
     if (modal) modal.style.display = 'none';
-    try { sessionStorage.setItem(PWA_PROMPT_DISMISSED_KEY, '1'); } catch (e) {}
+    try { localStorage.setItem(PWA_PROMPT_DISMISSED_KEY, '1'); } catch (e) {}
   }
 
   async function triggerPwaInstall() {
@@ -1523,6 +1547,8 @@
   window.addEventListener('appinstalled', () => {
     deferredInstallPrompt = null;
     dismissPwaInstallPrompt();
+    const btn = $('topInstallBtn');
+    if (btn) btn.classList.add('hidden');
   });
 
   async function persistPwaAppIconToCloud(iconUrl) {
@@ -4113,10 +4139,11 @@
   loadPwaAppIconFromFirebase();
   applyPwaManifestAndIcons();
   registerInlinePwaServiceWorker();
+  syncTopInstallButtonUI();
   setTimeout(showPwaInstallPromptIfNeeded, 900);
   loadMusicConfigFromFirebase();
   checkSecretHash();
   startBgMusicPlayback();
 </script>
 </body>
-  </html>
+        </html>
