@@ -181,7 +181,6 @@
     min-width: 0;
   }
 
-  /* Animated Banner Carousel */
   .banner-carousel {
     position: relative;
     margin-top: 14px;
@@ -308,7 +307,8 @@
     border: 1px solid var(--glass-b);
     transition: transform .12s, box-shadow .12s, background .12s;
   }
-  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
   .btn-primary {
     background: linear-gradient(135deg, var(--p), var(--pd));
     border-color: rgba(255,255,255,0.22);
@@ -373,7 +373,6 @@
     color: #fff; background: linear-gradient(135deg, var(--p), var(--pd));
     box-shadow: 0 4px 14px rgba(139,92,246,0.45);
   }
-  .tabs { margin-bottom: 14px; width: 100%; }
   .channel-cat-tabs {
     display: flex;
     gap: 8px;
@@ -470,8 +469,8 @@
     width: 100%;
     height: 112px;
     border-radius: 14px;
-    background: rgba(0,0,0,0.34);
-    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(8, 4, 20, 0.65);
+    border: 1px solid rgba(255,255,255,0.12);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -482,7 +481,7 @@
     color: var(--p3);
   }
   body.compact .ch-logo-box { height: 88px; font-size: 18px; }
-  .ch-logo-box img { width: 100%; height: 100%; object-fit: contain; padding: 8px; display: block; }
+  .ch-logo-box img { width: 100%; height: 100%; object-fit: contain; padding: 6px; display: block; }
   .ch-footer {
     display: flex;
     align-items: center;
@@ -490,15 +489,25 @@
     gap: 8px;
     min-width: 0;
   }
+  .ch-meta {
+    min-width: 0;
+    flex: 1;
+    text-align: center;
+  }
   .ch-name {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     font-size: 14px;
     font-weight: 700;
-    text-align: center;
-    flex: 1;
-    min-width: 0;
+  }
+  .ch-sub-ar {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 11px;
+    color: var(--p3);
+    margin-top: 2px;
   }
   .load-more-btn { margin-top: 16px; }
 
@@ -667,6 +676,16 @@
   .manage-item-info b { display: block; font-size: 14px; }
   .manage-item-info small { color: var(--muted); font-size: 12px; display: block; overflow-wrap: anywhere; }
   .manage-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .clean-progress-box {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 13px;
+    background: rgba(0,0,0,0.28);
+    border: 1px solid rgba(255,255,255,0.09);
+    font-size: 12px;
+    color: var(--p3);
+    line-height: 1.7;
+  }
 
   .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
   .stat-box {
@@ -980,6 +999,16 @@
 
     <div id="adminPublishSection">
       <div class="admin-card glass">
+        <h3 style="margin-bottom:8px;">صيانة القنوات وحذف العاطلة</h3>
+        <p style="color:var(--muted);font-size:12px;margin-bottom:10px;">يفحص القنوات على دفعات (مباشر ثم بروكسي) مرة واحدة عند الطلب بدون تجميد، ثم يحذف القنوات التي لا تعمل ويحفظ القائمة.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-danger focusable" id="cleanBrokenChannelsBtn" onclick="runAdminBrokenChannelsCleanup()">🧹 حذف القنوات العاطلة</button>
+          <button type="button" class="btn btn-sm focusable hidden" id="cancelBrokenCleanupBtn" onclick="cancelBrokenChannelsCleanup()">إيقاف الفحص</button>
+        </div>
+        <div class="clean-progress-box" id="brokenCleanupStatus">الحالة: جاهز (عدد القنوات الحالية: 0)</div>
+      </div>
+
+      <div class="admin-card glass">
         <h3 style="margin-bottom:8px;">إدارة صور البنر المتحرك (واحدة تلو الأخرى)</h3>
         <p style="color:var(--muted);font-size:12px;margin-bottom:8px;">أضف رابط صورة بنر جديدة في كل مرة لتظهر كشرائح متحركة في القائمة الرئيسية.</p>
         <div class="form-grid">
@@ -1193,6 +1222,126 @@
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function normalizeArabicText(str) {
+    return String(str || '')
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670]/g, '')
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/ؤ/g, 'و')
+      .replace(/ئ/g, 'ي')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  /* ================= Professional SVG Channel Logos & Arabic Names ================= */
+  function makeSvgLogo(bg1, bg2, badgeText, mainText, subText, accentColor) {
+    const safeBadge = esc(badgeText || '');
+    const safeMain = esc(mainText || 'TV');
+    const safeSub = esc(subText || '');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 130" width="240" height="130">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${bg1}"/>
+          <stop offset="100%" stop-color="${bg2}"/>
+        </linearGradient>
+      </defs>
+      <rect width="240" height="130" rx="18" fill="url(#g)"/>
+      <rect x="6" y="6" width="228" height="118" rx="14" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="2"/>
+      ${safeBadge ? `<rect x="16" y="14" width="52" height="22" rx="6" fill="${accentColor || '#ef4444'}"/>
+      <text x="42" y="29" text-anchor="middle" fill="#ffffff" font-family="system-ui,Segoe UI,sans-serif" font-size="12" font-weight="900">${safeBadge}</text>` : ''}
+      <text x="120" y="${safeSub ? '72' : '76'}" text-anchor="middle" fill="#ffffff" font-family="system-ui,Segoe UI,sans-serif" font-size="${safeMain.length > 10 ? '24' : '30'}" font-weight="900" letter-spacing="0.5">${safeMain}</text>
+      ${safeSub ? `<text x="120" y="102" text-anchor="middle" fill="rgba(255,255,255,0.88)" font-family="system-ui,Segoe UI,sans-serif" font-size="14" font-weight="700">${safeSub}</text>` : ''}
+    </svg>`;
+    return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+  }
+
+  const CHANNEL_PROFILES = [
+    // Iraqi Channels (Top Priority)
+    { keys: ['iraq sport', 'iraqi sport', 'العراقية الرياضية', 'الرياضية العراقية'], arName: 'العراقية الرياضية', isIraqi: true, logo: makeSvgLogo('#064e3b', '#022c22', 'HD', 'IRAQ SPORT', 'العراقية الرياضية', '#10b981') },
+    { keys: ['al iraqia', 'aliraqia', 'iraq tv', 'العراقية', 'العراق'], arName: 'قناة العراقية', isIraqi: true, logo: makeSvgLogo('#14532d', '#052e16', 'LIVE', 'AL IRAQIA', 'العراقية العامة', '#22c55e') },
+    { keys: ['alsharqiya', 'sharqiya', 'الشرقية'], arName: 'قناة الشرقية', isIraqi: true, logo: makeSvgLogo('#7f1d1d', '#450a0a', 'IQ', 'ALSHARQIYA', 'الشرقية', '#ef4444') },
+    { keys: ['alrabiaa', 'rabiaa', 'الرابعة'], arName: 'الرابعة الرياضية', isIraqi: true, logo: makeSvgLogo('#1e3a8a', '#172554', '4K', 'AL RABIAA', 'الرابعة', '#3b82f6') },
+    { keys: ['utv', 'يو تي في'], arName: 'قناة UTV العراقية', isIraqi: true, logo: makeSvgLogo('#312e81', '#1e1b4b', 'HD', 'UTV IRAQ', 'يو تي في', '#8b5cf6') },
+    { keys: ['dijlah', 'دجلة'], arName: 'قناة دجلة', isIraqi: true, logo: makeSvgLogo('#0f766e', '#042f2e', 'IQ', 'DIJLAH', 'دجلة', '#14b8a6') },
+    { keys: ['sumaria', 'السومرية'], arName: 'السومرية', isIraqi: true, logo: makeSvgLogo('#78350f', '#451a03', 'IQ', 'SUMARIA', 'السومرية', '#f59e0b') },
+    { keys: ['asia', 'آسيا'], arName: 'آسيا الفضائية', isIraqi: true, logo: makeSvgLogo('#1d4ed8', '#1e3a8a', 'IQ', 'ASIA TV', 'آسيا', '#60a5fa') },
+    { keys: ['nrt', 'ان ار تي', 'نرت'], arName: 'NRT العراقية', isIraqi: true, logo: makeSvgLogo('#0369a1', '#082f49', 'HD', 'NRT', 'نرت', '#38bdf8') },
+    { keys: ['rudaw', 'روداو'], arName: 'روداو', isIraqi: true, logo: makeSvgLogo('#b45309', '#451a03', 'HD', 'RUDAW', 'روداو', '#fbbf24') },
+    { keys: ['kurdistan', 'كوردستان', 'كردستان'], arName: 'كوردستان', isIraqi: true, logo: makeSvgLogo('#15803d', '#052e16', 'HD', 'KURDISTAN', 'كوردستان', '#eab308') },
+
+    // beIN Sports & Sports
+    { keys: ['bein sport 1', 'bein sports 1', 'بي ان سبورت 1', 'بي إن سبورت 1'], arName: 'بي إن سبورت 1', logo: makeSvgLogo('#4c1d95', '#2e1065', '4K', 'beIN 1', 'SPORTS', '#a855f7') },
+    { keys: ['bein sport 2', 'bein sports 2', 'بي ان سبورت 2', 'بي إن سبورت 2'], arName: 'بي إن سبورت 2', logo: makeSvgLogo('#4c1d95', '#2e1065', '4K', 'beIN 2', 'SPORTS', '#a855f7') },
+    { keys: ['bein sport 3', 'bein sports 3', 'بي ان سبورت 3', 'بي إن سبورت 3'], arName: 'بي إن سبورت 3', logo: makeSvgLogo('#4c1d95', '#2e1065', '4K', 'beIN 3', 'SPORTS', '#a855f7') },
+    { keys: ['bein sport 4', 'bein sports 4', 'بي ان سبورت 4', 'بي إن سبورت 4'], arName: 'بي إن سبورت 4', logo: makeSvgLogo('#4c1d95', '#2e1065', 'HD', 'beIN 4', 'SPORTS', '#a855f7') },
+    { keys: ['bein sport 5', 'bein sports 5', 'بي ان سبورت 5', 'بي إن سبورت 5'], arName: 'بي إن سبورت 5', logo: makeSvgLogo('#4c1d95', '#2e1065', 'HD', 'beIN 5', 'SPORTS', '#a855f7') },
+    { keys: ['bein sport', 'bein sports', 'bein max', 'بي ان سبورت', 'بي إن سبورت'], arName: 'بي إن سبورت', logo: makeSvgLogo('#5b21b6', '#2e1065', 'HD', 'beIN SPORTS', 'بي إن سبورت', '#c084fc') },
+    { keys: ['ssc', 'اس اس سي'], arName: 'قنوات SSC الرياضية', logo: makeSvgLogo('#0f172a', '#1e293b', 'SPORT', 'SSC SPORT', 'الرياضية', '#22c55e') },
+    { keys: ['alkass', 'al kass', 'الكاس', 'الكأس'], arName: 'قنوات الكأس', logo: makeSvgLogo('#881337', '#4c0519', 'HD', 'AL KASS', 'الكأس الرياضية', '#f43f5e') },
+    { keys: ['abu dhabi sport', 'ad sport', 'ابوظبي الرياضية', 'أبوظبي الرياضية'], arName: 'أبوظبي الرياضية', logo: makeSvgLogo('#1e3a8a', '#0f172a', 'HD', 'AD SPORTS', 'أبوظبي الرياضية', '#38bdf8') },
+    { keys: ['dubai sport', 'دبي الرياضية'], arName: 'دبي الرياضية', logo: makeSvgLogo('#0e7490', '#083344', 'HD', 'DUBAI SPORT', 'دبي الرياضية', '#22d3ee') },
+    { keys: ['on sport', 'ontime', 'اون سبورت', 'أون سبورت'], arName: 'أون سبورت', logo: makeSvgLogo('#111827', '#1f2937', 'HD', 'ON SPORT', 'أون سبورت', '#ef4444') },
+
+    // Major Arab Channels
+    { keys: ['mbc 1', 'mbc1', 'ام بي سي 1', 'إم بي سي 1'], arName: 'إم بي سي 1', logo: makeSvgLogo('#1e1b4b', '#090d16', 'HD', 'MBC 1', 'إم بي سي 1', '#6366f1') },
+    { keys: ['mbc 2', 'mbc2', 'ام بي سي 2', 'إم بي سي 2'], arName: 'إم بي سي 2', logo: makeSvgLogo('#1e1b4b', '#090d16', 'MOVIES', 'MBC 2', 'أفلام', '#3b82f6') },
+    { keys: ['mbc 3', 'mbc3', 'ام بي سي 3', 'إم بي سي 3'], arName: 'إم بي سي 3', logo: makeSvgLogo('#14532d', '#052e16', 'KIDS', 'MBC 3', 'أطفال', '#22c55e') },
+    { keys: ['mbc action', 'ام بي سي اكشن', 'إم بي سي أكشن'], arName: 'إم بي سي أكشن', logo: makeSvgLogo('#7f1d1d', '#18181b', 'ACTION', 'MBC ACTION', 'أكشن', '#ef4444') },
+    { keys: ['mbc max', 'ام بي سي ماكس', 'إم بي سي ماكس'], arName: 'إم بي سي ماكس', logo: makeSvgLogo('#312e81', '#090d16', 'MAX', 'MBC MAX', 'ماكس', '#8b5cf6') },
+    { keys: ['mbc', 'ام بي سي', 'إم بي سي'], arName: 'إم بي سي', logo: makeSvgLogo('#1e1b4b', '#090d16', 'HD', 'MBC TV', 'إم بي سي', '#818cf8') },
+    { keys: ['al jazeera', 'aljazeera', 'الجزيرة'], arName: 'قناة الجزيرة', logo: makeSvgLogo('#0f172a', '#1e293b', 'NEWS', 'AL JAZEERA', 'الجزيرة', '#eab308') },
+    { keys: ['alarabiya', 'al arabiya', 'العربية'], arName: 'قناة العربية', logo: makeSvgLogo('#450a0a', '#1c1917', 'NEWS', 'AL ARABIYA', 'العربية', '#ef4444') },
+    { keys: ['alhadath', 'al hadath', 'الحدث'], arName: 'قناة الحدث', logo: makeSvgLogo('#7c2d12', '#1c1917', 'LIVE', 'AL HADATH', 'الحدث', '#f97316') },
+    { keys: ['sky news arabia', 'سكاي نيوز'], arName: 'سكاي نيوز عربية', logo: makeSvgLogo('#075985', '#0c4a6e', 'NEWS', 'SKY NEWS', 'سكاي نيوز عربية', '#38bdf8') },
+    { keys: ['rotana cinema', 'روتانا سينما'], arName: 'روتانا سينما', logo: makeSvgLogo('#701a75', '#2e1065', 'CINEMA', 'ROTANA', 'روتانا سينما', '#e879f9') },
+    { keys: ['rotana', 'روتانا'], arName: 'روتانا', logo: makeSvgLogo('#581c87', '#1e1b4b', 'HD', 'ROTANA', 'روتانا', '#c084fc') },
+    { keys: ['spacetoon', 'سبيستون'], arName: 'سبيستون', logo: makeSvgLogo('#1d4ed8', '#312e81', 'KIDS', 'SPACETOON', 'سبيستون', '#facc15') },
+    { keys: ['osn', 'او اس ان'], arName: 'OSN', logo: makeSvgLogo('#0f172a', '#312e81', 'VIP', 'OSN TV', 'أو إس إن', '#a855f7') },
+    { keys: ['shahid', 'شاهد'], arName: 'شاهد', logo: makeSvgLogo('#064e3b', '#022c22', 'VIP', 'SHAHID', 'شاهد', '#10b981') }
+  ];
+
+  function getChannelProfile(ch) {
+    const norm = normalizeArabicText((ch && ch.name) || '');
+    for (let i = 0; i < CHANNEL_PROFILES.length; i++) {
+      const prof = CHANNEL_PROFILES[i];
+      if (prof.keys.some((k) => norm.includes(normalizeArabicText(k)))) {
+        return prof;
+      }
+    }
+    return null;
+  }
+
+  function getChannelArabicName(ch) {
+    const prof = getChannelProfile(ch);
+    if (prof && prof.arName) return prof.arName;
+    if (/[\u0600-\u06FF]/.test((ch && ch.name) || '')) return ch.name;
+    return '';
+  }
+
+  function getChannelProLogo(ch) {
+    const prof = getChannelProfile(ch);
+    if (prof && prof.logo) return prof.logo;
+    if (ch && ch.logo) return ch.logo;
+    const text = normalizeArabicText(((ch && ch.name) || '') + ' ' + ((ch && ch.group) || ''));
+    if (text.includes('sport') || text.includes('رياض')) {
+      return makeSvgLogo('#1e1b4b', '#3b0764', 'SPORT', getInitials(ch.name), 'SPORTS', '#a855f7');
+    }
+    if (text.includes('news') || text.includes('اخبار')) {
+      return makeSvgLogo('#0f172a', '#1e293b', 'NEWS', getInitials(ch.name), 'NEWS', '#38bdf8');
+    }
+    return '';
+  }
+
+  function isIraqiChannel(ch) {
+    const prof = getChannelProfile(ch);
+    if (prof && prof.isIraqi) return true;
+    const text = normalizeArabicText(((ch && ch.name) || '') + ' ' + ((ch && ch.group) || ''));
+    return ['iraq', 'عراق', 'عراقي', 'عراقيه', 'بغداد', 'بصره', 'اربيل', 'موصل', 'كربلاء', 'نجف', 'شرقيه', 'رابعه', 'سومريه', 'دجله', 'نرت', 'روداو', 'كوردستان']
+      .some((k) => text.includes(normalizeArabicText(k)));
+  }
 
   /* ================= Share Gate (Max 3 Playback Prompts) ================= */
   const SHARE_SITE_URL = 'https://iptv-woad-ten.vercel.app/';
@@ -2182,7 +2331,7 @@
     ar: {
       catAll: 'الكل', catSports: 'رياضة', catMovies: 'أفلام', catCartoons: 'كارتون', catNews: 'أخبار',
       channels: 'القنوات', favorites: 'القنوات المفضلة', clearFavs: 'مسح المفضلة',
-      back: '← رجوع', searchPlaceholder: 'ابحث عن قناة...',
+      back: '← رجوع', searchPlaceholder: 'ابحث عن قناة بالعربي أو الإنجليزي...',
       emptyChannels: 'جارٍ تحميل القنوات...<br>يمكنك أيضاً إضافة قائمة جديدة من الإعدادات.',
       series: 'المسلسلات', seriesContinueLabel: 'متابعة المسلسلات', nextEpisode: '⏭ الحلقة التالية',
       backToSeries: '← المسلسلات', close: '✕ إغلاق',
@@ -2212,7 +2361,7 @@
     en: {
       catAll: 'All', catSports: 'Sports', catMovies: 'Movies', catCartoons: 'Cartoons', catNews: 'News',
       channels: 'Channels', favorites: 'Favorite Channels', clearFavs: 'Clear Favorites',
-      back: '← Back', searchPlaceholder: 'Search channels...',
+      back: '← Back', searchPlaceholder: 'Search channels in Arabic or English...',
       emptyChannels: 'Loading channels...<br>You can also add a playlist in Settings.',
       series: 'Series', seriesContinueLabel: 'CONTINUE SERIES', nextEpisode: '⏭ Next Episode',
       backToSeries: '← Series', close: '✕ Close',
@@ -2521,6 +2670,8 @@
   let selectedSeasonId = null;
   let editingSeriesId = null;
   let editingEpisodeCtx = null;
+  let brokenCleanupRunning = false;
+  let brokenCleanupAbort = false;
 
   function isDirectImageUrl(url) {
     return /^https?:\/\/.+\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(String(url || '').trim());
@@ -2727,6 +2878,161 @@
     }
   }
 
+  function updateBrokenCleanupStatusText() {
+    const st = $('brokenCleanupStatus');
+    if (!st || brokenCleanupRunning) return;
+    st.textContent = `الحالة: جاهز (عدد القنوات الحالية: ${activeChannels.length})`;
+  }
+
+  function probeSingleUrl(targetUrl, timeoutMs = 4200) {
+    return new Promise((resolve) => {
+      if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) {
+        resolve(false);
+        return;
+      }
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => {
+        ctrl.abort();
+        resolve(false);
+      }, timeoutMs);
+
+      const finish = (ok) => {
+        clearTimeout(timer);
+        resolve(!!ok);
+      };
+
+      fetch(targetUrl, {
+        method: 'GET',
+        mode: 'cors',
+        cache: 'no-store',
+        signal: ctrl.signal
+      }).then((res) => {
+        if (res && res.ok) {
+          try { if (res.body && res.body.cancel) res.body.cancel(); } catch (_) {}
+          finish(true);
+        } else {
+          finish(false);
+        }
+      }).catch(() => {
+        const isProxy = targetUrl.indexOf('/api/stream') === 0;
+        if (isProxy) {
+          finish(false);
+          return;
+        }
+        const ctrl2 = new AbortController();
+        const t2 = setTimeout(() => {
+          ctrl2.abort();
+          finish(false);
+        }, timeoutMs);
+        fetch(targetUrl, {
+          method: 'GET',
+          mode: 'no-cors',
+          cache: 'no-store',
+          signal: ctrl2.signal
+        }).then((r2) => {
+          clearTimeout(t2);
+          resolve(!!(r2 && (r2.type === 'opaque' || r2.ok)));
+        }).catch(() => {
+          clearTimeout(t2);
+          resolve(false);
+        });
+      });
+    });
+  }
+
+  async function isChannelWorkingDirectOrProxy(ch) {
+    if (!ch || !ch.url) return false;
+    const normalized = normalizeStreamUrl(ch.url);
+    const mixed = location.protocol === 'https:' && /^http:/i.test(normalized);
+    if (!mixed) {
+      const directOk = await probeSingleUrl(normalized, 4000);
+      if (directOk) return true;
+    }
+    const proxyOk = await probeSingleUrl(proxied(normalized), 4500);
+    return proxyOk;
+  }
+
+  function cancelBrokenChannelsCleanup() {
+    if (!brokenCleanupRunning) return;
+    brokenCleanupAbort = true;
+    const st = $('brokenCleanupStatus');
+    if (st) st.textContent = 'جاري إيقاف الفحص وحفظ ما تم فحصه...';
+  }
+
+  async function runAdminBrokenChannelsCleanup() {
+    if (!currentAdminUser || brokenCleanupRunning) return;
+    if (!activeChannels.length) {
+      const st = $('brokenCleanupStatus');
+      if (st) st.textContent = 'لا توجد قنوات حالياً لفحصها.';
+      return;
+    }
+    if (!confirm(`سيتم فحص ${activeChannels.length} قناة على دفعات وحذف التي لا تعمل (مباشر أو بروكسي) مرة واحدة. هل تريد المتابعة؟`)) {
+      return;
+    }
+
+    brokenCleanupRunning = true;
+    brokenCleanupAbort = false;
+    const runBtn = $('cleanBrokenChannelsBtn');
+    const stopBtn = $('cancelBrokenCleanupBtn');
+    const st = $('brokenCleanupStatus');
+    if (runBtn) runBtn.disabled = true;
+    if (stopBtn) stopBtn.classList.remove('hidden');
+
+    const sourceList = activeChannels.slice();
+    const keepList = [];
+    let removedCount = 0;
+    const BATCH_SIZE = 10;
+
+    for (let i = 0; i < sourceList.length; i += BATCH_SIZE) {
+      if (brokenCleanupAbort) {
+        const rest = sourceList.slice(i);
+        keepList.push(...rest);
+        break;
+      }
+      const chunk = sourceList.slice(i, i + BATCH_SIZE);
+      const results = await Promise.all(chunk.map((ch) => isChannelWorkingDirectOrProxy(ch)));
+      for (let j = 0; j < chunk.length; j++) {
+        if (results[j]) {
+          keepList.push(chunk[j]);
+        } else {
+          removedCount += 1;
+        }
+      }
+      const checkedSoFar = Math.min(i + chunk.length, sourceList.length);
+      if (st) {
+        st.textContent = `جاري الفحص: ${checkedSoFar} / ${sourceList.length} | العاطلة المكتشفة: ${removedCount}`;
+      }
+      await new Promise((r) => setTimeout(r, 30));
+    }
+
+    const wasCancelled = brokenCleanupAbort;
+    brokenCleanupRunning = false;
+    brokenCleanupAbort = false;
+    if (runBtn) runBtn.disabled = false;
+    if (stopBtn) stopBtn.classList.add('hidden');
+
+    activeChannels = keepList;
+    const mainIdx = playlists.findIndex((p) => p.isMain || p.url === DEFAULT_PLAYLIST_URL);
+    if (mainIdx !== -1) {
+      playlists[mainIdx].channels = keepList.slice();
+    } else if (playlists[0]) {
+      playlists[0].channels = keepList.slice();
+    }
+    persistPlaylists();
+
+    $('currentPlaylistTitle').innerText = DEFAULT_PLAYLIST_NAME + (activeChannels.length ? ' (' + activeChannels.length + ')' : '');
+    if ($('homeChannelsTitle')) {
+      $('homeChannelsTitle').innerText = tr('channels') + (activeChannels.length ? ' (' + activeChannels.length + ')' : '');
+    }
+    resetAndRenderChannels();
+
+    if (st) {
+      st.textContent = wasCancelled
+        ? `تم إيقاف الفحص. تم حذف ${removedCount} قناة عاطلة والمتبقي ${activeChannels.length} قناة.`
+        : `اكتمل الفحص! تم حذف ${removedCount} قناة عاطلة وحفظ ${activeChannels.length} قناة شغالة.`;
+    }
+  }
+
   function updateAdminAuthView() {
     if (currentAdminUser) {
       $('adminAuthMsg').innerText = '';
@@ -2795,6 +3101,7 @@
 
   function refreshAdminUI() {
     if (!currentAdminUser) return;
+    updateBrokenCleanupStatusText();
     renderAdminBannerList();
     syncMusicButtonsUI();
     const sel = $('epSeriesSelect');
@@ -3119,7 +3426,7 @@
     renderVisitorsDashboard();
   }
 
-  /* ================= Channel Categories & Arab Priority ================= */
+  /* ================= Channel Categories & Iraqi-First Priority ================= */
   let currentChannelCategory = 'all';
 
   const CATEGORY_KEYWORDS = {
@@ -3147,7 +3454,7 @@
 
   const ARAB_PRIORITY_TERMS = [
     'bein', 'بي ان', 'بي إن', 'ssc', 'الكأس', 'alkass',
-    'mbc', 'ام بي سي', 'rotana', 'روتانا', 'osn',
+    'mbc', 'ام بي سي', 'إم بي سي', 'rotana', 'روتانا', 'osn',
     'spacetoon', 'سبيستون', 'mbc3', 'mbc 3',
     'al jazeera', 'aljazeera', 'الجزيرة', 'alarabiya', 'العربية', 'alhadath', 'الحدث',
     'sky news arabia', 'سكاي نيوز عربية', 'alsharqiya', 'الشرقية', 'iraq', 'العراقية',
@@ -3155,28 +3462,32 @@
   ];
 
   function detectChannelCategory(ch) {
-    const text = ((ch.name || '') + ' ' + (ch.group || '')).toLowerCase();
+    const ar = getChannelArabicName(ch);
+    const text = normalizeArabicText(((ch && ch.name) || '') + ' ' + ar + ' ' + ((ch && ch.group) || ''));
     for (const cat of ['sports', 'movies', 'cartoons', 'news']) {
       const kws = CATEGORY_KEYWORDS[cat] || [];
-      if (kws.some((kw) => text.includes(kw))) return cat;
+      if (kws.some((kw) => text.includes(normalizeArabicText(kw)))) return cat;
     }
     return 'other';
   }
 
-  function getArabPriorityScore(ch) {
-    const name = (ch.name || '').toLowerCase();
-    const hasArabicScript = /[\u0600-\u06FF]/.test(ch.name || '');
-    const idx = ARAB_PRIORITY_TERMS.findIndex((term) => name.includes(term));
+  function getChannelPriorityScore(ch) {
+    if (isIraqiChannel(ch)) return -100;
+    const combined = normalizeArabicText(((ch && ch.name) || '') + ' ' + getChannelArabicName(ch));
+    const hasArabicScript = /[\u0600-\u06FF]/.test(combined);
+    const idx = ARAB_PRIORITY_TERMS.findIndex((term) => combined.includes(normalizeArabicText(term)));
     if (idx !== -1) return idx;
     if (hasArabicScript) return ARAB_PRIORITY_TERMS.length + 5;
     return ARAB_PRIORITY_TERMS.length + 50;
   }
 
-  function sortChannelsArabFirst(list) {
+  function sortChannelsIraqiFirst(list) {
     return list.slice().sort((a, b) => {
-      const diff = getArabPriorityScore(a) - getArabPriorityScore(b);
+      const diff = getChannelPriorityScore(a) - getChannelPriorityScore(b);
       if (diff !== 0) return diff;
-      return String(a.name || '').localeCompare(String(b.name || ''), ['ar', 'en']);
+      const nameA = getChannelArabicName(a) || (a && a.name) || '';
+      const nameB = getChannelArabicName(b) || (b && b.name) || '';
+      return String(nameA).localeCompare(String(nameB), ['ar', 'en']);
     });
   }
 
@@ -3186,6 +3497,14 @@
       t.classList.toggle('active', t.getAttribute('data-cat') === currentChannelCategory);
     });
     resetAndRenderChannels();
+  }
+
+  function channelMatchesQuery(ch, qNorm) {
+    if (!qNorm) return true;
+    const rawName = normalizeArabicText((ch && ch.name) || '');
+    const arName = normalizeArabicText(getChannelArabicName(ch));
+    const grp = normalizeArabicText((ch && ch.group) || '');
+    return rawName.includes(qNorm) || arName.includes(qNorm) || grp.includes(qNorm);
   }
 
   /* ================= Favorites, Playlists, Channels & Player ================= */
@@ -3213,7 +3532,7 @@
     if (idx !== -1) {
       favoriteChannels.splice(idx, 1);
     } else {
-      favoriteChannels.unshift({ name: ch.name || 'Channel', url: ch.url, logo: ch.logo || '' });
+      favoriteChannels.unshift({ name: ch.name || 'Channel', url: ch.url, logo: ch.logo || '', group: ch.group || '' });
     }
     saveFavoriteChannels();
     renderFavoritesSection();
@@ -3227,6 +3546,13 @@
     saveFavoriteChannels();
     renderFavoritesSection();
     resetAndRenderChannels();
+  }
+
+  function sanitizeChannelsList(list) {
+    return (Array.isArray(list) ? list : []).filter((c) => {
+      if (!c || !c.url) return false;
+      return !/almanasa\.tv/i.test(String(c.url));
+    });
   }
 
   let playlists = [];
@@ -3245,9 +3571,9 @@
   try { playlists = JSON.parse(localStorage.getItem('ps4_iptv_playlists') || '[]'); } catch (e) { playlists = []; }
   playlists = playlists.map((p) => ({
     name: p.name, type: p.type, url: p.url || '', isMain: !!p.isMain,
-    channels: (p.channels || []).map((c) => Array.isArray(c)
+    channels: sanitizeChannelsList((p.channels || []).map((c) => Array.isArray(c)
       ? { name: c[0], url: c[1], logo: c[2] || '', group: c[3] || '' }
-      : { name: c.name, url: c.url, logo: c.logo || '', group: c.group || '' })
+      : { name: c.name, url: c.url, logo: c.logo || '', group: c.group || '' }))
   }));
   if (!playlists.length || !playlists.some((p) => p.isMain || p.url === DEFAULT_PLAYLIST_URL)) {
     playlists.unshift({ name: DEFAULT_PLAYLIST_NAME, type: 'URL', url: DEFAULT_PLAYLIST_URL, channels: [], isMain: true });
@@ -3257,7 +3583,7 @@
     try {
       const compact = playlists.map((p) => ({
         name: p.name, type: p.type, url: p.url || '', isMain: !!p.isMain,
-        channels: p.channels.map((c) => [c.name, c.url, c.logo || '', c.group || ''])
+        channels: sanitizeChannelsList(p.channels || []).map((c) => [c.name, c.url, c.logo || '', c.group || ''])
       }));
       localStorage.setItem('ps4_iptv_playlists', JSON.stringify(compact));
     } catch (e) {}
@@ -3292,6 +3618,10 @@
         const commaIdx = line.lastIndexOf(',');
         currentName = commaIdx !== -1 ? line.substring(commaIdx + 1).trim() : '';
       } else if (/^(https?|rtmp|rtsp):\/\//i.test(line)) {
+        if (/almanasa\.tv/i.test(line)) {
+          currentName = ''; currentLogo = ''; currentGroup = '';
+          continue;
+        }
         const fallbackName = line.split('/').pop().split('?')[0] || 'Channel ' + (channels.length + 1);
         channels.push({ name: currentName || fallbackName, url: line, logo: currentLogo, group: currentGroup });
         currentName = ''; currentLogo = ''; currentGroup = '';
@@ -3329,11 +3659,13 @@
 
   function activateChannelsDirectView(pl) {
     if (!pl) return;
-    activeChannels = pl.channels || [];
+    pl.channels = sanitizeChannelsList(pl.channels || []);
+    activeChannels = pl.channels;
     $('currentPlaylistTitle').innerText = pl.name + (activeChannels.length ? ' (' + activeChannels.length + ')' : '');
     if ($('homeChannelsTitle')) {
       $('homeChannelsTitle').innerText = tr('channels') + (activeChannels.length ? ' (' + activeChannels.length + ')' : '');
     }
+    updateBrokenCleanupStatusText();
     resetAndRenderChannels();
   }
 
@@ -3341,12 +3673,13 @@
     const mainIdx = playlists.findIndex((p) => p.isMain || p.url === DEFAULT_PLAYLIST_URL);
     if (mainIdx === -1) return;
     playlists[mainIdx].name = DEFAULT_PLAYLIST_NAME; playlists[mainIdx].isMain = true;
+    playlists[mainIdx].channels = sanitizeChannelsList(playlists[mainIdx].channels || []);
     activateChannelsDirectView(playlists[mainIdx]);
     if (playlists[mainIdx].channels && playlists[mainIdx].channels.length > 0) return;
     try {
       const channels = parseM3U(await fetchWithFallback(DEFAULT_PLAYLIST_URL));
       if (channels.length) {
-        playlists[mainIdx].channels = channels;
+        playlists[mainIdx].channels = sanitizeChannelsList(channels);
         persistPlaylists();
         activateChannelsDirectView(playlists[mainIdx]);
       }
@@ -3359,7 +3692,7 @@
     try {
       const channels = parseM3U(await fetchWithFallback(playlists[mainIdx].url));
       if (channels.length) {
-        playlists[mainIdx].channels = channels;
+        playlists[mainIdx].channels = sanitizeChannelsList(channels);
         persistPlaylists();
         activateChannelsDirectView(playlists[mainIdx]);
       }
@@ -3406,25 +3739,39 @@
     div.className = 'ch-item glass focusable';
     div.tabIndex = 0;
 
+    const arName = getChannelArabicName(ch);
+    const proLogo = getChannelProLogo(ch);
+
     const logoBox = document.createElement('div');
     logoBox.className = 'ch-logo-box';
-    if (settings.logos && ch.logo) {
+    if (settings.logos && proLogo) {
       const img = document.createElement('img');
-      img.src = ch.logo;
-      img.alt = ch.name || '';
+      img.src = proLogo;
+      img.alt = arName || ch.name || '';
       img.loading = 'lazy';
-      img.onerror = () => { logoBox.innerHTML = '<span>' + esc(getInitials(ch.name)) + '</span>'; };
+      img.onerror = () => { logoBox.innerHTML = '<span>' + esc(getInitials(arName || ch.name)) + '</span>'; };
       logoBox.appendChild(img);
     } else {
-      logoBox.innerHTML = '<span>' + esc(getInitials(ch.name)) + '</span>';
+      logoBox.innerHTML = '<span>' + esc(getInitials(arName || ch.name)) + '</span>';
     }
 
     const footer = document.createElement('div');
     footer.className = 'ch-footer';
 
+    const meta = document.createElement('div');
+    meta.className = 'ch-meta';
+
     const nameEl = document.createElement('div');
     nameEl.className = 'ch-name';
     nameEl.innerText = ch.name;
+    meta.appendChild(nameEl);
+
+    if (arName && normalizeArabicText(arName) !== normalizeArabicText(ch.name)) {
+      const subEl = document.createElement('div');
+      subEl.className = 'ch-sub-ar';
+      subEl.innerText = arName;
+      meta.appendChild(subEl);
+    }
 
     const favBtn = document.createElement('button');
     favBtn.type = 'button';
@@ -3435,7 +3782,7 @@
     favBtn.textContent = starred ? '★' : '☆';
     favBtn.onclick = (e) => toggleFavoriteChannel(ch, e);
 
-    footer.appendChild(nameEl);
+    footer.appendChild(meta);
     footer.appendChild(favBtn);
 
     div.appendChild(logoBox);
@@ -3450,10 +3797,10 @@
     const titleEl = $('favSectionTitle');
     if (!sec || !grid) return;
 
-    const q = ($('searchInput') ? $('searchInput').value : '').trim().toLowerCase();
-    const visibleFavs = sortChannelsArabFirst(
+    const qNorm = normalizeArabicText($('searchInput') ? $('searchInput').value : '');
+    const visibleFavs = sortChannelsIraqiFirst(
       favoriteChannels.filter((c) => {
-        const matchQ = !q || (c.name || '').toLowerCase().includes(q);
+        const matchQ = channelMatchesQuery(c, qNorm);
         const matchCat = currentChannelCategory === 'all' || detectChannelCategory(c) === currentChannelCategory;
         return matchQ && matchCat;
       })
@@ -3474,13 +3821,13 @@
   }
 
   function resetAndRenderChannels() {
-    const q = $('searchInput').value.toLowerCase();
+    const qNorm = normalizeArabicText($('searchInput').value);
     const matched = activeChannels.filter((c) => {
-      const matchQ = !q || c.name.toLowerCase().includes(q);
+      const matchQ = channelMatchesQuery(c, qNorm);
       const matchCat = currentChannelCategory === 'all' || detectChannelCategory(c) === currentChannelCategory;
       return matchQ && matchCat;
     });
-    filteredChannels = sortChannelsArabFirst(matched);
+    filteredChannels = sortChannelsIraqiFirst(matched);
     renderedCount = 0;
     $('channelsGrid').innerHTML = '';
     $('channelsEmpty').classList.toggle('hidden', activeChannels.length > 0 && filteredChannels.length > 0);
@@ -3663,7 +4010,10 @@
     suspendMusicForMedia(true);
     currentChannelObj = ch;
     localStorage.setItem('ps4_iptv_last', JSON.stringify(ch));
-    $('playingTitle').innerText = ch.name;
+    const arName = getChannelArabicName(ch);
+    $('playingTitle').innerText = arName && normalizeArabicText(arName) !== normalizeArabicText(ch.name)
+      ? `${ch.name} — ${arName}`
+      : ch.name;
     $('playerOverlay').style.display = 'flex'; startChannel(ch);
   }
   function closePlayer() {
