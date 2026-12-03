@@ -7,15 +7,15 @@
 <title>VOLT SMART TV — البث المباشر والقنوات</title>
 
 <!-- وسوم SEO لتصدر اسم VOLT SMART TV -->
-<meta name="description" content="VOLT SMART TV — منصة مشاهدة القنوات المباشرة والمسلسلات بجودة عالية واستقرار ممتاز عبر الهاتف والتلفاز الذكي.">
-<meta name="keywords" content="VOLT SMART TV, volt smart tv, فولت سمارت تي في, بث مباشر, قنوات تلفزيونية, مسلسلات, IPTV">
+<meta name="description" content="VOLT SMART TV — يمكنك مشاهدة جميع حلقات ليل البنفسج وجميع القنوات الرياضية مجانا عبر الهاتف والتلفاز الذكي.">
+<meta name="keywords" content="VOLT SMART TV, volt smart tv, فولت سمارت تي في, بث مباشر, قنوات رياضية, ليل البنفسج, مسلسلات, IPTV">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://iptv-woad-ten.vercel.app/">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="VOLT SMART TV">
 <meta property="og:title" content="VOLT SMART TV — البث المباشر والقنوات">
-<meta property="og:description" content="شاهد القنوات المباشرة والمسلسلات بواجهة سريعة وبسيطة عبر VOLT SMART TV.">
+<meta property="og:description" content="يمكنك مشاهدة جميع حلقات ليل البنفسج وجميع القنوات الرياضية مجانا">
 <meta property="og:url" content="https://iptv-woad-ten.vercel.app/">
 
 <script type="application/ld+json">
@@ -24,6 +24,7 @@
   "@type": "WebSite",
   "name": "VOLT SMART TV",
   "alternateName": ["Volt Smart TV", "فولت سمارت تي في"],
+  "description": "يمكنك مشاهدة جميع حلقات ليل البنفسج وجميع القنوات الرياضية مجانا",
   "url": "https://iptv-woad-ten.vercel.app/"
 }
 </script>
@@ -403,20 +404,6 @@
     box-shadow: 0 4px 14px rgba(139,92,246,0.45);
   }
 
-  .playlist-card {
-    width: 100%; border-radius: 20px; padding: 14px 16px; margin-bottom: 12px;
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; min-width: 0;
-  }
-  .pl-left { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
-  .pl-icon {
-    width: 46px; height: 46px; border-radius: 14px; flex-shrink: 0;
-    display: flex; align-items: center; justify-content: center;
-    background: linear-gradient(135deg, var(--p2), var(--pd));
-  }
-  .pl-icon svg { width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 2; }
-  .pl-name { font-weight: 700; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pl-meta { color: var(--muted); font-size: 13px; margin-top: 2px; }
-  .pl-actions { display: flex; gap: 8px; flex-shrink: 0; }
   .empty-note { color: var(--muted); text-align: center; padding: 24px 10px; font-size: 14px; line-height: 1.7; }
 
   .channels-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 16px 0 12px; }
@@ -780,18 +767,37 @@
     font-weight: 800;
     line-height: 1.75;
     color: #fff;
-    margin: 4px 0 18px;
+    margin: 4px 0 8px;
+  }
+  .gate-desc {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.7;
+    color: var(--p3);
+    margin: 0 0 16px;
   }
   .gate-actions {
     display: flex;
     flex-direction: column;
     gap: 10px;
   }
-  .gate-link-btn {
-    text-decoration: none;
+  .gate-share-btn {
     width: 100%;
     padding: 12px 16px;
     font-size: 15px;
+  }
+  .share-apps-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .share-app-btn {
+    text-decoration: none;
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 13px;
+    border-radius: 13px;
   }
 
   .modal-box { border-radius: 26px; padding: 22px; width: 100%; max-width: 480px; background: rgba(30,16,62,0.92); max-height: 90dvh; overflow-y: auto; }
@@ -1099,13 +1105,23 @@
   </button>
 </nav>
 
-<!-- Telegram Join Gate Modal (Max 3 Playback Prompts, No Counter, No Cancel) -->
-<div class="modal gate-modal" id="telegramGateModal" role="dialog" aria-modal="true" aria-labelledby="telegramGateMsg">
+<!-- Share Gate Modal (Max 3 Playback Prompts, No Counter, No Cancel) -->
+<div class="modal gate-modal" id="shareGateModal" role="dialog" aria-modal="true" aria-labelledby="shareGateMsg">
   <div class="gate-box">
-    <p class="gate-msg" id="telegramGateMsg">عزيزي يجب عليك الانضمام الى قناة تحديثات smart volt على التليكرام واكمل مشاهدتك بأستمتاع</p>
+    <p class="gate-msg" id="shareGateMsg">شارك الموقع مع اهلك او اصدقائك في واتساب او انستغرام او تليكرام او فيسبوك</p>
+    <p class="gate-desc" id="shareGateDesc">يمكنك مشاهدة جميع حلقات ليل البنفسج وجميع القنوات الرياضية مجانا</p>
     <div class="gate-actions">
-      <a class="btn btn-primary gate-link-btn focusable" id="telegramJoinLink" href="https://t.me/SMART_VOLTT" target="_blank" rel="noopener noreferrer" onclick="onTelegramJoinClicked()">انضم إلى قناة SMART VOLT على التليكرام</a>
-      <button type="button" class="btn btn-ok focusable hidden" id="telegramProceedBtn" onclick="confirmTelegramGateAndProceed()">لقد انضممت — أكمل المشاهدة</button>
+      <button type="button" class="btn btn-primary gate-share-btn focusable" id="openShareAppsBtn" onclick="triggerSiteShare()">شارك الموقع</button>
+
+      <div class="share-apps-grid hidden" id="fallbackShareAppsBox">
+        <a class="btn share-app-btn focusable" id="shareWhatsappBtn" target="_blank" rel="noopener noreferrer" onclick="onShareAppClicked()">واتساب</a>
+        <a class="btn share-app-btn focusable" id="shareTelegramBtn" target="_blank" rel="noopener noreferrer" onclick="onShareAppClicked()">تليكرام</a>
+        <a class="btn share-app-btn focusable" id="shareFacebookBtn" target="_blank" rel="noopener noreferrer" onclick="onShareAppClicked()">فيسبوك</a>
+        <a class="btn share-app-btn focusable" id="shareInstagramBtn" target="_blank" rel="noopener noreferrer" onclick="onShareAppClicked()">انستغرام</a>
+        <button type="button" class="btn share-app-btn focusable" style="grid-column: 1 / -1;" id="copyShareLinkBtn" onclick="copyShareLinkAndMark()">نسخ الرابط ومشاركته</button>
+      </div>
+
+      <button type="button" class="btn btn-ok focusable hidden" id="sharedProceedBtn" onclick="confirmShareGateAndProceed()">لقد شاركت الموقع</button>
     </div>
   </div>
 </div>
@@ -1178,76 +1194,138 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  /* ================= Telegram Join Gate (Max 3 Playback Prompts) ================= */
-  const TG_CHANNEL_URL = 'https://t.me/SMART_VOLTT';
-  const TG_GATE_TEXT = 'عزيزي يجب عليك الانضمام الى قناة تحديثات smart volt على التليكرام واكمل مشاهدتك بأستمتاع';
-  const TG_GATE_COUNT_KEY = 'volt_tg_gate_shown_count_v1';
-  const TG_GATE_MAX_SHOWS = 3;
+  /* ================= Share Gate (Max 3 Playback Prompts) ================= */
+  const SHARE_SITE_URL = 'https://iptv-woad-ten.vercel.app/';
+  const SHARE_PROMPT_TEXT = 'شارك الموقع مع اهلك او اصدقائك في واتساب او انستغرام او تليكرام او فيسبوك';
+  const SHARE_DESC_TEXT = 'يمكنك مشاهدة جميع حلقات ليل البنفسج وجميع القنوات الرياضية مجانا';
+  const SHARE_GATE_COUNT_KEY = 'volt_share_gate_shown_count_v1';
+  const SHARE_GATE_MAX_SHOWS = 3;
 
   let pendingPlaybackAction = null;
   let gateShownThisLaunch = false;
-  let waitingReturnFromTelegram = false;
+  let waitingReturnFromShare = false;
 
-  function getTelegramGateCount() {
+  function getShareGateCount() {
     try {
-      const n = parseInt(localStorage.getItem(TG_GATE_COUNT_KEY) || '0', 10);
+      const n = parseInt(localStorage.getItem(SHARE_GATE_COUNT_KEY) || '0', 10);
       return Number.isFinite(n) && n >= 0 ? n : 0;
     } catch (e) {
       return 0;
     }
   }
 
-  function incrementTelegramGateCount() {
-    const next = getTelegramGateCount() + 1;
-    try { localStorage.setItem(TG_GATE_COUNT_KEY, String(next)); } catch (e) {}
+  function incrementShareGateCount() {
+    const next = getShareGateCount() + 1;
+    try { localStorage.setItem(SHARE_GATE_COUNT_KEY, String(next)); } catch (e) {}
     return next;
   }
 
-  function revealJoinedButtonIfReturned() {
-    if (!waitingReturnFromTelegram) return;
-    if ($('telegramGateModal').style.display !== 'flex') return;
-    waitingReturnFromTelegram = false;
-    const proceedBtn = $('telegramProceedBtn');
+  function revealSharedButtonIfReturned() {
+    if (!waitingReturnFromShare) return;
+    if ($('shareGateModal').style.display !== 'flex') return;
+    waitingReturnFromShare = false;
+    const proceedBtn = $('sharedProceedBtn');
     if (proceedBtn) proceedBtn.classList.remove('hidden');
   }
 
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
-      setTimeout(revealJoinedButtonIfReturned, 250);
+      setTimeout(revealSharedButtonIfReturned, 250);
     }
   });
 
   window.addEventListener('focus', () => {
-    setTimeout(revealJoinedButtonIfReturned, 250);
+    setTimeout(revealSharedButtonIfReturned, 250);
   });
 
-  function runWithTelegramGate(actionFn) {
-    const usedCount = getTelegramGateCount();
-    if (usedCount >= TG_GATE_MAX_SHOWS || gateShownThisLaunch) {
+  function setupShareAppLinks() {
+    const fullMessage = `${SHARE_DESC_TEXT}\n${SHARE_SITE_URL}`;
+    const wa = $('shareWhatsappBtn');
+    const tg = $('shareTelegramBtn');
+    const fb = $('shareFacebookBtn');
+    const ig = $('shareInstagramBtn');
+    if (wa) wa.href = 'https://api.whatsapp.com/send?text=' + encodeURIComponent(fullMessage);
+    if (tg) tg.href = 'https://t.me/share/url?url=' + encodeURIComponent(SHARE_SITE_URL) + '&text=' + encodeURIComponent(SHARE_DESC_TEXT);
+    if (fb) fb.href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(SHARE_SITE_URL);
+    if (ig) ig.href = 'https://www.instagram.com/';
+  }
+
+  function runWithShareGate(actionFn) {
+    const usedCount = getShareGateCount();
+    if (usedCount >= SHARE_GATE_MAX_SHOWS || gateShownThisLaunch) {
       actionFn();
       return;
     }
     pendingPlaybackAction = actionFn;
     gateShownThisLaunch = true;
-    waitingReturnFromTelegram = false;
-    incrementTelegramGateCount();
+    waitingReturnFromShare = false;
+    incrementShareGateCount();
 
-    const msgEl = $('telegramGateMsg');
-    const linkEl = $('telegramJoinLink');
-    const proceedBtn = $('telegramProceedBtn');
-    if (msgEl) msgEl.innerText = TG_GATE_TEXT;
-    if (linkEl) linkEl.href = TG_CHANNEL_URL;
+    setupShareAppLinks();
+    const msgEl = $('shareGateMsg');
+    const descEl = $('shareGateDesc');
+    const appsBox = $('fallbackShareAppsBox');
+    const proceedBtn = $('sharedProceedBtn');
+    if (msgEl) msgEl.innerText = SHARE_PROMPT_TEXT;
+    if (descEl) descEl.innerText = SHARE_DESC_TEXT;
+    if (appsBox) appsBox.classList.add('hidden');
     if (proceedBtn) proceedBtn.classList.add('hidden');
-    $('telegramGateModal').style.display = 'flex';
+    $('shareGateModal').style.display = 'flex';
   }
 
-  function onTelegramJoinClicked() {
-    waitingReturnFromTelegram = true;
+  function showFallbackAppsAndProceedButton() {
+    const appsBox = $('fallbackShareAppsBox');
+    const proceedBtn = $('sharedProceedBtn');
+    if (appsBox) appsBox.classList.remove('hidden');
+    if (proceedBtn) proceedBtn.classList.remove('hidden');
   }
 
-  function confirmTelegramGateAndProceed() {
-    waitingReturnFromTelegram = false;
-    $('telegramGateModal').style.display = 'none';
+  async function triggerSiteShare() {
+    waitingReturnFromShare = true;
+    setupShareAppLinks();
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'VOLT SMART TV',
+          text: SHARE_DESC_TEXT,
+          url: SHARE_SITE_URL
+        });
+        waitingReturnFromShare = false;
+        const proceedBtn = $('sharedProceedBtn');
+        if (proceedBtn) proceedBtn.classList.remove('hidden');
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          waitingReturnFromShare = false;
+          showFallbackAppsAndProceedButton();
+          return;
+        }
+      }
+    }
+    showFallbackAppsAndProceedButton();
+  }
+
+  function onShareAppClicked() {
+    waitingReturnFromShare = true;
+    const proceedBtn = $('sharedProceedBtn');
+    if (proceedBtn) proceedBtn.classList.remove('hidden');
+  }
+
+  async function copyShareLinkAndMark() {
+    const fullMessage = `${SHARE_DESC_TEXT}\n${SHARE_SITE_URL}`;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(fullMessage);
+      }
+    } catch (_) {}
+    waitingReturnFromShare = false;
+    const proceedBtn = $('sharedProceedBtn');
+    if (proceedBtn) proceedBtn.classList.remove('hidden');
+  }
+
+  function confirmShareGateAndProceed() {
+    waitingReturnFromShare = false;
+    $('shareGateModal').style.display = 'none';
     const act = pendingPlaybackAction;
     pendingPlaybackAction = null;
     if (typeof act === 'function') act();
@@ -2569,7 +2647,7 @@
         '</div>';
 
       card.appendChild(overlay);
-      card.onclick = () => runWithTelegramGate(() => playSeriesEpisode(s, activeSeason, ep));
+      card.onclick = () => runWithShareGate(() => playSeriesEpisode(s, activeSeason, ep));
       epBox.appendChild(card);
     });
   }
@@ -3362,7 +3440,7 @@
 
     div.appendChild(logoBox);
     div.appendChild(footer);
-    div.onclick = () => runWithTelegramGate(() => playChannel(ch));
+    div.onclick = () => runWithShareGate(() => playChannel(ch));
     return div;
   }
 
