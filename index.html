@@ -1664,6 +1664,13 @@
     color: #cfc6ea !important;
   }
 
+
+  /* ================= Subtle Elastic Overscroll Stretch at Top/Bottom Edges ================= */
+  .elastic-stretch-layer {
+    will-change: transform;
+    transform-origin: center center;
+  }
+
 </style>
 </head>
 <body>
@@ -1699,8 +1706,6 @@
   <div class="ios-pill-bar" id="iosHomePillBar" role="tablist">
     <button type="button" class="ios-pill-btn active focusable" data-pill="all" onclick="applyHomePillFilter('all', this)">الكل</button>
     <button type="button" class="ios-pill-btn focusable" data-pill="iraqi" onclick="applyHomePillFilter('iraqi', this)">القنوات العراقية</button>
-    <button type="button" class="ios-pill-btn focusable" data-pill="iraqi_news" onclick="applyHomePillFilter('iraqi_news', this)">أخبار العراق</button>
-    <button type="button" class="ios-pill-btn focusable" data-pill="religious" onclick="applyHomePillFilter('religious', this)">القنوات الدينية</button>
     <button type="button" class="ios-pill-btn focusable" data-pill="sports" onclick="applyHomePillFilter('sports', this)">الرياضة</button>
     <button type="button" class="ios-pill-btn focusable" data-pill="movies" onclick="applyHomePillFilter('movies', this)">الأفلام</button>
     <button type="button" class="ios-pill-btn focusable" data-pill="series" onclick="applyHomePillFilter('series', this)">المسلسلات</button>
@@ -1761,6 +1766,8 @@
     <button class="btn focusable" id="backBtn" onclick="switchTab('home')">← رجوع</button>
   </div>
   <div id="sharedChannelsPanel">
+
+
 
     <div class="search-input-box">
       <input type="text" id="searchInput" class="search focusable" placeholder="ابحث عن قناة..." oninput="onSearchInputChanged()">
@@ -4420,19 +4427,15 @@
   let currentChannelCategory = 'all';
 
   const CATEGORY_KEYWORDS = {
-    iraqi_news: [
-      'iraq news', 'iraqi news', 'aliraqiya news', 'iraqiya news', 'al-iraqiya news',
-      'sharqiya news', 'alsharqiya news', 'utv news', 'dijlah news', 'sumaria news',
-      'العراقية الاخبارية', 'العراقية الإخبارية', 'الشرقية نيوز', 'السومرية نيوز',
-      'اخبار العراق', 'أخبار العراق', 'الحدث العراق', 'العراقية نيوز'
-    ],
     iraqi: [
       'mbc iraq', 'mbc عراق', 'ام بي سي عراق', 'iraq', 'iraqi', 'aliraqiya', 'iraqiya',
-      'alsharqiya', 'sharqiya', 'alsumaria', 'sumaria', 'dijlah', 'utv', 'al-ahd',
-      'العراقية', 'الشرقية', 'السومرية', 'دجلة', 'العهد', 'الفرات', 'الرابعة', 'الرشيد',
-      'عراق', 'العراق'
-    ],
-    religious: [
+      'al-iraqiya', 'alsharqiya', 'sharqiya', 'alsumaria', 'sumaria', 'dijlah', 'utv',
+      'al-ahd', 'iraq news', 'iraqi news', 'aliraqiya news', 'iraqiya news',
+      'sharqiya news', 'alsharqiya news', 'utv news', 'dijlah news', 'sumaria news',
+      'العراقية', 'العراقية الاخبارية', 'العراقية الإخبارية', 'العراقية نيوز',
+      'الشرقية', 'الشرقية نيوز', 'السومرية', 'السومرية نيوز', 'دجلة', 'العهد',
+      'الفرات', 'الرابعة', 'الرشيد', 'اخبار العراق', 'أخبار العراق', 'الحدث العراق',
+      'عراق', 'العراق',
       'quran', 'qur\'an', 'islamic', 'islam', 'makkah', 'madinah', 'haram', 'shia',
       'karbala', 'najaf', 'al-maaref', 'maaref', 'imam hussein', 'imam ali', 'ahlulbayt',
       'ahlul bayt', 'al kawthar', 'kawthar', 'al manar', 'iqraa', 'resala', 'al-risalah',
@@ -4475,7 +4478,7 @@
 
   function detectChannelCategory(ch) {
     const text = ((ch.name || '') + ' ' + (ch.group || '')).toLowerCase();
-    for (const cat of ['iraqi_news', 'iraqi', 'religious', 'sports', 'movies', 'cartoons', 'news']) {
+    for (const cat of ['iraqi', 'sports', 'movies', 'cartoons', 'news']) {
       const kws = CATEGORY_KEYWORDS[cat] || [];
       if (kws.some((kw) => text.includes(kw))) return cat;
     }
@@ -4505,6 +4508,227 @@
       b.classList.toggle('active', b.getAttribute('data-pill') === currentChannelCategory);
     });
     resetAndRenderChannels();
+    if (currentChannelCategory === 'iraqi') runIraqiChannelsHealthCheck();
+  }
+
+
+  /* ================= Subtle Elastic Edge Stretch & Safe Refresh Block ================= */
+  (function enableElasticEdgeStretch() {
+    document.body.style.overscrollBehaviorY = 'none';
+    document.documentElement.style.overscrollBehaviorY = 'none';
+
+    const MAX_PULL_PX = 34;
+    const RESISTANCE = 0.24;
+    let touchStartY = 0;
+    let currentStretchY = 0;
+    let isPullingEdge = false;
+    let resetRaf = null;
+
+    function getStretchTargets() {
+      const targets = [];
+      ['homeView', 'channelsView', 'seriesView', 'adminView', 'settingsView'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el && !el.classList.contains('hidden')) targets.push(el);
+      });
+      return targets;
+    }
+
+    function applyElasticTransform(offsetY, animateSnap) {
+      if (resetRaf) {
+        cancelAnimationFrame(resetRaf);
+        resetRaf = null;
+      }
+      const targets = getStretchTargets();
+      targets.forEach((el) => {
+        el.style.transition = animateSnap
+          ? 'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1)'
+          : 'none';
+        el.style.transform = offsetY ? `translate3d(0, ${offsetY.toFixed(1)}px, 0)` : '';
+      });
+    }
+
+    function snapBackElastic() {
+      currentStretchY = 0;
+      isPullingEdge = false;
+      applyElasticTransform(0, true);
+    }
+
+    function isAtTopEdge() {
+      const st = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+      return st <= 1;
+    }
+
+    function isAtBottomEdge() {
+      const st = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+      const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+      const sh = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+      return sh > vh + 8 && (st + vh) >= (sh - 2);
+    }
+
+    function isInsideModalOrOverlay(target) {
+      if (!target || !target.closest) return false;
+      return !!target.closest('.modal, .player-overlay, .modal-box, .player-box');
+    }
+
+    document.addEventListener('touchstart', (e) => {
+      if (isInsideModalOrOverlay(e.target)) return;
+      if (e.touches && e.touches.length === 1) {
+        touchStartY = e.touches[0].clientY;
+        isPullingEdge = false;
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchmove', (e) => {
+      if (isInsideModalOrOverlay(e.target)) return;
+      if (!e.touches || e.touches.length !== 1) return;
+      const dy = e.touches[0].clientY - touchStartY;
+
+      if (dy > 0 && isAtTopEdge()) {
+        isPullingEdge = true;
+        currentStretchY = Math.min(MAX_PULL_PX, dy * RESISTANCE);
+        applyElasticTransform(currentStretchY, false);
+        if (e.cancelable) e.preventDefault();
+      } else if (dy < 0 && isAtBottomEdge()) {
+        isPullingEdge = true;
+        currentStretchY = -Math.min(MAX_PULL_PX, Math.abs(dy) * RESISTANCE);
+        applyElasticTransform(currentStretchY, false);
+        if (e.cancelable) e.preventDefault();
+      } else if (isPullingEdge) {
+        snapBackElastic();
+      }
+    }, { passive: false });
+
+    document.addEventListener('touchend', () => {
+      if (isPullingEdge || currentStretchY !== 0) {
+        snapBackElastic();
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchcancel', () => {
+      if (isPullingEdge || currentStretchY !== 0) {
+        snapBackElastic();
+      }
+    }, { passive: true });
+
+    let wheelResetTimer = null;
+    window.addEventListener('wheel', (e) => {
+      if (isInsideModalOrOverlay(e.target)) return;
+      if (e.deltaY < 0 && isAtTopEdge()) {
+        currentStretchY = Math.min(MAX_PULL_PX * 0.7, currentStretchY + Math.abs(e.deltaY) * 0.08);
+        applyElasticTransform(currentStretchY, false);
+        clearTimeout(wheelResetTimer);
+        wheelResetTimer = setTimeout(snapBackElastic, 120);
+      } else if (e.deltaY > 0 && isAtBottomEdge()) {
+        currentStretchY = -Math.min(MAX_PULL_PX * 0.7, Math.abs(currentStretchY) + Math.abs(e.deltaY) * 0.08);
+        applyElasticTransform(currentStretchY, false);
+        clearTimeout(wheelResetTimer);
+        wheelResetTimer = setTimeout(snapBackElastic, 120);
+      }
+    }, { passive: true });
+
+    window.addEventListener('keydown', (e) => {
+      const key = (e.key || '').toLowerCase();
+      if (
+        e.key === 'F5' ||
+        ((e.ctrlKey || e.metaKey) && (key === 'r' || key === 'f5')) ||
+        (e.altKey && (key === 'f4'))
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+
+    window.addEventListener('beforeunload', (e) => {
+      if (!isAppAlreadyInstalled()) {
+        e.preventDefault();
+        e.returnValue = '';
+        return '';
+      }
+    });
+  })();
+
+  /* ================= Silent Iraqi Channels Auto-Cleaner ================= */
+  let isCheckingIraqiChannels = false;
+  let checkedIraqiUrlsSession = new Set();
+
+  async function probeSingleStreamUrl(rawUrl, timeoutMs = 3800) {
+    const url = normalizeStreamUrl((rawUrl || '').trim());
+    if (!/^https?:\/\//i.test(url)) return false;
+
+    const tryFetch = async (targetUrl) => {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        const res = await fetch(targetUrl, {
+          method: 'GET',
+          mode: 'cors',
+          cache: 'no-store',
+          signal: ctrl.signal
+        });
+        if (!res.ok) return false;
+        const txt = await res.text();
+        if (/\.m3u8(\?|$)/i.test(url)) {
+          return txt.includes('#EXTM3U') || txt.includes('#EXTINF') || txt.includes('http');
+        }
+        return true;
+      } catch (_) {
+        try {
+          const ctrl2 = new AbortController();
+          const timer2 = setTimeout(() => ctrl2.abort(), timeoutMs);
+          await fetch(targetUrl, { mode: 'no-cors', cache: 'no-store', signal: ctrl2.signal });
+          clearTimeout(timer2);
+          return true;
+        } catch (__) {
+          return false;
+        }
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+
+    const okDirect = await tryFetch(url);
+    if (okDirect) return true;
+    return await tryFetch(proxied(url));
+  }
+
+  function runIraqiChannelsHealthCheck() {
+    if (isCheckingIraqiChannels) return;
+    const iraqiItems = activeChannels.filter(
+      (c) => detectChannelCategory(c) === 'iraqi' && c.url && !checkedIraqiUrlsSession.has(c.url)
+    );
+    if (!iraqiItems.length) return;
+
+    isCheckingIraqiChannels = true;
+    const deadUrls = new Set();
+    const concurrency = 6;
+    let cursor = 0;
+
+    async function worker() {
+      while (cursor < iraqiItems.length) {
+        const ch = iraqiItems[cursor++];
+        if (!ch || !ch.url) continue;
+        checkedIraqiUrlsSession.add(ch.url);
+        const alive = await probeSingleStreamUrl(ch.url, 3800);
+        if (!alive) {
+          deadUrls.add(ch.url);
+        }
+      }
+    }
+
+    Promise.all(Array.from({ length: concurrency }, worker)).then(() => {
+      if (deadUrls.size > 0) {
+        activeChannels = activeChannels.filter((ch) => !(detectChannelCategory(ch) === 'iraqi' && deadUrls.has(ch.url)));
+        playlists.forEach((pl) => {
+          if (Array.isArray(pl.channels)) {
+            pl.channels = pl.channels.filter((ch) => !(detectChannelCategory(ch) === 'iraqi' && deadUrls.has(ch.url)));
+          }
+        });
+        persistPlaylists();
+        resetAndRenderChannels();
+      }
+    }).catch(() => {}).finally(() => {
+      isCheckingIraqiChannels = false;
+    });
   }
 
   /* ================= Favorites, Playlists, Channels & Player ================= */
@@ -4721,9 +4945,7 @@
   }
 
   const CAT_LABELS = {
-    iraqi: 'عراقية',
-    iraqi_news: 'أخبار العراق',
-    religious: 'دينية',
+    iraqi: 'القنوات العراقية',
     sports: 'رياضة',
     movies: 'أفلام',
     cartoons: 'كارتون',
@@ -4767,6 +4989,7 @@
     }
     currentChannelCategory = pillKey;
     resetAndRenderChannels();
+    if (pillKey === 'iraqi') runIraqiChannelsHealthCheck();
   }
 
   function renderFeaturedSpotlight() {
@@ -5018,9 +5241,7 @@
     wrap.innerHTML = '';
 
     const sections = [
-      { key: 'iraqi', title: '● القنوات العراقية (MBC Iraq وغيرها)' },
-      { key: 'iraqi_news', title: '● القنوات الإخبارية العراقية' },
-      { key: 'religious', title: '● القنوات الدينية' },
+      { key: 'iraqi', title: '● القنوات العراقية (MBC Iraq · الإخبارية · الدينية)' },
       { key: 'sports', title: '● القنوات الرياضية المباشرة' },
       { key: 'movies', title: '● قنوات الأفلام والسينما' },
       { key: 'cartoons', title: '● قنوات الأطفال والكارتون' },
