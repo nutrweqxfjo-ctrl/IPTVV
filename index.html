@@ -1698,6 +1698,9 @@
   <!-- 1. Category Filter Pills -->
   <div class="ios-pill-bar" id="iosHomePillBar" role="tablist">
     <button type="button" class="ios-pill-btn active focusable" data-pill="all" onclick="applyHomePillFilter('all', this)">الكل</button>
+    <button type="button" class="ios-pill-btn focusable" data-pill="iraqi" onclick="applyHomePillFilter('iraqi', this)">القنوات العراقية</button>
+    <button type="button" class="ios-pill-btn focusable" data-pill="iraqi_news" onclick="applyHomePillFilter('iraqi_news', this)">أخبار العراق</button>
+    <button type="button" class="ios-pill-btn focusable" data-pill="religious" onclick="applyHomePillFilter('religious', this)">القنوات الدينية</button>
     <button type="button" class="ios-pill-btn focusable" data-pill="sports" onclick="applyHomePillFilter('sports', this)">الرياضة</button>
     <button type="button" class="ios-pill-btn focusable" data-pill="movies" onclick="applyHomePillFilter('movies', this)">الأفلام</button>
     <button type="button" class="ios-pill-btn focusable" data-pill="series" onclick="applyHomePillFilter('series', this)">المسلسلات</button>
@@ -4417,6 +4420,26 @@
   let currentChannelCategory = 'all';
 
   const CATEGORY_KEYWORDS = {
+    iraqi_news: [
+      'iraq news', 'iraqi news', 'aliraqiya news', 'iraqiya news', 'al-iraqiya news',
+      'sharqiya news', 'alsharqiya news', 'utv news', 'dijlah news', 'sumaria news',
+      'العراقية الاخبارية', 'العراقية الإخبارية', 'الشرقية نيوز', 'السومرية نيوز',
+      'اخبار العراق', 'أخبار العراق', 'الحدث العراق', 'العراقية نيوز'
+    ],
+    iraqi: [
+      'mbc iraq', 'mbc عراق', 'ام بي سي عراق', 'iraq', 'iraqi', 'aliraqiya', 'iraqiya',
+      'alsharqiya', 'sharqiya', 'alsumaria', 'sumaria', 'dijlah', 'utv', 'al-ahd',
+      'العراقية', 'الشرقية', 'السومرية', 'دجلة', 'العهد', 'الفرات', 'الرابعة', 'الرشيد',
+      'عراق', 'العراق'
+    ],
+    religious: [
+      'quran', 'qur\'an', 'islamic', 'islam', 'makkah', 'madinah', 'haram', 'shia',
+      'karbala', 'najaf', 'al-maaref', 'maaref', 'imam hussein', 'imam ali', 'ahlulbayt',
+      'ahlul bayt', 'al kawthar', 'kawthar', 'al manar', 'iqraa', 'resala', 'al-risalah',
+      'قرآن', 'القرآن', 'القران', 'ديني', 'الدينية', 'اسلامي', 'إسلامي', 'الإسلامية',
+      'مكة', 'المدينة', 'كربلاء', 'النجف', 'المعارف', 'الشعائر', 'الولاية', 'العقيدة',
+      'الرسالة', 'اقرأ', 'أهل البيت', 'الحسين', 'العباس'
+    ],
     sports: [
       'sport', 'sports', 'bein', 'ssc', 'alkass', 'kass', 'abu dhabi sport', 'ad sport',
       'dubai sport', 'sharjah sport', 'iraq sport', 'alkarraya', 'alrabiaa sport',
@@ -4440,6 +4463,8 @@
   };
 
   const ARAB_PRIORITY_TERMS = [
+    'mbc iraq', 'mbc عراق', 'ام بي سي عراق', 'العراقية الإخبارية', 'العراقية الاخبارية',
+    'الشرقية نيوز', 'alsharqiya news', 'sharqiya news', 'القرآن', 'قرآن', 'كربلاء', 'النجف',
     'bein', 'بي ان', 'بي إن', 'ssc', 'الكأس', 'alkass',
     'mbc', 'ام بي سي', 'rotana', 'روتانا', 'osn',
     'spacetoon', 'سبيستون', 'mbc3', 'mbc 3',
@@ -4450,7 +4475,7 @@
 
   function detectChannelCategory(ch) {
     const text = ((ch.name || '') + ' ' + (ch.group || '')).toLowerCase();
-    for (const cat of ['sports', 'movies', 'cartoons', 'news']) {
+    for (const cat of ['iraqi_news', 'iraqi', 'religious', 'sports', 'movies', 'cartoons', 'news']) {
       const kws = CATEGORY_KEYWORDS[cat] || [];
       if (kws.some((kw) => text.includes(kw))) return cat;
     }
@@ -4696,6 +4721,9 @@
   }
 
   const CAT_LABELS = {
+    iraqi: 'عراقية',
+    iraqi_news: 'أخبار العراق',
+    religious: 'دينية',
     sports: 'رياضة',
     movies: 'أفلام',
     cartoons: 'كارتون',
@@ -4990,6 +5018,9 @@
     wrap.innerHTML = '';
 
     const sections = [
+      { key: 'iraqi', title: '● القنوات العراقية (MBC Iraq وغيرها)' },
+      { key: 'iraqi_news', title: '● القنوات الإخبارية العراقية' },
+      { key: 'religious', title: '● القنوات الدينية' },
       { key: 'sports', title: '● القنوات الرياضية المباشرة' },
       { key: 'movies', title: '● قنوات الأفلام والسينما' },
       { key: 'cartoons', title: '● قنوات الأطفال والكارتون' },
