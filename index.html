@@ -515,6 +515,26 @@
     gap: 14px; width: 100%; margin-bottom: 18px;
   }
   .series-card { border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; cursor: pointer; }
+  .series-poster, .ch-logo-box { position: relative; }
+  .tmdb-rating-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    background: rgba(11, 6, 24, 0.84);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(250, 204, 21, 0.45);
+    color: #facc15;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 7px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    z-index: 3;
+    direction: ltr;
+  }
   .series-poster {
     width: 100%; aspect-ratio: 3 / 4;
     background: linear-gradient(135deg, rgba(91,33,182,0.55), rgba(11,6,24,0.95));
@@ -842,6 +862,487 @@
   .player-error { color: var(--danger); font-size: 13px; margin-top: 6px; }
 
   
+  /* ================= iOS Liquid Glass + Modern Streaming Layout (Palette Preserved) ================= */
+  .glass {
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.19);
+    border-top-color: rgba(255, 255, 255, 0.36);
+    -webkit-backdrop-filter: blur(34px) saturate(210%) contrast(1.06);
+    backdrop-filter: blur(34px) saturate(210%) contrast(1.06);
+    box-shadow:
+      0 18px 44px rgba(4, 0, 18, 0.52),
+      inset 0 1px 1px rgba(255, 255, 255, 0.32),
+      inset 0 -1px 0 rgba(196, 181, 253, 0.14);
+  }
+
+  header {
+    background: rgba(11, 6, 24, 0.42);
+    -webkit-backdrop-filter: blur(32px) saturate(200%);
+    backdrop-filter: blur(32px) saturate(200%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 10px 30px rgba(4, 0, 18, 0.36), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .bottom-nav {
+    background: rgba(22, 11, 48, 0.56);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-top-color: rgba(255, 255, 255, 0.42);
+    -webkit-backdrop-filter: blur(36px) saturate(215%);
+    backdrop-filter: blur(36px) saturate(215%);
+    box-shadow:
+      0 20px 48px rgba(3, 0, 14, 0.65),
+      inset 0 1px 1.5px rgba(255, 255, 255, 0.36);
+  }
+
+  .music-top-btn, .btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-top-color: rgba(255, 255, 255, 0.35);
+    -webkit-backdrop-filter: blur(22px) saturate(185%);
+    backdrop-filter: blur(22px) saturate(185%);
+    box-shadow: 0 8px 22px rgba(5, 0, 20, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, rgba(167, 139, 250, 0.88), rgba(91, 33, 182, 0.9));
+    border: 1px solid rgba(221, 214, 254, 0.45);
+    box-shadow: 0 10px 28px rgba(139, 92, 246, 0.48), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+  }
+
+  /* Pill Filter Chips Bar (like Al-Manasa: TV, Matches, Movies, Shows, Kids) */
+  .ios-pill-bar {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 12px 0 4px;
+    scrollbar-width: none;
+  }
+  .ios-pill-bar::-webkit-scrollbar { display: none; }
+  .ios-pill-btn {
+    flex: 0 0 auto;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    -webkit-backdrop-filter: blur(24px) saturate(190%);
+    backdrop-filter: blur(24px) saturate(190%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    cursor: pointer;
+    transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease;
+  }
+  .ios-pill-btn:active { transform: scale(0.96); }
+  .ios-pill-btn.active {
+    background: linear-gradient(135deg, rgba(167, 139, 250, 0.88), rgba(91, 33, 182, 0.92));
+    border-color: rgba(233, 213, 255, 0.55);
+    color: #fff;
+    box-shadow: 0 8px 22px rgba(139, 92, 246, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+  }
+
+  /* Featured Spotlight Poster Card (like Al-Manasa Hero Poster + Watch Now + Plus) */
+  .spotlight-card {
+    position: relative;
+    margin-top: 12px;
+    border-radius: 26px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-top-color: rgba(255, 255, 255, 0.38);
+    -webkit-backdrop-filter: blur(34px) saturate(205%);
+    backdrop-filter: blur(34px) saturate(205%);
+    box-shadow: 0 22px 54px rgba(4, 0, 18, 0.68), inset 0 1px 1px rgba(255, 255, 255, 0.32);
+  }
+  .spotlight-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    max-height: 460px;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 25%, rgba(167, 139, 250, 0.28), rgba(11, 6, 24, 0.95));
+  }
+  .spotlight-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .spotlight-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to top,
+      rgba(11, 6, 24, 0.95) 0%,
+      rgba(11, 6, 24, 0.55) 42%,
+      rgba(11, 6, 24, 0.08) 100%
+    );
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 18px 16px 16px;
+    gap: 10px;
+  }
+  .spotlight-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #fff;
+    background: rgba(139, 92, 246, 0.35);
+    border: 1px solid rgba(221, 214, 254, 0.35);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+  .spotlight-title {
+    font-size: clamp(22px, 5vw, 30px);
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    color: #fff;
+    line-height: 1.15;
+  }
+  .spotlight-meta {
+    font-size: 12px;
+    color: var(--p3);
+    font-weight: 600;
+  }
+  .spotlight-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .spotlight-watch-btn {
+    flex: 1;
+    padding: 12px 18px;
+    border-radius: 16px;
+    font-size: 14px;
+    font-weight: 800;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    -webkit-backdrop-filter: blur(24px) saturate(200%);
+    backdrop-filter: blur(24px) saturate(200%);
+    box-shadow: 0 10px 28px rgba(4, 0, 18, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .spotlight-plus-btn {
+    width: 46px;
+    height: 46px;
+    border-radius: 16px;
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    -webkit-backdrop-filter: blur(24px) saturate(190%);
+    backdrop-filter: blur(24px) saturate(190%);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.34);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Live Matches Strip (inspired by Matches card in screenshot) */
+  .matches-strip-box {
+    margin-top: 16px;
+    border-radius: 22px;
+    padding: 14px;
+  }
+  .matches-track {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(255px, 285px);
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .matches-track::-webkit-scrollbar { display: none; }
+  .match-glass-card {
+    border-radius: 20px;
+    padding: 14px;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-top-color: rgba(255, 255, 255, 0.34);
+    -webkit-backdrop-filter: blur(28px) saturate(195%);
+    backdrop-filter: blur(28px) saturate(195%);
+    box-shadow: 0 12px 30px rgba(4, 0, 18, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.28);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+  }
+  .match-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--p3);
+  }
+  .match-live-pill {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    color: #fff;
+    background: rgba(139, 92, 246, 0.45);
+    border: 1px solid rgba(221, 214, 254, 0.4);
+  }
+  .match-ch-name {
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .match-watch-bar {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 13px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    text-align: center;
+  }
+
+  /* Quick Portal Shortcuts on Home */
+  .quick-hub-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .quick-hub-card {
+    border-radius: 18px;
+    padding: 12px 8px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-align: center;
+    color: var(--text);
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .quick-hub-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(221, 214, 254, 0.55);
+  }
+  .quick-hub-card:active { transform: scale(0.96); }
+  .quick-hub-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    background: rgba(167, 139, 250, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+  .quick-hub-title {
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  /* Live Channel Continue Watching Card */
+  .live-continue-card {
+    margin-top: 14px;
+  }
+  .live-badge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    background: rgba(251, 113, 133, 0.22);
+    border: 1px solid rgba(251, 113, 133, 0.45);
+    color: #fecdd3;
+    width: fit-content;
+    margin-bottom: 3px;
+  }
+  .live-badge-pill::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #fb7185;
+    box-shadow: 0 0 8px #fb7185;
+  }
+
+  /* Category Horizontal Rails */
+  .rails-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+  .rail-section {
+    border-radius: 24px;
+    padding: 14px;
+  }
+  .rail-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .rail-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .rail-title-wrap h3 {
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rail-count {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: var(--p3);
+  }
+  .rail-track {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(148px, 168px);
+    gap: 11px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .rail-track::-webkit-scrollbar { display: none; }
+  .rail-track .ch-item {
+    scroll-snap-align: start;
+  }
+
+  /* Upgraded iOS Glass Channel Cards */
+  .ch-item {
+    position: relative;
+    padding: 11px;
+    border-radius: 22px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+    min-width: 0;
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .ch-item:hover {
+    transform: translateY(-3px);
+    border-color: rgba(221, 214, 254, 0.55);
+    box-shadow: 0 18px 40px rgba(139, 92, 246, 0.3), inset 0 1px 1.5px rgba(255, 255, 255, 0.42);
+  }
+  .ch-item:active { transform: scale(0.97); }
+  .ch-logo-box {
+    position: relative;
+    width: 100%;
+    height: 106px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  }
+  .ch-live-tag {
+    position: absolute;
+    top: 7px;
+    inset-inline-start: 7px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    color: #fff;
+    background: rgba(11, 6, 24, 0.52);
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .ch-live-tag::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 6px #34d399;
+  }
+  .ch-cat-tag {
+    position: absolute;
+    bottom: 7px;
+    inset-inline-end: 7px;
+    padding: 2px 7px;
+    border-radius: 8px;
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--p3);
+    background: rgba(20, 10, 44, 0.58);
+    border: 1px solid rgba(221, 214, 254, 0.28);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+
+  .search {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-top-color: rgba(255, 255, 255, 0.34);
+    -webkit-backdrop-filter: blur(26px) saturate(195%);
+    backdrop-filter: blur(26px) saturate(195%);
+    box-shadow: 0 10px 28px rgba(6, 0, 22, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  }
+  .channel-cat-tabs {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    -webkit-backdrop-filter: blur(26px) saturate(190%);
+    backdrop-filter: blur(26px) saturate(190%);
+  }
+
+  .modal-box, .player-box, .gate-box, .pwa-install-box {
+    background: rgba(24, 12, 54, 0.68);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-top-color: rgba(255, 255, 255, 0.44);
+    -webkit-backdrop-filter: blur(38px) saturate(215%);
+    backdrop-filter: blur(38px) saturate(215%);
+    box-shadow: 0 26px 64px rgba(2, 0, 12, 0.78), inset 0 1px 1.5px rgba(255, 255, 255, 0.38);
+  }
+
   /* PWA Install Prompt Modal */
   .pwa-install-modal { z-index: 85; }
   .pwa-install-box {
@@ -918,6 +1419,213 @@
     .channels-grid, .series-grid, .episodes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .bottom-nav { height: 60px; border-radius: 20px; }
   }
+
+  /* ================= Ultra-Transparent iPhone Liquid Glass + Clean Home Layout ================= */
+  .glass {
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.025) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.24) !important;
+    border-top-color: rgba(255, 255, 255, 0.48) !important;
+    border-left-color: rgba(255, 255, 255, 0.34) !important;
+    -webkit-backdrop-filter: blur(42px) saturate(230%) brightness(1.08) !important;
+    backdrop-filter: blur(42px) saturate(230%) brightness(1.08) !important;
+    box-shadow:
+      0 20px 48px rgba(4, 0, 18, 0.42),
+      inset 0 1.5px 1.5px rgba(255, 255, 255, 0.42),
+      inset 0 -1px 1px rgba(196, 181, 253, 0.16) !important;
+  }
+
+  header {
+    background: rgba(11, 6, 24, 0.28) !important;
+    -webkit-backdrop-filter: blur(40px) saturate(220%) !important;
+    backdrop-filter: blur(40px) saturate(220%) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.18) !important;
+    box-shadow: 0 8px 32px rgba(4, 0, 18, 0.28), inset 0 -1px 0 rgba(255, 255, 255, 0.12) !important;
+  }
+
+  .bottom-nav {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(20, 10, 44, 0.36)) !important;
+    border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    border-top-color: rgba(255, 255, 255, 0.55) !important;
+    -webkit-backdrop-filter: blur(44px) saturate(235%) !important;
+    backdrop-filter: blur(44px) saturate(235%) !important;
+    box-shadow:
+      0 22px 52px rgba(3, 0, 14, 0.55),
+      inset 0 1.5px 2px rgba(255, 255, 255, 0.48) !important;
+  }
+
+  .music-top-btn, .btn, .ios-pill-btn {
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03)) !important;
+    border: 1px solid rgba(255, 255, 255, 0.26) !important;
+    border-top-color: rgba(255, 255, 255, 0.48) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(210%) !important;
+    backdrop-filter: blur(28px) saturate(210%) !important;
+    box-shadow: 0 8px 24px rgba(5, 0, 20, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.38) !important;
+  }
+
+  .btn-primary, .ios-pill-btn.active {
+    background: linear-gradient(135deg, rgba(167, 139, 250, 0.72), rgba(91, 33, 182, 0.78)) !important;
+    border: 1px solid rgba(233, 213, 255, 0.55) !important;
+    border-top-color: rgba(255, 255, 255, 0.7) !important;
+    box-shadow: 0 10px 28px rgba(139, 92, 246, 0.42), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.55) !important;
+  }
+
+  .ch-item {
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.02) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.24) !important;
+    border-top-color: rgba(255, 255, 255, 0.46) !important;
+    -webkit-backdrop-filter: blur(36px) saturate(225%) !important;
+    backdrop-filter: blur(36px) saturate(225%) !important;
+  }
+
+  .ch-logo-box {
+    background: rgba(255, 255, 255, 0.045) !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.32) !important;
+  }
+
+  .match-glass-card {
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.095), rgba(255, 255, 255, 0.025)) !important;
+    border: 1px solid rgba(255, 255, 255, 0.25) !important;
+    border-top-color: rgba(255, 255, 255, 0.48) !important;
+    -webkit-backdrop-filter: blur(36px) saturate(220%) !important;
+    backdrop-filter: blur(36px) saturate(220%) !important;
+  }
+
+  .modal-box, .player-box, .gate-box, .pwa-install-box {
+    background: linear-gradient(160deg, rgba(34, 18, 72, 0.48), rgba(14, 7, 34, 0.62)) !important;
+    border: 1px solid rgba(255, 255, 255, 0.32) !important;
+    border-top-color: rgba(255, 255, 255, 0.56) !important;
+    -webkit-backdrop-filter: blur(48px) saturate(235%) !important;
+    backdrop-filter: blur(48px) saturate(235%) !important;
+    box-shadow: 0 28px 70px rgba(2, 0, 12, 0.72), inset 0 1.5px 2px rgba(255, 255, 255, 0.48) !important;
+  }
+
+  /* Clean & Organized Home Screen */
+  #homeView {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-top: 12px;
+  }
+  #homeView .banner-carousel,
+  #homeView .ios-pill-bar,
+  #homeView .spotlight-card,
+  #homeView .matches-strip-box,
+  #homeView .live-continue-card,
+  #homeView .section-head {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+  }
+  .home-search-wrap {
+    width: 100%;
+  }
+  .home-search-wrap .search {
+    margin-bottom: 0 !important;
+    border-radius: 18px !important;
+    padding: 12px 16px !important;
+  }
+  .spotlight-card {
+    border-radius: 26px !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    border-top-color: rgba(255, 255, 255, 0.52) !important;
+  }
+  .spotlight-card {
+    border-radius: 26px !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    border-top-color: rgba(255, 255, 255, 0.52) !important;
+    max-width: 520px;
+    width: 100%;
+    align-self: center;
+  }
+  .spotlight-media {
+    aspect-ratio: 3 / 4 !important;
+    max-height: 440px !important;
+  }
+  @media (max-width: 600px) {
+    .spotlight-card {
+      max-width: 100%;
+    }
+    .spotlight-media {
+      aspect-ratio: 3 / 4 !important;
+      max-height: 390px !important;
+    }
+  }
+  @media (min-width: 900px) {
+    .container {
+      max-width: 1280px;
+      padding: 0 24px;
+    }
+    .channels-grid {
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 14px;
+    }
+    .series-grid {
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 16px;
+    }
+    .episodes-grid {
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 14px;
+    }
+  }
+  @media (max-width: 360px) {
+    .channels-grid, .series-grid, .episodes-grid {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .ios-pill-btn {
+      padding: 7px 12px;
+      font-size: 12px;
+    }
+  }
+  @media (orientation: landscape) and (max-height: 520px) {
+    video {
+      max-height: 76dvh !important;
+    }
+    .player-box {
+      padding: 10px !important;
+      max-height: 96dvh !important;
+    }
+  }
+  /* UX Enhancements: Smooth touch scrolling, clear search button, keyboard/TV focus */
+  .rail-track, .matches-track, .ios-pill-bar, .channel-cat-tabs {
+    -webkit-overflow-scrolling: touch;
+  }
+  .search-clear-btn {
+    position: absolute;
+    inset-inline-end: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .search-input-box {
+    position: relative;
+    width: 100%;
+    margin-bottom: 14px;
+  }
+  .search-input-box .search {
+    margin-bottom: 0 !important;
+    padding-inline-end: 42px;
+  }
+  #homeView #favoritesSection {
+    display: none !important;
+  }
+  .rail-section {
+    padding: 14px !important;
+    border-radius: 24px !important;
+  }
+
 </style>
 </head>
 <body>
@@ -947,8 +1655,19 @@
   </div>
 </header>
 
-<!-- HOME (Banner + Direct Channels) -->
+<!-- HOME (Clean & Organized Liquid Glass Layout) -->
 <div class="container" id="homeView">
+  <!-- 1. Category Filter Pills -->
+  <div class="ios-pill-bar" id="iosHomePillBar" role="tablist">
+    <button type="button" class="ios-pill-btn active focusable" data-pill="all" onclick="applyHomePillFilter('all', this)">الكل</button>
+    <button type="button" class="ios-pill-btn focusable" data-pill="sports" onclick="applyHomePillFilter('sports', this)">الرياضة</button>
+    <button type="button" class="ios-pill-btn focusable" data-pill="movies" onclick="applyHomePillFilter('movies', this)">الأفلام</button>
+    <button type="button" class="ios-pill-btn focusable" data-pill="series" onclick="applyHomePillFilter('series', this)">المسلسلات</button>
+    <button type="button" class="ios-pill-btn focusable" data-pill="cartoons" onclick="applyHomePillFilter('cartoons', this)">الأطفال</button>
+    <button type="button" class="ios-pill-btn focusable" data-pill="news" onclick="applyHomePillFilter('news', this)">الأخبار</button>
+  </div>
+
+  <!-- 2. Hero Banner Carousel (if admin added banners) OR Featured Spotlight -->
   <div class="banner-carousel glass hidden" id="heroCarouselBox">
     <div class="banner-track" id="bannerTrack"></div>
     <button type="button" class="banner-nav-btn prev" id="prevBannerBtn" onclick="stepBannerSlide(-1)" aria-label="السابق">‹</button>
@@ -956,9 +1675,40 @@
     <div class="banner-dots" id="bannerDots"></div>
   </div>
 
+  <div class="spotlight-card hidden" id="featuredSpotlightCard">
+    <div class="spotlight-media">
+      <img id="spotlightPosterImg" alt="Featured Title">
+      <div class="spotlight-scrim">
+        <span class="spotlight-tag" id="spotlightBadge">● مختارات مميزة</span>
+        <div class="spotlight-title" id="spotlightTitle">ليل البنفسج</div>
+        <div class="spotlight-actions">
+          <button type="button" class="spotlight-watch-btn focusable" id="spotlightWatchBtn" onclick="watchSpotlightFeatured()">▸ مشاهدة الآن</button>
+          <button type="button" class="spotlight-plus-btn focusable" id="spotlightPlusBtn" onclick="addSpotlightToFavorites()" title="إضافة إلى المفضلة">+</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Continue Watching Last Live Channel (only when history exists) -->
+  <div class="continue-card live-continue-card glass focusable hidden" tabindex="0" id="channelContinueCard" onclick="resumeLastPlayedChannel()">
+    <div class="cw-left">
+      <div class="cw-thumb" id="ccwThumb">TV</div>
+      <div class="cw-info">
+        <span class="live-badge-pill" id="ccwLabel">مباشر · متابعة المشاهدة</span>
+        <strong id="ccwTitle">القناة</strong>
+        <span id="ccwSub">اضغط لإكمال البث المباشر</span>
+      </div>
+    </div>
+    <div class="play-btn"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></div>
+  </div>
+
+  <!-- 4. Organized Channels Section -->
   <div class="section-head" id="homeChannelsHead">
     <h2 id="homeChannelsTitle">القنوات</h2>
-    <button type="button" class="btn btn-sm focusable" id="homeRefreshChannelsBtn" onclick="refreshDefaultPlaylist()">🔄 تحديث</button>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button type="button" class="btn btn-sm focusable" id="toggleViewModeBtn" onclick="toggleChannelsLayoutMode()">≡ عرض الأقسام</button>
+      <button type="button" class="btn btn-sm focusable" id="homeRefreshChannelsBtn" onclick="refreshDefaultPlaylist()">↻ تحديث</button>
+    </div>
   </div>
   <div id="homeChannelsMount"></div>
 </div>
@@ -970,24 +1720,22 @@
     <button class="btn focusable" id="backBtn" onclick="switchTab('home')">← رجوع</button>
   </div>
   <div id="sharedChannelsPanel">
-    <div class="channel-cat-tabs" id="channelCategoryTabs" role="tablist" aria-label="أقسام القنوات">
-      <button type="button" class="cat-tab active focusable" data-cat="all" onclick="selectChannelCategory('all', this)">الكل</button>
-      <button type="button" class="cat-tab focusable" data-cat="sports" onclick="selectChannelCategory('sports', this)">رياضة</button>
-      <button type="button" class="cat-tab focusable" data-cat="movies" onclick="selectChannelCategory('movies', this)">أفلام</button>
-      <button type="button" class="cat-tab focusable" data-cat="cartoons" onclick="selectChannelCategory('cartoons', this)">كارتون</button>
-      <button type="button" class="cat-tab focusable" data-cat="news" onclick="selectChannelCategory('news', this)">أخبار</button>
+
+    <div class="search-input-box">
+      <input type="text" id="searchInput" class="search focusable" placeholder="ابحث عن قناة..." oninput="onSearchInputChanged()">
+      <button type="button" class="search-clear-btn hidden" id="clearSearchBtn" onclick="clearChannelSearch()" aria-label="مسح البحث">✕</button>
     </div>
-    <input type="text" id="searchInput" class="search focusable" placeholder="ابحث عن قناة..." oninput="resetAndRenderChannels()">
 
     <div class="fav-section glass hidden" id="favoritesSection">
       <div class="fav-head">
-        <h3 id="favSectionTitle">★ القنوات المفضلة</h3>
+        <h3 id="favSectionTitle">◆ القنوات المفضلة</h3>
         <button type="button" class="btn btn-sm btn-danger focusable" id="clearFavsBtn" onclick="clearFavoriteChannels()">مسح المفضلة</button>
       </div>
       <div class="channels-grid" id="favoritesGrid"></div>
     </div>
 
     <div class="empty-note hidden" id="channelsEmpty">جارٍ تحميل القنوات...</div>
+    <div class="rails-wrapper hidden" id="channelsRailsWrap"></div>
     <div class="channels-grid" id="channelsGrid"></div>
     <button id="loadMoreBtn" class="btn btn-block load-more-btn focusable hidden" onclick="loadMoreChannels()">تحميل المزيد</button>
   </div>
@@ -1026,8 +1774,8 @@
     <div class="series-player-top">
       <strong id="seriesPlayingTitle">المسلسل</strong>
       <div class="series-player-actions">
-        <button class="btn btn-sm btn-ok focusable hidden" id="nextEpisodeBtn" onclick="playNextSeriesEpisode()">⏭ الحلقة التالية</button>
-        <button class="btn btn-sm focusable" id="fullscreenSeriesBtn" onclick="toggleSeriesFullscreen()">⛶ تكبير</button>
+        <button class="btn btn-sm btn-ok focusable hidden" id="nextEpisodeBtn" onclick="playNextSeriesEpisode()">▸▸ الحلقة التالية</button>
+        <button class="btn btn-sm focusable" id="fullscreenSeriesBtn" onclick="toggleSeriesFullscreen()">⤢ تكبير</button>
         <button class="btn btn-sm btn-primary focusable" id="closeSeriesPlayerBtn" onclick="closeSeriesPlayer()">✕ إغلاق</button>
       </div>
     </div>
@@ -1298,7 +2046,7 @@
       <div id="bufferBadge" class="buffer-badge hidden">جارٍ التحميل…</div>
     </div>
     <div class="player-controls">
-      <button class="btn btn-icon focusable" id="muteBtn" onclick="toggleMute()">🔊</button>
+      <button class="btn btn-icon focusable" id="muteBtn" onclick="toggleMute()">VOL</button>
       <input type="range" id="volSlider" class="focusable" min="0" max="1" step="0.05" value="1" oninput="setVolume(this.value)">
       <select id="audioSel" class="focusable hidden" onchange="setAudioTrack(this.value)"></select>
       <select id="qualitySel" class="focusable hidden" onchange="setQuality(this.value)"></select>
@@ -1312,6 +2060,80 @@
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const TMDB_API_KEY = '8daabdf23e87c8e60921640077016119';
+  const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
+  const TMDB_IMG_BASE = 'https://image.tmdb.org/t/p/w500';
+  const tmdbCache = new Map();
+
+  function cleanSearchTitleForTmdb(rawTitle) {
+    return String(rawTitle || '')
+      .replace(/\[.*?\]|\(.*?\)/g, ' ')
+      .replace(/\b(HD|FHD|4K|UHD|SD|LIVE|TV|AR|EN|VIP|BEIN|MBC|OSN|ROTANA)\b/gi, ' ')
+      .replace(/[-_|•:]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  async function fetchTmdbMeta(title, preferredType = 'auto', language = 'ar-SA') {
+    const cleaned = cleanSearchTitleForTmdb(title);
+    if (!cleaned || !TMDB_API_KEY) return null;
+
+    const cacheKey = `${preferredType}:${language}:${cleaned.toLowerCase()}`;
+    if (tmdbCache.has(cacheKey)) return tmdbCache.get(cacheKey);
+
+    try {
+      const endpoint = preferredType === 'tv' ? 'search/tv'
+                     : preferredType === 'movie' ? 'search/movie'
+                     : 'search/multi';
+
+      const url = `${TMDB_BASE_URL}/${endpoint}?api_key=${encodeURIComponent(TMDB_API_KEY)}&query=${encodeURIComponent(cleaned)}&language=${encodeURIComponent(language)}`;
+      const res = await fetch(url);
+      if (!res.ok) return null;
+
+      const data = await res.json();
+      const validResults = (data.results || []).filter((item) => item && item.media_type !== 'person');
+      const first = validResults[0] || null;
+
+      if (!first && language !== 'en-US') {
+        const fallbackEn = await fetchTmdbMeta(cleaned, preferredType, 'en-US');
+        tmdbCache.set(cacheKey, fallbackEn);
+        return fallbackEn;
+      }
+
+      if (!first) {
+        tmdbCache.set(cacheKey, null);
+        return null;
+      }
+
+      const meta = {
+        id: first.id,
+        mediaType: first.media_type || preferredType,
+        title: first.name || first.title || cleaned,
+        rating: typeof first.vote_average === 'number' && first.vote_average > 0
+          ? Number(first.vote_average.toFixed(1))
+          : null,
+        posterUrl: first.poster_path ? `${TMDB_IMG_BASE}${first.poster_path}` : null,
+        backdropUrl: first.backdrop_path ? `https://image.tmdb.org/t/p/w1280${first.backdrop_path}` : null,
+        overview: first.overview || ''
+      };
+
+      tmdbCache.set(cacheKey, meta);
+      return meta;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function appendTmdbRatingBadge(container, rating) {
+    if (!container || !rating) return;
+    const old = container.querySelector('.tmdb-rating-badge');
+    if (old) old.remove();
+    const badge = document.createElement('span');
+    badge.className = 'tmdb-rating-badge';
+    badge.textContent = `★ ${rating}`;
+    container.appendChild(badge);
+  }
 
   
   /* ================= PWA Add to Home Screen & App Icon ================= */
@@ -1512,7 +2334,7 @@
       if (isIosSafariBrowser()) {
         guideBox.innerHTML =
           '<b>خطوات الإضافة على آيفون / آيباد:</b><br>' +
-          '1. اضغط على زر المشاركة <b>(Share ⬆️)</b> في أسفل المتصفح.<br>' +
+          '1. اضغط على زر المشاركة <b>(Share)</b> في أسفل المتصفح.<br>' +
           '2. اختر <b>إضافة إلى الشاشة الرئيسية (Add to Home Screen)</b>.<br>' +
           '3. اضغط <b>إضافة (Add)</b> في الأعلى.';
       } else {
@@ -2291,6 +3113,9 @@
         try { localStorage.setItem('volt_series_v1', JSON.stringify(seriesList)); } catch (e) {}
         renderSeries();
         renderSeriesContinueCard();
+  renderChannelContinueCard();
+  renderFeaturedSpotlight();
+  renderLiveMatchesStrip();
         if (selectedSeriesId) {
           const exists = seriesList.some((s) => s.id === selectedSeriesId);
           if (exists) renderSeriesDetail();
@@ -2590,7 +3415,7 @@
       channels: 'القنوات', favorites: 'القنوات المفضلة', clearFavs: 'مسح المفضلة',
       back: '← رجوع', searchPlaceholder: 'ابحث عن قناة...',
       emptyChannels: 'جارٍ تحميل القنوات...<br>يمكنك أيضاً إضافة قائمة جديدة من الإعدادات.',
-      series: 'المسلسلات', seriesContinueLabel: 'متابعة المسلسلات', nextEpisode: '⏭ الحلقة التالية',
+      series: 'المسلسلات', seriesContinueLabel: 'متابعة المسلسلات', nextEpisode: '▸▸ الحلقة التالية',
       backToSeries: '← المسلسلات', close: '✕ إغلاق',
       settings: 'الإعدادات', navHome: 'الرئيسية', navChannel: 'القنوات',
       navSeries: 'المسلسلات', navSettings: 'الإعدادات',
@@ -2620,7 +3445,7 @@
       channels: 'Channels', favorites: 'Favorite Channels', clearFavs: 'Clear Favorites',
       back: '← Back', searchPlaceholder: 'Search channels...',
       emptyChannels: 'Loading channels...<br>You can also add a playlist in Settings.',
-      series: 'Series', seriesContinueLabel: 'CONTINUE SERIES', nextEpisode: '⏭ Next Episode',
+      series: 'Series', seriesContinueLabel: 'CONTINUE SERIES', nextEpisode: '▸▸ Next Episode',
       backToSeries: '← Series', close: '✕ Close',
       settings: 'Settings', navHome: 'Home', navChannel: 'Channels',
       navSeries: 'Series', navSettings: 'Settings',
@@ -2650,7 +3475,7 @@
       channels: 'کەناڵەکان', favorites: 'کەناڵە دڵخوازەکان', clearFavs: 'سڕینەوەی دڵخوازەکان',
       back: '← گەڕانەوە', searchPlaceholder: 'گەڕان بۆ کەناڵ...',
       emptyChannels: 'کەناڵەکان باردەکرێن...<br>لە ڕێکخستنەکانیش دەتوانیت لیست زیاد بکەیت.',
-      series: 'زنجیرەکان', seriesContinueLabel: 'بەردەوامبوون لە زنجیرە', nextEpisode: '⏭ ئەڵقەی دواتر',
+      series: 'زنجیرەکان', seriesContinueLabel: 'بەردەوامبوون لە زنجیرە', nextEpisode: '▸▸ ئەڵقەی دواتر',
       backToSeries: '← زنجیرەکان', close: '✕ داخستن',
       settings: 'ڕێکخستنەکان', navHome: 'سەرەتا', navChannel: 'کەناڵەکان',
       navSeries: 'زنجیرەکان', navSettings: 'ڕێکخستنەکان',
@@ -2680,7 +3505,7 @@
       channels: 'Chaînes', favorites: 'Chaînes favorites', clearFavs: 'Effacer favoris',
       back: '← Retour', searchPlaceholder: 'Rechercher une chaîne...',
       emptyChannels: 'Chargement des chaînes...<br>Vous pouvez aussi ajouter une liste dans Paramètres.',
-      series: 'Séries', seriesContinueLabel: 'REPRENDRE LA SÉRIE', nextEpisode: '⏭ Épisode suivant',
+      series: 'Séries', seriesContinueLabel: 'REPRENDRE LA SÉRIE', nextEpisode: '▸▸ Épisode suivant',
       backToSeries: '← Séries', close: '✕ Fermer',
       settings: 'Paramètres', navHome: 'Accueil', navChannel: 'Chaînes',
       navSeries: 'Séries', navSettings: 'Paramètres',
@@ -2710,7 +3535,7 @@
       channels: 'Canales', favorites: 'Canales favoritos', clearFavs: 'Borrar favoritos',
       back: '← Volver', searchPlaceholder: 'Buscar canal...',
       emptyChannels: 'Cargando canales...<br>También puedes añadir una lista en Ajustes.',
-      series: 'Series', seriesContinueLabel: 'CONTINUAR SERIE', nextEpisode: '⏭ Siguiente episodio',
+      series: 'Series', seriesContinueLabel: 'CONTINUAR SERIE', nextEpisode: '▸▸ Siguiente episodio',
       backToSeries: '← Series', close: '✕ Cerrar',
       settings: 'Ajustes', navHome: 'Inicio', navChannel: 'Canales',
       navSeries: 'Series', navSettings: 'Ajustes',
@@ -2908,6 +3733,7 @@
     else if (action === 'clearHistory') {
       if (!confirm(tr('confirmClear'))) return;
       localStorage.removeItem('ps4_iptv_last');
+      renderChannelContinueCard();
       localStorage.removeItem(SERIES_LAST_KEY);
       renderSeriesContinueCard();
     } else if (action === 'resetSettings') {
@@ -2944,18 +3770,34 @@
 
       const poster = document.createElement('div');
       poster.className = 'series-poster';
-      if (isDirectImageUrl(s.poster)) {
+
+      const setPosterImage = (srcUrl) => {
+        poster.innerHTML = '';
         const img = document.createElement('img');
-        img.src = s.poster;
+        img.src = srcUrl;
         img.alt = s.title;
         img.loading = 'lazy';
         img.onerror = () => {
           poster.innerHTML = '<div class="series-poster-fallback">' + esc(s.title) + '</div>';
         };
         poster.appendChild(img);
+      };
+
+      if (isDirectImageUrl(s.poster)) {
+        setPosterImage(s.poster);
       } else {
         poster.innerHTML = '<div class="series-poster-fallback">' + esc(s.title) + '</div>';
       }
+
+      fetchTmdbMeta(s.title, 'tv').then((meta) => {
+        if (!meta) return;
+        if (!isDirectImageUrl(s.poster) && meta.posterUrl) {
+          setPosterImage(meta.posterUrl);
+        }
+        if (meta.rating) {
+          appendTmdbRatingBadge(poster, meta.rating);
+        }
+      });
 
       const body = document.createElement('div');
       body.className = 'series-body';
@@ -2994,6 +3836,15 @@
     if (!s) return;
 
     $('seriesDetailTitle').innerText = s.title;
+    const oldOverviewEl = $('seriesDetailOverview');
+    if (oldOverviewEl) oldOverviewEl.remove();
+
+    fetchTmdbMeta(s.title, 'tv').then((meta) => {
+      if (!meta || selectedSeriesId !== s.id) return;
+      if (meta.rating) {
+        $('seriesDetailTitle').innerText = `${s.title}  ★ ${meta.rating}`;
+      }
+    });
     const seasons = s.seasons || [];
     const tabsBox = $('seasonsTabs');
     tabsBox.innerHTML = '';
@@ -3589,8 +4440,8 @@
 
   function selectChannelCategory(cat, btn) {
     currentChannelCategory = cat || 'all';
-    document.querySelectorAll('#channelCategoryTabs .cat-tab').forEach((t) => {
-      t.classList.toggle('active', t.getAttribute('data-cat') === currentChannelCategory);
+    document.querySelectorAll('#iosHomePillBar .ios-pill-btn').forEach((b) => {
+      b.classList.toggle('active', b.getAttribute('data-pill') === currentChannelCategory);
     });
     resetAndRenderChannels();
   }
@@ -3808,6 +4659,182 @@
     }
   }
 
+  const CAT_LABELS = {
+    sports: 'رياضة',
+    movies: 'أفلام',
+    cartoons: 'كارتون',
+    news: 'أخبار',
+    other: 'منوعة'
+  };
+
+  let channelsLayoutMode = 'rails'; // 'rails' (صفوف مصنفة احترافية) or 'grid' (شبكة كاملة)
+  try {
+    const savedLayout = localStorage.getItem('volt_channels_layout_v1');
+    if (savedLayout === 'grid' || savedLayout === 'rails') channelsLayoutMode = savedLayout;
+  } catch (e) {}
+
+  function toggleChannelsLayoutMode() {
+    channelsLayoutMode = channelsLayoutMode === 'rails' ? 'grid' : 'rails';
+    try { localStorage.setItem('volt_channels_layout_v1', channelsLayoutMode); } catch (e) {}
+    syncLayoutToggleBtnUI();
+    resetAndRenderChannels();
+  }
+
+  function syncLayoutToggleBtnUI() {
+    const btn = $('toggleViewModeBtn');
+    if (!btn) return;
+    btn.innerText = channelsLayoutMode === 'rails' ? '⊞ عرض الشبكة' : '≡ عرض الأقسام';
+  }
+
+  function applyHomePillFilter(pillKey, btn) {
+    document.querySelectorAll('#iosHomePillBar .ios-pill-btn').forEach((b) => {
+      b.classList.toggle('active', b.getAttribute('data-pill') === pillKey);
+    });
+    if (pillKey === 'series') {
+      switchTab('series');
+      return;
+    }
+    if (pillKey === 'all') {
+      currentChannelCategory = 'all';
+      resetAndRenderChannels();
+      renderFeaturedSpotlight();
+      renderLiveMatchesStrip();
+      return;
+    }
+    currentChannelCategory = pillKey;
+    resetAndRenderChannels();
+  }
+
+  function renderFeaturedSpotlight() {
+    const card = $('featuredSpotlightCard');
+    const img = $('spotlightPosterImg');
+    const titleEl = $('spotlightTitle');
+    const metaEl = $('spotlightMeta');
+    if (!card || !img || !titleEl) return;
+
+    const hasCustomBanners = Array.isArray(bannerSlides) && bannerSlides.some((item) => item && isValidBannerImageUrl(item.image));
+    const featuredSeries = (Array.isArray(seriesList) && seriesList[0]) ? seriesList[0] : null;
+    if (!featuredSeries || hasCustomBanners || currentChannelCategory !== 'all') {
+      card.classList.add('hidden');
+      return;
+    }
+    const posterUrl = isDirectImageUrl(featuredSeries.poster)
+      ? featuredSeries.poster
+      : getActivePwaIconUrl();
+    img.src = posterUrl;
+    img.alt = featuredSeries.title || 'Featured';
+    titleEl.innerText = featuredSeries.title || 'VOLT SMART TV';
+    if (metaEl) metaEl.innerText = 'مسلسلات وقنوات مباشرة · مجاناً على VOLT SMART TV';
+    card.classList.remove('hidden');
+  }
+
+  function watchSpotlightFeatured() {
+    const featuredSeries = (Array.isArray(seriesList) && seriesList[0]) ? seriesList[0] : null;
+    if (!featuredSeries) {
+      switchTab('series');
+      return;
+    }
+    switchTab('series');
+    openSeriesDetail(featuredSeries.id);
+    const seasons = featuredSeries.seasons || [];
+    const targetSeason = seasons.find((sn) => (sn.episodes || []).length > 0) || seasons[0];
+    const targetEp = targetSeason && targetSeason.episodes && targetSeason.episodes[0];
+    if (targetSeason && targetEp) {
+      runWithShareGate(() => playSeriesEpisode(featuredSeries, targetSeason, targetEp));
+    }
+  }
+
+  function addSpotlightToFavorites() {
+    const sportsCh = activeChannels.find((c) => detectChannelCategory(c) === 'sports') || activeChannels[0];
+    if (sportsCh && !isFavoriteChannel(sportsCh)) {
+      favoriteChannels.unshift({ name: sportsCh.name, url: sportsCh.url, logo: sportsCh.logo || '' });
+      saveFavoriteChannels();
+      renderFavoritesSection();
+    }
+    switchTab('channel');
+  }
+
+  function renderLiveMatchesStrip() {
+    const box = $('liveMatchesStrip');
+    const track = $('liveMatchesTrack');
+    const countEl = $('liveMatchesCount');
+    if (!box || !track) return;
+
+    const sportsList = sortChannelsArabFirst(
+      activeChannels.filter((c) => detectChannelCategory(c) === 'sports')
+    ).slice(0, 10);
+
+    if (!sportsList.length) {
+      box.classList.add('hidden');
+      return;
+    }
+
+    if (countEl) countEl.innerText = String(sportsList.length);
+    track.innerHTML = '';
+
+    sportsList.forEach((ch) => {
+      const mCard = document.createElement('div');
+      mCard.className = 'match-glass-card focusable';
+      mCard.tabIndex = 0;
+      mCard.innerHTML =
+        '<div class="match-top-row"><span>بث رياضي مباشر</span><span class="match-live-pill">LIVE</span></div>' +
+        '<div class="match-ch-name">' + esc(ch.name) + '</div>' +
+        '<div class="match-watch-bar">▸ مشاهدة القناة</div>';
+      mCard.onclick = () => runWithShareGate(() => playChannel(ch));
+      track.appendChild(mCard);
+    });
+
+    box.classList.remove('hidden');
+  }
+
+  function openQuickCategory(cat) {
+    currentChannelCategory = cat;
+    document.querySelectorAll('#channelCategoryTabs .cat-tab').forEach((t) => {
+      t.classList.toggle('active', t.getAttribute('data-cat') === cat);
+    });
+    const mount = $('homeChannelsMount');
+    if (mount) mount.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    resetAndRenderChannels();
+  }
+
+  function renderChannelContinueCard() {
+    const card = $('channelContinueCard');
+    const thumb = $('ccwThumb');
+    const titleEl = $('ccwTitle');
+    const subEl = $('ccwSub');
+    if (!card || !thumb || !titleEl) return;
+
+    let lastCh = null;
+    try { lastCh = JSON.parse(localStorage.getItem('ps4_iptv_last') || 'null'); } catch (e) {}
+    if (!lastCh || !lastCh.url) {
+      card.classList.add('hidden');
+      return;
+    }
+
+    titleEl.innerText = lastCh.name || 'قناة مباشرة';
+    const catKey = detectChannelCategory(lastCh);
+    if (subEl) subEl.innerText = (CAT_LABELS[catKey] || 'بث مباشر') + ' · اضغط للمتابعة';
+    thumb.innerHTML = '';
+
+    if (settings.logos && lastCh.logo) {
+      const img = document.createElement('img');
+      img.src = lastCh.logo;
+      img.alt = lastCh.name || '';
+      img.onerror = () => { thumb.innerText = getInitials(lastCh.name); };
+      thumb.appendChild(img);
+    } else {
+      thumb.innerText = getInitials(lastCh.name);
+    }
+    card.classList.remove('hidden');
+  }
+
+  function resumeLastPlayedChannel() {
+    let lastCh = null;
+    try { lastCh = JSON.parse(localStorage.getItem('ps4_iptv_last') || 'null'); } catch (e) {}
+    if (!lastCh || !lastCh.url) return;
+    runWithShareGate(() => playChannel(lastCh));
+  }
+
   function buildChannelCard(ch) {
     const div = document.createElement('div');
     div.className = 'ch-item glass focusable';
@@ -3815,15 +4842,36 @@
 
     const logoBox = document.createElement('div');
     logoBox.className = 'ch-logo-box';
+
+    const liveTag = document.createElement('span');
+    liveTag.className = 'ch-live-tag';
+    liveTag.textContent = 'LIVE';
+    logoBox.appendChild(liveTag);
+
+    const catKey = detectChannelCategory(ch);
+    if (catKey !== 'other') {
+      const catTag = document.createElement('span');
+      catTag.className = 'ch-cat-tag';
+      catTag.textContent = CAT_LABELS[catKey];
+      logoBox.appendChild(catTag);
+    }
+
     if (settings.logos && ch.logo) {
       const img = document.createElement('img');
       img.src = ch.logo;
       img.alt = ch.name || '';
       img.loading = 'lazy';
-      img.onerror = () => { logoBox.innerHTML = '<span>' + esc(getInitials(ch.name)) + '</span>'; };
+      img.onerror = () => {
+        img.remove();
+        const fallback = document.createElement('span');
+        fallback.textContent = getInitials(ch.name);
+        logoBox.appendChild(fallback);
+      };
       logoBox.appendChild(img);
     } else {
-      logoBox.innerHTML = '<span>' + esc(getInitials(ch.name)) + '</span>';
+      const fallback = document.createElement('span');
+      fallback.textContent = getInitials(ch.name);
+      logoBox.appendChild(fallback);
     }
 
     const footer = document.createElement('div');
@@ -3839,11 +4887,31 @@
     favBtn.className = 'fav-btn focusable' + (starred ? ' is-fav' : '');
     favBtn.title = starred ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة';
     favBtn.setAttribute('aria-label', favBtn.title);
-    favBtn.textContent = starred ? '★' : '☆';
+    favBtn.textContent = starred ? '◆' : '◇';
     favBtn.onclick = (e) => toggleFavoriteChannel(ch, e);
 
     footer.appendChild(nameEl);
     footer.appendChild(favBtn);
+
+    const shouldQueryTmdb = catKey === 'movies' || !ch.logo;
+    if (shouldQueryTmdb) {
+      const searchKind = catKey === 'movies' ? 'movie' : 'auto';
+      fetchTmdbMeta(ch.name, searchKind).then((meta) => {
+        if (!meta) return;
+        if (!ch.logo && meta.posterUrl) {
+          logoBox.querySelectorAll('span:not(.ch-live-tag):not(.ch-cat-tag)').forEach((el) => el.remove());
+          const tmdbImg = document.createElement('img');
+          tmdbImg.src = meta.posterUrl;
+          tmdbImg.alt = ch.name || '';
+          tmdbImg.loading = 'lazy';
+          tmdbImg.style.objectFit = 'cover';
+          logoBox.appendChild(tmdbImg);
+        }
+        if (meta.rating) {
+          appendTmdbRatingBadge(logoBox, meta.rating);
+        }
+      });
+    }
 
     div.appendChild(logoBox);
     div.appendChild(footer);
@@ -3873,15 +4941,72 @@
     }
 
     if (titleEl) {
-      titleEl.innerText = '★ ' + tr('favorites') + ' (' + visibleFavs.length + ')';
+      titleEl.innerText = '◆ ' + tr('favorites') + ' (' + visibleFavs.length + ')';
     }
     grid.innerHTML = '';
     visibleFavs.forEach((ch) => grid.appendChild(buildChannelCard(ch)));
     sec.classList.remove('hidden');
   }
 
+  function renderCategoryRails(allSorted) {
+    const wrap = $('channelsRailsWrap');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+
+    const sections = [
+      { key: 'sports', title: '● القنوات الرياضية المباشرة' },
+      { key: 'movies', title: '● قنوات الأفلام والسينما' },
+      { key: 'cartoons', title: '● قنوات الأطفال والكارتون' },
+      { key: 'news', title: '● القنوات الإخبارية' },
+      { key: 'other', title: '● قنوات منوعة وعامة' }
+    ];
+
+    sections.forEach((sec) => {
+      const items = allSorted.filter((c) => detectChannelCategory(c) === sec.key);
+      if (!items.length) return;
+
+      const box = document.createElement('div');
+      box.className = 'rail-section glass';
+
+      const head = document.createElement('div');
+      head.className = 'rail-head';
+
+      const titleWrap = document.createElement('div');
+      titleWrap.className = 'rail-title-wrap';
+      titleWrap.innerHTML = '<h3>' + esc(sec.title) + '</h3><span class="rail-count">' + items.length + '</span>';
+
+      const moreBtn = document.createElement('button');
+      moreBtn.type = 'button';
+      moreBtn.className = 'btn btn-sm focusable';
+      moreBtn.textContent = 'عرض الكل ←';
+      moreBtn.onclick = () => {
+        if (sec.key === 'other') {
+          channelsLayoutMode = 'grid';
+          syncLayoutToggleBtnUI();
+          resetAndRenderChannels();
+        } else {
+          selectChannelCategory(sec.key);
+        }
+      };
+
+      head.appendChild(titleWrap);
+      head.appendChild(moreBtn);
+
+      const track = document.createElement('div');
+      track.className = 'rail-track';
+      items.slice(0, 24).forEach((ch) => track.appendChild(buildChannelCard(ch)));
+
+      box.appendChild(head);
+      box.appendChild(track);
+      wrap.appendChild(box);
+    });
+  }
+
   function resetAndRenderChannels() {
-    const q = $('searchInput').value.toLowerCase();
+    renderFeaturedSpotlight();
+    renderLiveMatchesStrip();
+    syncLayoutToggleBtnUI();
+    const q = $('searchInput').value.trim().toLowerCase();
     const matched = activeChannels.filter((c) => {
       const matchQ = !q || c.name.toLowerCase().includes(q);
       const matchCat = currentChannelCategory === 'all' || detectChannelCategory(c) === currentChannelCategory;
@@ -3889,9 +5014,30 @@
     });
     filteredChannels = sortChannelsArabFirst(matched);
     renderedCount = 0;
-    $('channelsGrid').innerHTML = '';
+
+    const railsWrap = $('channelsRailsWrap');
+    const grid = $('channelsGrid');
+    const moreBtn = $('loadMoreBtn');
+
     $('channelsEmpty').classList.toggle('hidden', activeChannels.length > 0 && filteredChannels.length > 0);
     renderFavoritesSection();
+
+    const useRails = channelsLayoutMode === 'rails' && currentChannelCategory === 'all' && !q && filteredChannels.length > 0;
+    if (useRails && railsWrap) {
+      grid.innerHTML = '';
+      grid.classList.add('hidden');
+      moreBtn.classList.add('hidden');
+      railsWrap.classList.remove('hidden');
+      renderCategoryRails(filteredChannels);
+      return;
+    }
+
+    if (railsWrap) {
+      railsWrap.classList.add('hidden');
+      railsWrap.innerHTML = '';
+    }
+    grid.classList.remove('hidden');
+    grid.innerHTML = '';
     loadMoreChannels();
   }
 
@@ -3926,7 +5072,7 @@
     $('bufferBadge').classList.add('hidden'); $('audioSel').classList.add('hidden'); $('qualitySel').classList.add('hidden');
   }
   function applyAudio() { const v = $('videoPlayer'); v.volume = settings.volume; v.muted = settings.volume === 0; updateAudioUI(); }
-  function updateAudioUI() { const v = $('videoPlayer'); $('muteBtn').innerText = v.muted || v.volume === 0 ? '🔇' : '🔊'; $('volSlider').value = v.muted ? 0 : v.volume; }
+  function updateAudioUI() { const v = $('videoPlayer'); $('muteBtn').innerText = v.muted || v.volume === 0 ? 'MUTE' : 'VOL'; $('volSlider').value = v.muted ? 0 : v.volume; }
   function toggleMute() { const v = $('videoPlayer'); v.muted = !v.muted; if (!v.muted && v.volume === 0) v.volume = 0.7; updateAudioUI(); }
   function setVolume(val) { const v = $('videoPlayer'); const n = parseFloat(val); v.volume = n; v.muted = n === 0; settings.volume = n; saveSettings(); updateAudioUI(); }
   $('videoPlayer').addEventListener('volumechange', updateAudioUI);
@@ -3935,7 +5081,7 @@
     const sel = $('audioSel'); sel.innerHTML = '';
     const tracks = h.audioTracks || [];
     if (tracks.length < 2) { sel.classList.add('hidden'); return; }
-    tracks.forEach((t, i) => sel.add(new Option('🎧 ' + (t.name || t.lang || ('Audio ' + (i + 1))), String(i))));
+    tracks.forEach((t, i) => sel.add(new Option('CH · ' + (t.name || t.lang || ('Audio ' + (i + 1))), String(i))));
     sel.value = String(h.audioTrack); sel.classList.remove('hidden');
   }
   function setAudioTrack(v) { if (hls) hls.audioTrack = parseInt(v, 10); }
@@ -4006,7 +5152,7 @@
       }
     }
     if (attempt && attempt.label) t.push(attempt.label);
-    $('playerInfo').innerText = t.join(' • ');
+    $('playerInfo').innerText = t.join(' · ');
   }
 
   function runAttempt(attempts, index, token, lastReason, restarts) {
@@ -4070,6 +5216,7 @@
     suspendMusicForMedia(true);
     currentChannelObj = ch;
     localStorage.setItem('ps4_iptv_last', JSON.stringify(ch));
+    renderChannelContinueCard();
     $('playingTitle').innerText = ch.name;
     $('playerOverlay').style.display = 'flex'; startChannel(ch);
   }
@@ -4122,6 +5269,43 @@
     window.scrollTo(0, 0);
   }
 
+
+  function onSearchInputChanged() {
+    const inp = $('searchInput');
+    const clr = $('clearSearchBtn');
+    if (clr && inp) {
+      clr.classList.toggle('hidden', !inp.value.trim());
+    }
+    resetAndRenderChannels();
+  }
+
+  function clearChannelSearch() {
+    const inp = $('searchInput');
+    if (inp) {
+      inp.value = '';
+      inp.focus();
+    }
+    const clr = $('clearSearchBtn');
+    if (clr) clr.classList.add('hidden');
+    resetAndRenderChannels();
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if ($('playerOverlay') && $('playerOverlay').style.display === 'flex') {
+        closePlayer();
+      } else if ($('seriesPlayerBox') && !$('seriesPlayerBox').classList.contains('hidden')) {
+        closeSeriesPlayer();
+      } else if ($('addModal') && $('addModal').style.display === 'flex') {
+        closeAddModal();
+      } else if ($('editSeriesModal') && $('editSeriesModal').style.display === 'flex') {
+        closeEditSeriesModal();
+      } else if ($('editEpisodeModal') && $('editEpisodeModal').style.display === 'flex') {
+        closeEditEpisodeModal();
+      }
+    }
+  });
+
   function openAddModal() { $('addModal').style.display = 'flex'; }
   function closeAddModal() { $('addModal').style.display = 'none'; }
 
@@ -4146,4 +5330,4 @@
   startBgMusicPlayback();
 </script>
 </body>
-        </html>
+            </html>
