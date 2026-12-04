@@ -87,14 +87,13 @@
       radial-gradient(800px 520px at 100% 0%, rgba(168,85,247,0.32), transparent 55%),
       radial-gradient(760px 620px at 50% 112%, rgba(91,33,182,0.5), transparent 60%),
       var(--bg);
-    background-attachment: fixed;
+    
   }
 
   .glass {
     background: var(--glass);
     border: 1px solid var(--glass-b);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
-    backdrop-filter: blur(18px) saturate(140%);
+    
     box-shadow: 0 10px 34px rgba(8,0,28,0.45), inset 0 1px 0 rgba(255,255,255,0.12);
   }
 
@@ -932,8 +931,7 @@
     background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.22);
     border-top-color: rgba(255, 255, 255, 0.38);
-    -webkit-backdrop-filter: blur(34px) saturate(205%);
-    backdrop-filter: blur(34px) saturate(205%);
+    
     box-shadow: 0 22px 54px rgba(4, 0, 18, 0.68), inset 0 1px 1px rgba(255, 255, 255, 0.32);
   }
   .spotlight-media {
@@ -1056,8 +1054,7 @@
     background: rgba(255, 255, 255, 0.055);
     border: 1px solid rgba(255, 255, 255, 0.2);
     border-top-color: rgba(255, 255, 255, 0.34);
-    -webkit-backdrop-filter: blur(28px) saturate(195%);
-    backdrop-filter: blur(28px) saturate(195%);
+    
     box-shadow: 0 12px 30px rgba(4, 0, 18, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.28);
     display: flex;
     flex-direction: column;
@@ -1305,15 +1302,13 @@
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.22);
     border-top-color: rgba(255, 255, 255, 0.34);
-    -webkit-backdrop-filter: blur(26px) saturate(195%);
-    backdrop-filter: blur(26px) saturate(195%);
+    
     box-shadow: 0 10px 28px rgba(6, 0, 22, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28);
   }
   .channel-cat-tabs {
     background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.2);
-    -webkit-backdrop-filter: blur(26px) saturate(190%);
-    backdrop-filter: blur(26px) saturate(190%);
+    
   }
 
   .modal-box, .player-box, .gate-box, .pwa-install-box {
@@ -1402,84 +1397,72 @@
     .bottom-nav { height: 60px; border-radius: 20px; }
   }
 
-  /* ================= Ultra-Transparent iPhone Liquid Glass + Clean Home Layout ================= */
+  /* ================= Fast iOS Liquid Glass (GPU Friendly) ================= */
   .glass {
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.025) 100%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.24) !important;
-    border-top-color: rgba(255, 255, 255, 0.48) !important;
-    border-left-color: rgba(255, 255, 255, 0.34) !important;
-    -webkit-backdrop-filter: blur(42px) saturate(230%) brightness(1.08) !important;
-    backdrop-filter: blur(42px) saturate(230%) brightness(1.08) !important;
+    background: linear-gradient(145deg, rgba(28, 16, 58, 0.76) 0%, rgba(16, 9, 36, 0.84) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    border-top-color: rgba(255, 255, 255, 0.34) !important;
     box-shadow:
-      0 20px 48px rgba(4, 0, 18, 0.42),
-      inset 0 1.5px 1.5px rgba(255, 255, 255, 0.42),
-      inset 0 -1px 1px rgba(196, 181, 253, 0.16) !important;
+      0 10px 26px rgba(4, 0, 18, 0.38),
+      inset 0 1px 1px rgba(255, 255, 255, 0.24) !important;
   }
 
   header {
-    background: rgba(11, 6, 24, 0.28) !important;
-    -webkit-backdrop-filter: blur(40px) saturate(220%) !important;
-    backdrop-filter: blur(40px) saturate(220%) !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.18) !important;
-    box-shadow: 0 8px 32px rgba(4, 0, 18, 0.28), inset 0 -1px 0 rgba(255, 255, 255, 0.12) !important;
+    background: rgba(11, 6, 24, 0.82) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    backdrop-filter: blur(18px) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
+    box-shadow: 0 6px 20px rgba(4, 0, 18, 0.28) !important;
   }
 
   .bottom-nav {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(20, 10, 44, 0.36)) !important;
-    border: 1px solid rgba(255, 255, 255, 0.3) !important;
-    border-top-color: rgba(255, 255, 255, 0.55) !important;
-    -webkit-backdrop-filter: blur(44px) saturate(235%) !important;
-    backdrop-filter: blur(44px) saturate(235%) !important;
+    background: rgba(20, 10, 44, 0.86) !important;
+    border: 1px solid rgba(255, 255, 255, 0.24) !important;
+    border-top-color: rgba(255, 255, 255, 0.42) !important;
+    -webkit-backdrop-filter: blur(20px) !important;
+    backdrop-filter: blur(20px) !important;
     box-shadow:
-      0 22px 52px rgba(3, 0, 14, 0.55),
-      inset 0 1.5px 2px rgba(255, 255, 255, 0.48) !important;
+      0 14px 34px rgba(3, 0, 14, 0.55),
+      inset 0 1px 1px rgba(255, 255, 255, 0.32) !important;
   }
 
   .music-top-btn, .btn, .ios-pill-btn {
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03)) !important;
-    border: 1px solid rgba(255, 255, 255, 0.26) !important;
-    border-top-color: rgba(255, 255, 255, 0.48) !important;
-    -webkit-backdrop-filter: blur(28px) saturate(210%) !important;
-    backdrop-filter: blur(28px) saturate(210%) !important;
-    box-shadow: 0 8px 24px rgba(5, 0, 20, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.38) !important;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)) !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    border-top-color: rgba(255, 255, 255, 0.36) !important;
+    box-shadow: 0 4px 12px rgba(5, 0, 20, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
   }
 
   .btn-primary, .ios-pill-btn.active {
-    background: linear-gradient(135deg, rgba(167, 139, 250, 0.72), rgba(91, 33, 182, 0.78)) !important;
-    border: 1px solid rgba(233, 213, 255, 0.55) !important;
-    border-top-color: rgba(255, 255, 255, 0.7) !important;
-    box-shadow: 0 10px 28px rgba(139, 92, 246, 0.42), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.55) !important;
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.85), rgba(91, 33, 182, 0.9)) !important;
+    border: 1px solid rgba(221, 214, 254, 0.45) !important;
+    box-shadow: 0 6px 18px rgba(139, 92, 246, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.38) !important;
   }
 
   .ch-item {
-    background: linear-gradient(160deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.02) 100%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.24) !important;
-    border-top-color: rgba(255, 255, 255, 0.46) !important;
-    -webkit-backdrop-filter: blur(36px) saturate(225%) !important;
-    backdrop-filter: blur(36px) saturate(225%) !important;
+    background: linear-gradient(160deg, rgba(30, 17, 62, 0.78) 0%, rgba(15, 8, 34, 0.88) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    border-top-color: rgba(255, 255, 255, 0.3) !important;
   }
 
   .ch-logo-box {
-    background: rgba(255, 255, 255, 0.045) !important;
-    border: 1px solid rgba(255, 255, 255, 0.22) !important;
-    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.32) !important;
+    background: rgba(10, 5, 24, 0.55) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
   }
 
   .match-glass-card {
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.095), rgba(255, 255, 255, 0.025)) !important;
-    border: 1px solid rgba(255, 255, 255, 0.25) !important;
-    border-top-color: rgba(255, 255, 255, 0.48) !important;
-    -webkit-backdrop-filter: blur(36px) saturate(220%) !important;
-    backdrop-filter: blur(36px) saturate(220%) !important;
+    background: linear-gradient(145deg, rgba(30, 17, 62, 0.82), rgba(15, 8, 34, 0.9)) !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    border-top-color: rgba(255, 255, 255, 0.32) !important;
   }
 
   .modal-box, .player-box, .gate-box, .pwa-install-box {
-    background: linear-gradient(160deg, rgba(34, 18, 72, 0.48), rgba(14, 7, 34, 0.62)) !important;
-    border: 1px solid rgba(255, 255, 255, 0.32) !important;
-    border-top-color: rgba(255, 255, 255, 0.56) !important;
-    -webkit-backdrop-filter: blur(48px) saturate(235%) !important;
-    backdrop-filter: blur(48px) saturate(235%) !important;
-    box-shadow: 0 28px 70px rgba(2, 0, 12, 0.72), inset 0 1.5px 2px rgba(255, 255, 255, 0.48) !important;
+    background: rgba(24, 12, 54, 0.94) !important;
+    border: 1px solid rgba(255, 255, 255, 0.26) !important;
+    border-top-color: rgba(255, 255, 255, 0.44) !important;
+    -webkit-backdrop-filter: blur(22px) !important;
+    backdrop-filter: blur(22px) !important;
+    box-shadow: 0 20px 50px rgba(2, 0, 12, 0.72) !important;
   }
 
   /* Clean & Organized Home Screen */
@@ -4543,119 +4526,10 @@
     if (currentChannelCategory === 'iraqi') runIraqiChannelsHealthCheck();
   }
 
-  /* ================= Subtle Elastic Edge Stretch & Safe Refresh Block ================= */
-  (function enableElasticEdgeStretch() {
-    document.body.style.overscrollBehaviorY = 'none';
-    document.documentElement.style.overscrollBehaviorY = 'none';
-
-    const MAX_PULL_PX = 34;
-    const RESISTANCE = 0.24;
-    let touchStartY = 0;
-    let currentStretchY = 0;
-    let isPullingEdge = false;
-    let resetRaf = null;
-
-    function getStretchTargets() {
-      const targets = [];
-      ['homeView', 'channelsView', 'seriesView', 'adminView', 'settingsView'].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el && !el.classList.contains('hidden')) targets.push(el);
-      });
-      return targets;
-    }
-
-    function applyElasticTransform(offsetY, animateSnap) {
-      if (resetRaf) {
-        cancelAnimationFrame(resetRaf);
-        resetRaf = null;
-      }
-      const targets = getStretchTargets();
-      targets.forEach((el) => {
-        el.style.transition = animateSnap
-          ? 'transform 0.36s cubic-bezier(0.22, 1, 0.36, 1)'
-          : 'none';
-        el.style.transform = offsetY ? `translate3d(0, ${offsetY.toFixed(1)}px, 0)` : '';
-      });
-    }
-
-    function snapBackElastic() {
-      currentStretchY = 0;
-      isPullingEdge = false;
-      applyElasticTransform(0, true);
-    }
-
-    function isAtTopEdge() {
-      const st = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
-      return st <= 1;
-    }
-
-    function isAtBottomEdge() {
-      const st = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
-      const vh = window.innerHeight || document.documentElement.clientHeight || 0;
-      const sh = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
-      return sh > vh + 8 && (st + vh) >= (sh - 2);
-    }
-
-    function isInsideModalOrOverlay(target) {
-      if (!target || !target.closest) return false;
-      return !!target.closest('.modal, .player-overlay, .modal-box, .player-box');
-    }
-
-    document.addEventListener('touchstart', (e) => {
-      if (isInsideModalOrOverlay(e.target)) return;
-      if (e.touches && e.touches.length === 1) {
-        touchStartY = e.touches[0].clientY;
-        isPullingEdge = false;
-      }
-    }, { passive: true });
-
-    document.addEventListener('touchmove', (e) => {
-      if (isInsideModalOrOverlay(e.target)) return;
-      if (!e.touches || e.touches.length !== 1) return;
-      const dy = e.touches[0].clientY - touchStartY;
-
-      if (dy > 0 && isAtTopEdge()) {
-        isPullingEdge = true;
-        currentStretchY = Math.min(MAX_PULL_PX, dy * RESISTANCE);
-        applyElasticTransform(currentStretchY, false);
-        if (e.cancelable) e.preventDefault();
-      } else if (dy < 0 && isAtBottomEdge()) {
-        isPullingEdge = true;
-        currentStretchY = -Math.min(MAX_PULL_PX, Math.abs(dy) * RESISTANCE);
-        applyElasticTransform(currentStretchY, false);
-        if (e.cancelable) e.preventDefault();
-      } else if (isPullingEdge) {
-        snapBackElastic();
-      }
-    }, { passive: false });
-
-    document.addEventListener('touchend', () => {
-      if (isPullingEdge || currentStretchY !== 0) {
-        snapBackElastic();
-      }
-    }, { passive: true });
-
-    document.addEventListener('touchcancel', () => {
-      if (isPullingEdge || currentStretchY !== 0) {
-        snapBackElastic();
-      }
-    }, { passive: true });
-
-    let wheelResetTimer = null;
-    window.addEventListener('wheel', (e) => {
-      if (isInsideModalOrOverlay(e.target)) return;
-      if (e.deltaY < 0 && isAtTopEdge()) {
-        currentStretchY = Math.min(MAX_PULL_PX * 0.7, currentStretchY + Math.abs(e.deltaY) * 0.08);
-        applyElasticTransform(currentStretchY, false);
-        clearTimeout(wheelResetTimer);
-        wheelResetTimer = setTimeout(snapBackElastic, 120);
-      } else if (e.deltaY > 0 && isAtBottomEdge()) {
-        currentStretchY = -Math.min(MAX_PULL_PX * 0.7, Math.abs(e.deltaY) * 0.08);
-        applyElasticTransform(currentStretchY, false);
-        clearTimeout(wheelResetTimer);
-        wheelResetTimer = setTimeout(snapBackElastic, 120);
-      }
-    }, { passive: true });
+  /* ================= Lightweight Scroll & Refresh Guard ================= */
+  (function enableLightScrollGuard() {
+    document.body.style.overscrollBehaviorY = 'contain';
+    document.documentElement.style.overscrollBehaviorY = 'contain';
 
     window.addEventListener('keydown', (e) => {
       const key = (e.key || '').toLowerCase();
@@ -4668,14 +4542,6 @@
         e.stopPropagation();
       }
     }, true);
-
-    window.addEventListener('beforeunload', (e) => {
-      if (!isAppAlreadyInstalled()) {
-        e.preventDefault();
-        e.returnValue = '';
-        return '';
-      }
-    });
   })();
 
   /* ================= Silent Iraqi Channels Auto-Cleaner & Whitelist Filter ================= */
@@ -5281,13 +5147,6 @@
 
     if (settings.logos && ch.logo) {
       setImageLogo(ch.logo);
-    } else if (settings.logos) {
-      setInitialsFallback();
-      fetchTmdbMeta(ch.name, 'auto').then((meta) => {
-        if (meta && meta.posterUrl && settings.logos) {
-          setImageLogo(meta.posterUrl);
-        }
-      });
     } else {
       setInitialsFallback();
     }
@@ -5402,7 +5261,7 @@
 
       const track = document.createElement('div');
       track.className = 'rail-track';
-      items.slice(0, 24).forEach((ch) => {
+      items.slice(0, 10).forEach((ch) => {
         track.appendChild(createChannelCardElement(ch));
       });
 
@@ -5810,6 +5669,7 @@
     }
   });
 
+  let gamepadLoopRunning = false;
   function pollGamepad() {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     const gp = pads && (pads[0] || pads[1] || pads[2] || pads[3]);
@@ -5828,9 +5688,17 @@
       if (b[1] && b[1].pressed && !pollGamepad._o) handleBackButton();
       pollGamepad._x = !!(b[0] && b[0].pressed);
       pollGamepad._o = !!(b[1] && b[1].pressed);
+      if (navigator.getGamepads && [...navigator.getGamepads()].some(Boolean)) { gamepadLoopRunning = true; requestAnimationFrame(pollGamepad); }
+    } else {
+      gamepadLoopRunning = false;
     }
-    requestAnimationFrame(pollGamepad);
   }
+  window.addEventListener('gamepadconnected', () => {
+    if (!gamepadLoopRunning) {
+      gamepadLoopRunning = true;
+      requestAnimationFrame(pollGamepad);
+    }
+  });
 
   /* ================= Init ================= */
   applyPwaManifestAndIcons();
@@ -5842,10 +5710,8 @@
   renderBannerCarousel();
   renderFeaturedSpotlight();
   renderChannelContinueCard();
-  renderLiveMatchesStrip();
   ensureDefaultPlaylistLoaded();
-  setTimeout(() => runIraqiChannelsHealthCheck(false), 1800);
-  resetAndRenderChannels();
+  setTimeout(() => runIraqiChannelsHealthCheck(false), 3500);
   renderFavoritesSection();
   renderSeries();
   renderSeriesContinueCard();
