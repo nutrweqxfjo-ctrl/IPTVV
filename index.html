@@ -5261,9 +5261,11 @@
 
       const track = document.createElement('div');
       track.className = 'rail-track';
+      const trackFrag = document.createDocumentFragment();
       items.slice(0, 10).forEach((ch) => {
-        track.appendChild(createChannelCardElement(ch));
+        trackFrag.appendChild(createChannelCardElement(ch));
       });
+      track.appendChild(trackFrag);
 
       secBox.appendChild(head);
       secBox.appendChild(track);
@@ -5312,7 +5314,9 @@
   function renderNextChannelBatch() {
     const grid = $('channelsGrid'); const moreBtn = $('loadMoreBtn');
     const slice = filteredChannels.slice(renderedCount, renderedCount + PAGE_SIZE);
-    slice.forEach((ch) => grid.appendChild(createChannelCardElement(ch)));
+    const frag = document.createDocumentFragment();
+    slice.forEach((ch) => frag.appendChild(createChannelCardElement(ch)));
+    grid.appendChild(frag);
     renderedCount += slice.length;
     if (renderedCount < filteredChannels.length) {
       moreBtn.classList.remove('hidden');
@@ -5547,19 +5551,19 @@
 
     if (tab === 'home') {
       mountChannelsPanel('home');
-      renderBannerCarousel();
-      renderFeaturedSpotlight();
-      renderChannelContinueCard();
-      renderLiveMatchesStrip();
-      ensureDefaultPlaylistLoaded();
-  setTimeout(() => runIraqiChannelsHealthCheck(false), 1800);
-      resetAndRenderChannels();
+      requestAnimationFrame(() => {
+        renderBannerCarousel();
+        renderFeaturedSpotlight();
+        renderChannelContinueCard();
+        ensureDefaultPlaylistLoaded();
+      });
     } else if (tab === 'channel') {
       mountChannelsPanel('channel');
-      ensureDefaultPlaylistLoaded();
-  setTimeout(() => runIraqiChannelsHealthCheck(false), 1800);
-      renderFavoritesSection();
-      resetAndRenderChannels();
+      requestAnimationFrame(() => {
+        ensureDefaultPlaylistLoaded();
+        renderFavoritesSection();
+        resetAndRenderChannels();
+      });
     } else if (tab === 'series') {
       renderSeries();
       renderSeriesContinueCard();
@@ -5652,7 +5656,7 @@
     if ($('playerOverlay').style.display === 'flex') { closePlayer(); return; }
     if ($('addModal').style.display === 'flex') { closeAddModal(); return; }
     if (!$('seriesView').classList.contains('hidden') && selectedSeriesId) { closeSeriesDetail(); return; }
-    if (!$('channelView').classList.contains('hidden')) { switchTab('home'); }
+    if (!$('channelsView').classList.contains('hidden')) { switchTab('home'); }
   }
 
   window.addEventListener('keydown', (e) => {
