@@ -1397,6 +1397,17 @@
     .bottom-nav { height: 60px; border-radius: 20px; }
   }
 
+  /* ===== Perf: no backdrop blur on repeated cards + skip offscreen rendering ===== */
+  .ch-item, .rail-track .ch-item, .match-glass-card, #homeView .ch-item {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .channels-grid > .ch-item {
+    content-visibility: auto;
+    contain-intrinsic-size: 175px 170px;
+  }
+  .ch-item { transition: transform 0.12s ease !important; }
+
   /* ================= Fast iOS Liquid Glass (GPU Friendly) ================= */
   .glass {
     background: linear-gradient(145deg, rgba(28, 16, 58, 0.76) 0%, rgba(16, 9, 36, 0.84) 100%) !important;
@@ -2100,7 +2111,7 @@
   function cleanSearchTitleForTmdb(rawTitle) {
     return String(rawTitle || '')
       .replace(/\[.*?\]|\(.*?\)/g, ' ')
-      .replace(/ (HD|FHD|4K|UHD|SD|LIVE|TV|AR|EN|VIP|BEIN|MBC|OSN|ROTANA) /gi, ' ')
+      .replace(/(HD|FHD|4K|UHD|SD|LIVE|TV|AR|EN|VIP|BEIN|MBC|OSN|ROTANA)/gi, ' ')
       .replace(/[-_|•:]+/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
@@ -4435,7 +4446,18 @@
     { label: 'قناة الطليعة', patterns: ['الطليعة', 'الطليعه', 'altaleea', 'al-taleea', 'taleea', 'talia'], exclude: [] }
   ];
 
+  const _wlCache = new WeakMap();
   function matchIraqiWhitelistIndex(ch) {
+    if (ch && typeof ch === 'object') {
+      const hit = _wlCache.get(ch);
+      if (hit !== undefined) return hit;
+      const r = _matchIraqiWhitelistIndexRaw(ch);
+      _wlCache.set(ch, r);
+      return r;
+    }
+    return _matchIraqiWhitelistIndexRaw(ch);
+  }
+  function _matchIraqiWhitelistIndexRaw(ch) {
     const rawName = String((ch && ch.name) || '').toLowerCase().replace(/[|•\-_:]+/g, ' ').replace(/\s+/g, ' ').trim();
     if (!rawName) return -1;
     for (let i = 0; i < IRAQI_WHITELIST_CHANNELS.length; i++) {
@@ -4488,7 +4510,18 @@
     'abu dhabi', 'أبوظبي', 'ابوظبي', 'dubai', 'دبي', 'on sport', 'ontime', 'النهار', 'dmc', 'cbc'
   ];
 
+  const _catCache = new WeakMap();
   function detectChannelCategory(ch) {
+    if (ch && typeof ch === 'object') {
+      const hit = _catCache.get(ch);
+      if (hit !== undefined) return hit;
+      const r = _detectChannelCategoryRaw(ch);
+      _catCache.set(ch, r);
+      return r;
+    }
+    return _detectChannelCategoryRaw(ch);
+  }
+  function _detectChannelCategoryRaw(ch) {
     if (isApprovedIraqiChannel(ch)) return 'iraqi';
     const text = ((ch.name || '') + ' ' + (ch.group || '')).toLowerCase();
     for (const cat of ['sports', 'movies', 'cartoons', 'news']) {
@@ -4498,7 +4531,18 @@
     return 'other';
   }
 
+  const _prioCache = new WeakMap();
   function getArabPriorityScore(ch) {
+    if (ch && typeof ch === 'object') {
+      const hit = _prioCache.get(ch);
+      if (hit !== undefined) return hit;
+      const r = _getArabPriorityScoreRaw(ch);
+      _prioCache.set(ch, r);
+      return r;
+    }
+    return _getArabPriorityScoreRaw(ch);
+  }
+  function _getArabPriorityScoreRaw(ch) {
     const iraqiIdx = matchIraqiWhitelistIndex(ch);
     if (iraqiIdx !== -1) return iraqiIdx;
     const name = (ch.name || '').toLowerCase();
@@ -4510,10 +4554,14 @@
   }
 
   function sortChannelsArabFirst(list) {
+    if (!window._chCollator) {
+      try { window._chCollator = new Intl.Collator(['ar', 'en']); } catch (e) { window._chCollator = { compare: (x, y) => (x < y ? -1 : x > y ? 1 : 0) }; }
+    }
+    const coll = window._chCollator;
     return list.slice().sort((a, b) => {
       const diff = getArabPriorityScore(a) - getArabPriorityScore(b);
       if (diff !== 0) return diff;
-      return String(a.name || '').localeCompare(String(b.name || ''), ['ar', 'en']);
+      return coll.compare(String(a.name || ''), String(b.name || ''));
     });
   }
 
@@ -4738,7 +4786,7 @@
   let activeChannels = [];
   let filteredChannels = [];
   let renderedCount = 0;
-  const PAGE_SIZE = 120;
+  const PAGE_SIZE = 60;
   let hls = null;
   let currentChannelObj = null;
   let playToken = 0;
@@ -4832,9 +4880,13 @@
     }
   }
 
+  const _enforcedLists = new WeakSet();
   function activateChannelsDirectView(pl) {
     if (!pl) return;
-    pl.channels = enforceStrictIraqiCatalog(pl.channels || []);
+    if (!pl.channels || !_enforcedLists.has(pl.channels)) {
+      pl.channels = enforceStrictIraqiCatalog(pl.channels || []);
+      _enforcedLists.add(pl.channels);
+    }
     activeChannels = pl.channels;
     $('currentPlaylistTitle').innerText = pl.name + (activeChannels.length ? ' (' + activeChannels.length + ')' : '');
     if ($('homeChannelsTitle')) {
@@ -5226,8 +5278,13 @@
       { key: 'other', label: 'قنوات منوعة' }
     ];
 
+    const buckets = {};
+    for (let i = 0; i < allSorted.length; i++) {
+      const k = detectChannelCategory(allSorted[i]);
+      (buckets[k] || (buckets[k] = [])).push(allSorted[i]);
+    }
     sectionSpecs.forEach((sec) => {
-      const items = allSorted.filter((c) => detectChannelCategory(c) === sec.key);
+      const items = buckets[sec.key] || [];
       if (!items.length) return;
 
       const secBox = document.createElement('section');
@@ -5275,7 +5332,16 @@
     return true;
   }
 
+  let _renderPending = false;
   function resetAndRenderChannels() {
+    if (_renderPending) return;
+    _renderPending = true;
+    requestAnimationFrame(() => {
+      _renderPending = false;
+      resetAndRenderChannelsNow();
+    });
+  }
+  function resetAndRenderChannelsNow() {
     syncChannelsLayoutBtn();
     renderChannelContinueCard();
     renderLiveMatchesStrip();
