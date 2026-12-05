@@ -4698,6 +4698,7 @@
   }
 
   function runIraqiChannelsHealthCheck(forceRecheck = false) {
+    return; /* disabled: browser CORS probes wrongly marked working channels as dead */
     if (isCheckingIraqiChannels) return;
     if (forceRecheck) checkedIraqiUrlsSession.clear();
 
@@ -4802,6 +4803,14 @@
       ? { name: c[0], url: c[1], logo: c[2] || '', group: c[3] || '' }
       : { name: c.name, url: c.url, logo: c.logo || '', group: c.group || '' })
   }));
+  try {
+    if (!localStorage.getItem('volt_chfix_v4')) {
+      localStorage.removeItem('volt_dead_iraqi_urls_v2');
+      deadIraqiUrlsSet = new Set();
+      playlists.forEach((p) => { if (p.isMain || p.url === DEFAULT_PLAYLIST_URL) p.channels = []; });
+      localStorage.setItem('volt_chfix_v4', '1');
+    }
+  } catch (e) {}
   if (!playlists.length || !playlists.some((p) => p.isMain || p.url === DEFAULT_PLAYLIST_URL)) {
     playlists.unshift({ name: DEFAULT_PLAYLIST_NAME, type: 'URL', url: DEFAULT_PLAYLIST_URL, channels: [], isMain: true });
   }
@@ -5400,8 +5409,9 @@
     b.classList.toggle('hidden', !show);
   }
 
-  function setErrorMsg(msg) { $('playerError').innerText = msg || ''; }
-  function setWarnMsg(msg) { $('playerWarn').innerText = msg || ''; }
+  function setErrorMsg(msg) { if (msg) { try { console.warn('[player]', msg); } catch (e) {} } $('playerError').innerText = ''; }
+  function setWarnMsg(msg) { if (msg) { try { console.warn('[player]', msg); } catch (e) {} } $('playerWarn').innerText = ''; }
+
 
   function clearTimers() {
     clearTimeout(startTimer); startTimer = null;
@@ -5412,8 +5422,7 @@
     clearTimeout(startTimer);
     startTimer = setTimeout(() => {
       if (token !== playToken) return;
-      showBufferBadge(false);
-      setErrorMsg('Stream timed out or is offline.');
+      silentNextAttempt(token);
     }, START_TIMEOUT_MS);
   }
 
@@ -5422,8 +5431,7 @@
     stallTimer = setTimeout(() => {
       if (token !== playToken) return;
       if (settings.reconnect && currentChannelObj) {
-        setWarnMsg('Stream stalled — reconnecting...');
-        startStream(currentChannelObj, token, { proxy: false });
+        startStream(currentChannelObj, token, { attempt: 0 });
       }
     }, STALL_TIMEOUT_MS);
   }
@@ -5486,14 +5494,11 @@
 
   function normalizeStreamUrl(rawUrl) {
     let u = (rawUrl || '').trim();
-    if (u.startsWith('http://') && location.protocol === 'https:') {
-      u = 'https://' + u.slice(7);
-    }
     return u;
   }
 
   function proxied(url) {
-    return '/api/proxy?url=' + encodeURIComponent(url);
+    return '/api/stream?url=' + encodeURIComponent(url);
   }
 
   function stopPlayback() {
@@ -5509,33 +5514,54 @@
     const onPlaying = () => {
       if (token !== playToken) return;
       clearTimers(); showBufferBadge(false); setErrorMsg(''); setWarnMsg('');
-      $('playerInfo').innerText = (useProxy ? 'Proxy · ' : 'Direct · ') + srcUrl;
+      $('playerInfo').innerText = '';
     };
     const onWaiting = () => { if (token === playToken) { showBufferBadge(true, 'Buffering…'); armStallTimeout(token); } };
     const onStalled = () => { if (token === playToken) { showBufferBadge(true, 'Rebuffering…'); armStallTimeout(token); } };
     const onEnded = () => {
       if (token !== playToken) return;
       clearTimers(); showBufferBadge(false);
-      if (settings.reconnect && currentChannelObj) startStream(currentChannelObj, token, { proxy: false });
+      if (settings.reconnect && currentChannelObj) startStream(currentChannelObj, token, { attempt: 0 });
     };
     const onError = () => {
       if (token !== playToken) return;
       clearTimers();
-      if (!useProxy && /^https?:\/\//i.test(srcUrl)) {
-        setWarnMsg('Direct blocked — retrying via proxy...');
-        startStream(currentChannelObj, token, { proxy: true });
-      } else {
-        showBufferBadge(false);
-        setErrorMsg('Cannot play stream (CORS, format, or offline).');
-      }
+      silentNextAttempt(token);
     };
     video.onplaying = onPlaying; video.onwaiting = onWaiting;
     video.onstalled = onStalled; video.onended = onEnded; video.onerror = onError;
   }
 
+  function streamAttemptPlan(rawUrl) {
+    const isHttp = /^http:\/\//i.test(rawUrl);
+    const pageHttps = location.protocol === 'https:';
+    const up = isHttp ? 'https://' + rawUrl.slice(7) : rawUrl;
+    if (isHttp && pageHttps) {
+      return [ { url: rawUrl, proxy: true }, { url: up, proxy: false }, { url: rawUrl, proxy: true } ];
+    }
+    return [ { url: rawUrl, proxy: false }, { url: rawUrl, proxy: true }, { url: up, proxy: false } ];
+  }
+
+  function silentNextAttempt(token) {
+    if (token !== playToken || !currentChannelObj) return;
+    const plan = streamAttemptPlan(normalizeStreamUrl(currentChannelObj.url));
+    const next = (currentAttempt || 0) + 1;
+    if (next < plan.length) {
+      startStream(currentChannelObj, token, { attempt: next });
+    } else {
+      /* all attempts failed: no error text for the viewer, just keep a neutral loading badge */
+      showBufferBadge(true, 'جارٍ التحميل…');
+    }
+  }
+
+  let currentAttempt = 0;
   function startStream(ch, token, opts) {
-    const useProxy = !!(opts && opts.proxy);
-    const rawUrl = normalizeStreamUrl(ch.url);
+    const attempt = (opts && opts.attempt) || 0;
+    currentAttempt = attempt;
+    const rawUrl0 = normalizeStreamUrl(ch.url);
+    const step = streamAttemptPlan(rawUrl0)[attempt] || { url: rawUrl0, proxy: false };
+    const useProxy = step.proxy;
+    const rawUrl = step.url;
     const srcUrl = useProxy ? proxied(rawUrl) : rawUrl;
     const video = $('videoPlayer');
 
@@ -5558,13 +5584,10 @@
       instance.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => { if (token === playToken) populateAudioDropdown(instance); });
       instance.on(Hls.Events.ERROR, (_, data) => {
         if (token !== playToken || !data || !data.fatal) return;
-        if (data.type === Hls.ErrorTypes.NETWORK_ERROR && !useProxy) {
-          setWarnMsg('Network blocked — retrying via proxy...');
-          startStream(ch, token, { proxy: true });
-        } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+        if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
           instance.recoverMediaError();
         } else {
-          clearTimers(); showBufferBadge(false); setErrorMsg('Stream error: ' + data.details);
+          clearTimers(); silentNextAttempt(token);
         }
       });
     } else {
@@ -5587,7 +5610,7 @@
     try { localStorage.setItem('ps4_iptv_last', JSON.stringify({ name: ch.name, url: ch.url, logo: ch.logo || '' })); } catch (e) {}
     renderChannelContinueCard();
     recordVisitEvent(`مشاهدة قناة: ${ch.name}`, false);
-    startStream(ch, token, { proxy: false });
+    startStream(ch, token, { attempt: 0 });
   }
 
   function closePlayer() {
