@@ -1552,7 +1552,7 @@
             <option value="s3">الموسم الثالث</option>
           </select>
           <input type="text" id="epTitleInput" class="field-input" placeholder="عنوان الحلقة (مثال: الحلقة الثانية)">
-          <input type="text" id="epSourceInput" class="field-input" placeholder="رابط الفيديو أو Videas Embed ID">
+          <input type="text" id="epSourceInput" class="field-input" placeholder="رابط الفيديو أو Wistia / Videas ID">
         </div>
         <div style="margin-top:10px;">
           <button class="btn btn-primary focusable" onclick="addEpisodeToSeries()">＋ نشر الحلقة</button>
@@ -1678,7 +1678,7 @@
   <div class="modal-box glass">
     <h3>تعديل بيانات الحلقة</h3>
     <input type="text" id="editEpisodeTitleInput" placeholder="عنوان الحلقة">
-    <input type="text" id="editEpisodeSourceInput" placeholder="رابط الفيديو أو Videas Embed ID">
+    <input type="text" id="editEpisodeSourceInput" placeholder="رابط الفيديو أو Wistia / Videas ID">
     <div id="editEpisodeMsg" class="status-msg"></div>
     <div class="modal-actions">
       <button type="button" class="btn focusable" onclick="closeEditEpisodeModal()">إلغاء</button>
@@ -2702,7 +2702,7 @@
   }
   window.addEventListener('hashchange', checkSecretHash);
 
-  /* ================= Default Series Data ================= */
+  /* ================= Default Series Data & Live Sync ================= */
   const INITIAL_SERIES = [
     {
       id: 'lil-al-banafsaj',
@@ -2728,11 +2728,22 @@
   ];
 
   let seriesList = [];
+  let seriesUnsubscribe = null;
+
   try {
     const savedSeries = JSON.parse(localStorage.getItem('volt_series_v1') || 'null');
     seriesList = Array.isArray(savedSeries) && savedSeries.length ? savedSeries : INITIAL_SERIES;
   } catch (e) {
     seriesList = INITIAL_SERIES.slice();
+  }
+
+  function extractWistiaMediaId(rawInput) {
+    const val = String(rawInput || '').trim();
+    if (!val) return '';
+    const matchHtmlOrUrl = val.match(/wistia\.com\/(?:medias|embed)\/([a-zA-Z0-9_-]+)|media-id=["']?([a-zA-Z0-9_-]+)["']?/i);
+    if (matchHtmlOrUrl) return (matchHtmlOrUrl[1] || matchHtmlOrUrl[2] || '').trim();
+    if (/^[a-z0-9]{10}$/i.test(val)) return val;
+    return '';
   }
 
   function getSeasonPoster(seriesObj, seasonObj) {
@@ -2743,37 +2754,48 @@
 
   async function saveSeriesData() {
     try { localStorage.setItem('volt_series_v1', JSON.stringify(seriesList)); } catch (e) {}
-    if (firebaseReady && fbDb && currentAdminUser) {
-      try {
+    if (firebaseReady && fbDb) {
+      if (!currentAdminUser && fbAuth && fbAuth.currentUser) {
+        currentAdminUser = fbAuth.currentUser;
+      }
+      if (currentAdminUser) {
         await fbDb.collection('volt_data').doc('series').set({
           items: seriesList,
           updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
           updatedBy: currentAdminUser.email || ''
         });
-      } catch (e) {}
+      }
     }
   }
 
-  async function loadSeriesFromFirebase() {
+  function applyCloudSeriesPayload(cloudItems) {
+    if (!Array.isArray(cloudItems) || !cloudItems.length) return;
+    seriesList = cloudItems;
+    try { localStorage.setItem('volt_series_v1', JSON.stringify(seriesList)); } catch (e) {}
+    renderSeries();
+    renderSeriesContinueCard();
+    renderChannelContinueCard();
+    renderFeaturedSpotlight();
+    renderLiveMatchesStrip();
+    if (selectedSeriesId) {
+      const exists = seriesList.some((s) => s.id === selectedSeriesId);
+      if (exists) renderSeriesDetail();
+    }
+    updateNextEpisodeButton();
+    if (currentAdminUser) refreshAdminUI();
+  }
+
+  function loadSeriesFromFirebase() {
     if (!firebaseReady || !fbDb) return;
-    try {
-      const doc = await fbDb.collection('volt_data').doc('series').get();
+    if (typeof seriesUnsubscribe === 'function') {
+      seriesUnsubscribe();
+      seriesUnsubscribe = null;
+    }
+    seriesUnsubscribe = fbDb.collection('volt_data').doc('series').onSnapshot((doc) => {
       if (doc.exists && Array.isArray(doc.data().items) && doc.data().items.length) {
-        seriesList = doc.data().items;
-        try { localStorage.setItem('volt_series_v1', JSON.stringify(seriesList)); } catch (e) {}
-        renderSeries();
-        renderSeriesContinueCard();
-        renderChannelContinueCard();
-        renderFeaturedSpotlight();
-        renderLiveMatchesStrip();
-        if (selectedSeriesId) {
-          const exists = seriesList.some((s) => s.id === selectedSeriesId);
-          if (exists) renderSeriesDetail();
-        }
-        updateNextEpisodeButton();
-        if (currentAdminUser) refreshAdminUI();
+        applyCloudSeriesPayload(doc.data().items);
       }
-    } catch (e) {}
+    }, () => {});
   }
 
   /* ================= Series Watch History ================= */
@@ -3570,9 +3592,33 @@
     stage.innerHTML = '';
 
     const rawSrc = (epObj.url || epObj.embedId || '').trim();
-    const isVideasId = epObj.embedId && !/^https?:\/\//i.test(epObj.embedId);
+    const wistiaId = extractWistiaMediaId(rawSrc) || extractWistiaMediaId(epObj.embedId);
+    const isVideasId = epObj.embedId && !wistiaId && !/^https?:\/\//i.test(epObj.embedId);
 
-    if (isVideasId) {
+    if (wistiaId) {
+      const pScript = document.createElement('script');
+      pScript.src = 'https://fast.wistia.com/player.js';
+      pScript.async = true;
+
+      const eScript = document.createElement('script');
+      eScript.src = `https://fast.wistia.com/embed/${wistiaId}.js`;
+      eScript.async = true;
+      eScript.type = 'module';
+
+      const styleEl = document.createElement('style');
+      styleEl.textContent = `wistia-player[media-id='${wistiaId}']:not(:defined) { background: center / contain no-repeat url('https://fast.wistia.com/embed/medias/${wistiaId}/swatch'); display: block; filter: blur(5px); padding-top:56.25%; }`;
+
+      const playerEl = document.createElement('wistia-player');
+      playerEl.setAttribute('media-id', wistiaId);
+      playerEl.setAttribute('aspect', '1.7777777777777777');
+      playerEl.style.width = '100%';
+      playerEl.style.display = 'block';
+
+      stage.appendChild(pScript);
+      stage.appendChild(eScript);
+      stage.appendChild(styleEl);
+      stage.appendChild(playerEl);
+    } else if (isVideasId) {
       const holder = document.createElement('div');
       holder.className = 'videas-embed';
       const sc = document.createElement('script');
@@ -3598,7 +3644,7 @@
   function toggleSeriesFullscreen() {
     const stage = $('seriesPlayerStage');
     if (!stage) return;
-    const target = stage.querySelector('iframe') || stage;
+    const target = stage.querySelector('iframe') || stage.querySelector('wistia-player') || stage;
     const req = target.requestFullscreen || target.webkitRequestFullscreen || target.msRequestFullscreen;
     if (req) {
       req.call(target).catch(() => {});
@@ -3725,13 +3771,17 @@
         { id: 's3', title: 'الموسم الثالث', poster: p3, episodes: [] }
       ]
     });
-    await saveSeriesData();
-    renderSeries(); renderSeriesContinueCard(); refreshAdminUI();
-    $('newSeriesTitle').value = ''; $('newSeriesPoster').value = '';
-    if ($('newSeasonPoster1')) $('newSeasonPoster1').value = '';
-    if ($('newSeasonPoster2')) $('newSeasonPoster2').value = '';
-    if ($('newSeasonPoster3')) $('newSeasonPoster3').value = '';
-    msg.innerText = 'تم نشر المسلسل وأغلفة المواسم وحفظها في Firebase.';
+    try {
+      await saveSeriesData();
+      renderSeries(); renderSeriesContinueCard(); refreshAdminUI();
+      $('newSeriesTitle').value = ''; $('newSeriesPoster').value = '';
+      if ($('newSeasonPoster1')) $('newSeasonPoster1').value = '';
+      if ($('newSeasonPoster2')) $('newSeasonPoster2').value = '';
+      if ($('newSeasonPoster3')) $('newSeasonPoster3').value = '';
+      msg.innerText = 'تم نشر المسلسل وأغلفة المواسم وحفظها في Firebase للجميع.';
+    } catch (e) {
+      msg.innerText = 'تعذر الحفظ في Firebase: تحقق من صلاحيات Firestore.';
+    }
   }
 
   async function addEpisodeToSeries() {
@@ -3742,26 +3792,31 @@
     const epSource = $('epSourceInput').value.trim();
     const msg = $('publishEpMsg');
     if (!seriesId || !epTitle || !epSource) {
-      msg.innerText = 'يرجى اختيار المسلسل وإدخال عنوان الحلقة والرابط أو Embed ID.';
+      msg.innerText = 'يرجى اختيار المسلسل وإدخال عنوان الحلقة والرابط أو Wistia / Videas ID.';
       return;
     }
     const s = seriesList.find((x) => x.id === seriesId);
     if (!s) return;
     let sn = (s.seasons || []).find((x) => x.id === seasonId);
     if (!sn) { sn = { id: seasonId || 's1', title: 'موسم إضافي', poster: '', episodes: [] }; s.seasons.push(sn); }
+    const wistiaId = extractWistiaMediaId(epSource);
     const isUrl = /^https?:\/\//i.test(epSource);
     sn.episodes.push({
       id: 'ep-' + Date.now().toString(36),
       title: epTitle,
-      embedId: isUrl ? '' : epSource,
-      url: isUrl ? epSource : ''
+      embedId: wistiaId ? wistiaId : (isUrl ? '' : epSource),
+      url: wistiaId ? '' : (isUrl ? epSource : '')
     });
-    await saveSeriesData();
-    renderSeriesContinueCard();
-    if (selectedSeriesId === s.id) renderSeriesDetail();
-    refreshAdminUI();
-    $('epTitleInput').value = ''; $('epSourceInput').value = '';
-    msg.innerText = 'تم نشر الحلقة وحفظها في Firebase.';
+    try {
+      await saveSeriesData();
+      renderSeriesContinueCard();
+      if (selectedSeriesId === s.id) renderSeriesDetail();
+      refreshAdminUI();
+      $('epTitleInput').value = ''; $('epSourceInput').value = '';
+      msg.innerText = 'تم نشر الحلقة وحفظها في Firebase للجميع.';
+    } catch (e) {
+      msg.innerText = 'تعذر الحفظ في Firebase: تحقق من صلاحيات Firestore.';
+    }
   }
 
   function openEditSeriesModal(seriesId) {
@@ -3808,10 +3863,14 @@
       if (sn) sn.poster = inp.value.trim();
     });
 
-    await saveSeriesData();
-    renderSeries(); renderSeriesContinueCard();
-    if (selectedSeriesId === s.id) renderSeriesDetail();
-    refreshAdminUI(); closeEditSeriesModal();
+    try {
+      await saveSeriesData();
+      renderSeries(); renderSeriesContinueCard();
+      if (selectedSeriesId === s.id) renderSeriesDetail();
+      refreshAdminUI(); closeEditSeriesModal();
+    } catch (e) {
+      $('editSeriesMsg').innerText = 'تعذر الحفظ في Firebase: تحقق من صلاحيات Firestore.';
+    }
   }
 
   function openEditEpisodeModal(seriesId, seasonId, epId) {
@@ -3848,30 +3907,35 @@
     const newTitle = ($('editEpisodeTitleInput').value || '').trim();
     const newSource = ($('editEpisodeSourceInput').value || '').trim();
     if (!newTitle || !newSource) {
-      $('editEpisodeMsg').innerText = 'أدخل عنوان الحلقة والرابط أو Embed ID.';
+      $('editEpisodeMsg').innerText = 'أدخل عنوان الحلقة والرابط أو Wistia / Videas ID.';
       return;
     }
 
+    const wistiaId = extractWistiaMediaId(newSource);
     const isUrl = /^https?:\/\//i.test(newSource);
     ep.title = newTitle;
-    ep.url = isUrl ? newSource : '';
-    ep.embedId = isUrl ? '' : newSource;
+    ep.url = wistiaId ? '' : (isUrl ? newSource : '');
+    ep.embedId = wistiaId ? wistiaId : (isUrl ? '' : newSource);
 
-    await saveSeriesData();
-    renderSeriesContinueCard();
-    if (selectedSeriesId === s.id) renderSeriesDetail();
+    try {
+      await saveSeriesData();
+      renderSeriesContinueCard();
+      if (selectedSeriesId === s.id) renderSeriesDetail();
 
-    if (
-      currentPlayingContext &&
-      currentPlayingContext.seriesId === s.id &&
-      currentPlayingContext.seasonId === sn.id &&
-      currentPlayingContext.episodeId === ep.id
-    ) {
-      playSeriesEpisode(s, sn, ep);
+      if (
+        currentPlayingContext &&
+        currentPlayingContext.seriesId === s.id &&
+        currentPlayingContext.seasonId === sn.id &&
+        currentPlayingContext.episodeId === ep.id
+      ) {
+        playSeriesEpisode(s, sn, ep);
+      }
+
+      refreshAdminUI();
+      closeEditEpisodeModal();
+    } catch (e) {
+      $('editEpisodeMsg').innerText = 'تعذر الحفظ في Firebase: تحقق من صلاحيات Firestore.';
     }
-
-    refreshAdminUI();
-    closeEditEpisodeModal();
   }
 
   async function deleteSeriesItem(seriesId) {
@@ -3879,8 +3943,10 @@
     if (!confirm('حذف هذا المسلسل وجميع حلقاته؟')) return;
     seriesList = seriesList.filter((x) => x.id !== seriesId);
     if (selectedSeriesId === seriesId) closeSeriesDetail();
-    await saveSeriesData();
-    renderSeries(); renderSeriesContinueCard(); refreshAdminUI();
+    try {
+      await saveSeriesData();
+      renderSeries(); renderSeriesContinueCard(); refreshAdminUI();
+    } catch (e) {}
   }
 
   async function deleteEpisodeItem(seriesId, seasonId, epId) {
@@ -3890,10 +3956,12 @@
     const sn = (s.seasons || []).find((x) => x.id === seasonId);
     if (!sn) return;
     sn.episodes = (sn.episodes || []).filter((e) => e.id !== epId);
-    await saveSeriesData();
-    renderSeriesContinueCard();
-    if (selectedSeriesId === s.id) renderSeriesDetail();
-    refreshAdminUI();
+    try {
+      await saveSeriesData();
+      renderSeriesContinueCard();
+      if (selectedSeriesId === s.id) renderSeriesDetail();
+      refreshAdminUI();
+    } catch (e) {}
   }
 
   function renderAdminSeriesList() {
@@ -4983,201 +5051,344 @@
     const video = $('videoPlayer');
     video.pause(); video.removeAttribute('src'); video.load();
     showBufferBadge(false);
-    $('qualitySel').classList.add('hidden'); $('audioSel').classList.add('hidden');
   }
 
-  function attachVideoEvents(video, token) {
-    video.onplaying = () => {
-      if (token !== playToken) return;
-      clearTimers(); showBufferBadge(false); setErrorMsg(''); setWarnMsg('');
-      $('playerInfo').innerText = '';
-    };
-    video.onwaiting = () => { if (token === playToken) { showBufferBadge(true, 'Buffering…'); armStallTimeout(token); } };
-    video.onstalled = () => { if (token === playToken) { showBufferBadge(true, 'Rebuffering…'); armStallTimeout(token); } };
-    video.onended = () => {
-      if (token !== playToken) return;
-      clearTimers(); showBufferBadge(false);
-      if (settings.reconnect && currentChannelObj) startStream(currentChannelObj, token, { attempt: 0 });
-    };
-    video.onerror = () => {
-      if (token !== playToken) return;
-      clearTimers();
-      silentNextAttempt(token);
-    };
-  }
-
-  function streamAttemptPlan(rawUrl) {
-    const isHttp = /^http:\/\//i.test(rawUrl);
-    const pageHttps = location.protocol === 'https:';
-    const up = isHttp ? 'https://' + rawUrl.slice(7) : rawUrl;
-    if (isHttp && pageHttps) {
-      return [ { url: rawUrl, proxy: true }, { url: up, proxy: false }, { url: rawUrl, proxy: true } ];
+  function playChannel(ch) {
+    if (!ch) return;
+    if (typeof ch.url === 'string' && ch.url.startsWith('series://')) {
+      const targetSeriesId = ch.url.replace('series://', '');
+      const matchedSeries = seriesList.find((s) => s.id === targetSeriesId);
+      if (matchedSeries) {
+        switchTab('series');
+        openSeriesDetail(matchedSeries.id);
+        return;
+      }
     }
-    return [ { url: rawUrl, proxy: false }, { url: rawUrl, proxy: true }, { url: up, proxy: false } ];
+    closeSeriesPlayer();
+    suspendMusicForMedia(true);
+    stopPlayback();
+    currentChannelObj = ch;
+    $('playingTitle').innerText = ch.name;
+    $('playerInfo').innerText = ''; setErrorMsg(''); setWarnMsg('');
+    $('audioSel').classList.add('hidden'); $('qualitySel').classList.add('hidden');
+    $('playerOverlay').style.display = 'flex';
+    const video = $('videoPlayer');
+    video.volume = settings.volume;
+    $('volSlider').value = settings.volume;
+    updateMuteIcon();
+    try { localStorage.setItem('ps4_iptv_last', JSON.stringify({ name: ch.name, url: ch.url, logo: ch.logo || '' })); } catch (e) {}
+    renderChannelContinueCard();
+    recordVisitEvent(`مشاهدة قناة: ${ch.name}`, false);
+
+    const token = playToken;
+    const raw = normalizeStreamUrl(ch.url);
+    const isHls = /\.m3u8(\?|$)/i.test(raw) || /m3u8/i.test(raw);
+    const isMixed = window.location.protocol === 'https:' && raw.startsWith('http://');
+    const attempts = [];
+    if (isMixed) {
+      attempts.push({ url: proxied(raw), useHls: isHls });
+    } else {
+      attempts.push({ url: raw, useHls: isHls });
+      if (/^https?:\/\//i.test(raw)) {
+        attempts.push({ url: proxied(raw), useHls: isHls });
+      }
+    }
+    startStream(ch, token, { attempts, attempt: 0 });
   }
 
-  let currentAttempt = 0;
+  function markDeadIraqiChannelIfApplicable(ch) {
+    if (!ch || !ch.url || !isApprovedIraqiChannel(ch)) return;
+    if (deadIraqiUrlsSet.has(ch.url)) return;
+    deadIraqiUrlsSet.add(ch.url);
+    persistDeadIraqiUrls();
+    playlists.forEach((pl) => {
+      if (Array.isArray(pl.channels)) {
+        pl.channels = pl.channels.filter((item) => item && item.url !== ch.url);
+      }
+    });
+    persistPlaylists();
+    activeChannels = activeChannels.filter((item) => item && item.url !== ch.url);
+    resetAndRenderChannels();
+  }
+
   function silentNextAttempt(token) {
     if (token !== playToken || !currentChannelObj) return;
-    const plan = streamAttemptPlan(normalizeStreamUrl(currentChannelObj.url));
-    const next = (currentAttempt || 0) + 1;
-    if (next < plan.length) {
-      startStream(currentChannelObj, token, { attempt: next });
-    } else {
-      showBufferBadge(true, 'جارٍ التحميل…');
+    const st = currentChannelObj._streamState;
+    if (st && st.attempt + 1 < st.attempts.length) {
+      startStream(currentChannelObj, token, { attempts: st.attempts, attempt: st.attempt + 1 });
+      return;
+    }
+    markDeadIraqiChannelIfApplicable(currentChannelObj);
+    stopPlayback();
+    $('playerOverlay').style.display = 'none';
+    if (currentChannelObj && isApprovedIraqiChannel(currentChannelObj)) {
+      const fallbackIraqi = activeChannels.find((item) => item && isApprovedIraqiChannel(item) && item.url !== currentChannelObj.url);
+      if (fallbackIraqi) {
+        playChannel(fallbackIraqi);
+      }
     }
   }
 
-  function startStream(ch, token, opts) {
-    const attempt = (opts && opts.attempt) || 0;
-    currentAttempt = attempt;
-    const rawUrl0 = normalizeStreamUrl(ch.url);
-    const step = streamAttemptPlan(rawUrl0)[attempt] || { url: rawUrl0, proxy: false };
-    const useProxy = step.proxy;
-    const rawUrl = step.url;
-    const srcUrl = useProxy ? proxied(rawUrl) : rawUrl;
-    const video = $('videoPlayer');
-
+  function startStream(ch, token, state) {
+    if (token !== playToken) return;
+    clearTimers();
     if (hls) { hls.destroy(); hls = null; }
-    video.pause(); video.removeAttribute('src'); video.load();
-    setErrorMsg(''); showBufferBadge(true, 'Loading…');
-    armStartTimeout(token); attachVideoEvents(video, token);
+    ch._streamState = state;
+    const step = state.attempts[state.attempt];
+    const video = $('videoPlayer');
+    showBufferBadge(true, 'جارٍ التحميل…');
+    armStartTimeout(token);
 
-    const isHls = /\.m3u8(\?|$)/i.test(rawUrl);
-    if (isHls && window.Hls && Hls.isSupported()) {
+    const onReady = () => {
+      if (token !== playToken) return;
+      clearTimeout(startTimer); clearTimeout(stallTimer);
+      showBufferBadge(false); setErrorMsg('');
+    };
+    const onWaiting = () => {
+      if (token !== playToken) return;
+      showBufferBadge(true, 'جارٍ التخزين…'); armStallTimeout(token);
+    };
+    const onPlaying = () => {
+      if (token !== playToken) return;
+      clearTimeout(startTimer); clearTimeout(stallTimer);
+      showBufferBadge(false); setErrorMsg('');
+    };
+    video.onloadedmetadata = onReady; video.oncanplay = onReady;
+    video.onwaiting = onWaiting; video.onstalled = onWaiting; video.onplaying = onPlaying;
+    video.onerror = () => {
+      if (token !== playToken) return;
+      silentNextAttempt(token);
+    };
+
+    if (step.useHls && window.Hls && Hls.isSupported()) {
       const instance = new Hls(getHlsConfig());
       hls = instance;
-      instance.loadSource(srcUrl);
-      instance.attachMedia(video);
+      instance.loadSource(step.url); instance.attachMedia(video);
       instance.on(Hls.Events.MANIFEST_PARSED, () => {
         if (token !== playToken) return;
         applyQualityToHls(instance); populateQualityDropdown(instance); populateAudioDropdown(instance);
         video.play().catch(() => {});
       });
-      instance.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => { if (token === playToken) populateAudioDropdown(instance); });
+      instance.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => populateAudioDropdown(instance));
       instance.on(Hls.Events.ERROR, (_, data) => {
         if (token !== playToken || !data || !data.fatal) return;
         if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
-          try { instance.recoverMediaError(); return; } catch (_) {}
+          instance.recoverMediaError();
+          setTimeout(() => { if (token === playToken && video.paused) silentNextAttempt(token); }, 3500);
+        } else {
+          silentNextAttempt(token);
         }
-        clearTimers();
-        silentNextAttempt(token);
       });
     } else {
-      video.src = srcUrl;
-      video.load();
+      video.src = step.url;
       video.play().catch(() => {});
     }
-  }
-
-  function playChannel(ch) {
-    if (ch && /^series:\/\//i.test(ch.url || '')) {
-      const targetId = (ch.url || '').replace(/^series:\/\//i, '');
-      switchTab('series');
-      openSeriesDetail(targetId);
-      return;
-    }
-
-    closeSeriesPlayer();
-    suspendMusicForMedia(true);
-
-    try { localStorage.setItem('ps4_iptv_last', JSON.stringify({ name: ch.name, url: ch.url, logo: ch.logo || '' })); } catch (e) {}
-    renderChannelContinueCard();
-    recordVisitEvent(`مشاهدة قناة: ${ch.name}`, false);
-
-    currentChannelObj = ch;
-    $('playingTitle').innerText = ch.name;
-    $('playerInfo').innerText = ''; setErrorMsg(''); setWarnMsg('');
-    const video = $('videoPlayer');
-    video.volume = settings.volume; video.muted = false;
-    $('volSlider').value = settings.volume; updateVolBtn();
-
-    $('playerOverlay').style.display = 'flex';
-    const token = ++playToken;
-    startStream(ch, token, { attempt: 0 });
   }
 
   function closePlayer() {
     stopPlayback();
     $('playerOverlay').style.display = 'none';
-    if ($('seriesPlayerBox').classList.contains('hidden')) {
-      suspendMusicForMedia(false);
-    }
+    suspendMusicForMedia(false);
   }
 
-  function toggleMute() { const v = $('videoPlayer'); v.muted = !v.muted; updateVolBtn(); }
+  function toggleMute() {
+    const v = $('videoPlayer');
+    v.muted = !v.muted;
+    if (!v.muted && v.volume === 0) { v.volume = 0.5; $('volSlider').value = 0.5; }
+    updateMuteIcon();
+  }
+
   function setVolume(val) {
-    const v = $('videoPlayer'); v.volume = parseFloat(val); v.muted = false;
-    settings.volume = v.volume; saveSettings(); updateVolBtn();
-  }
-  function updateVolBtn() {
-    const v = $('videoPlayer'); const btn = $('muteBtn');
-    btn.innerText = (v.muted || v.volume === 0) ? 'MUTE' : Math.round(v.volume * 100) + '%';
+    const v = $('videoPlayer');
+    v.volume = parseFloat(val); v.muted = v.volume === 0;
+    settings.volume = v.volume; saveSettings(); updateMuteIcon();
   }
 
-  function openAddModal() { $('addModal').style.display = 'flex'; $('plName').focus(); }
-  function closeAddModal() { $('addModal').style.display = 'none'; $('statusMsg').innerText = ''; }
+  function updateMuteIcon() {
+    const v = $('videoPlayer');
+    $('muteBtn').innerText = (v.muted || v.volume === 0) ? 'MUTE' : 'VOL';
+  }
 
-  /* ================= Navigation & Tabs ================= */
-  let currentTab = 'home';
+  function openAddModal() { $('statusMsg').innerText = ''; $('addModal').style.display = 'flex'; }
+  function closeAddModal() { $('addModal').style.display = 'none'; }
 
   function switchTab(tab) {
-    currentTab = tab;
-    $('homeView').classList.toggle('hidden', tab !== 'home');
-    $('channelsView').classList.toggle('hidden', tab !== 'channel');
-    $('seriesView').classList.toggle('hidden', tab !== 'series');
-    $('adminView').classList.toggle('hidden', tab !== 'admin');
-    $('settingsView').classList.toggle('hidden', tab !== 'settings');
-    $('navHome').classList.toggle('active', tab === 'home');
-    $('navChannel').classList.toggle('active', tab === 'channel');
-    $('navSeries').classList.toggle('active', tab === 'series');
-    $('navSettings').classList.toggle('active', tab === 'settings');
+    ['home', 'channel', 'series', 'settings', 'admin'].forEach((t) => {
+      const viewMap = { home: 'homeView', channel: 'channelsView', series: 'seriesView', settings: 'settingsView', admin: 'adminView' };
+      const el = $(viewMap[t]);
+      if (el) el.classList.toggle('hidden', t !== tab);
+    });
+    ['navHome', 'navChannel', 'navSeries', 'navSettings'].forEach((id) => {
+      const b = $(id);
+      if (b) b.classList.remove('active');
+    });
+    const activeNavMap = { home: 'navHome', channel: 'navChannel', series: 'navSeries', settings: 'navSettings' };
+    if (activeNavMap[tab] && $(activeNavMap[tab])) $(activeNavMap[tab]).classList.add('active');
+
+    mountChannelsPanel(tab);
 
     if (tab === 'home') {
       renderBannerCarousel();
       renderFeaturedSpotlight();
       renderChannelContinueCard();
-      mountChannelsPanel('home');
+      renderLiveMatchesStrip();
       resetAndRenderChannels();
-    } else {
-      clearInterval(bannerAutoTimer);
-      bannerAutoTimer = null;
     }
-
     if (tab === 'channel') {
-      mountChannelsPanel('channel');
       renderFavoritesSection();
+      renderChannelContinueCard();
+      renderLiveMatchesStrip();
       resetAndRenderChannels();
     }
-    if (tab === 'series') { renderSeries(); renderSeriesContinueCard(); }
-    if (tab === 'admin') { updateAdminAuthView(); }
-    if (tab === 'settings') renderSettings();
+    if (tab === 'series') {
+      renderSeriesContinueCard();
+      renderSeries();
+    }
+    if (tab === 'settings') {
+      renderSettings();
+    }
+    if (tab === 'admin') {
+      updateAdminAuthView();
+    }
+    window.scrollTo(0, 0);
   }
 
-  /* ================= Initial Boot ================= */
+  /* ================= PS4 DualShock & Keyboard Navigation ================= */
+  let gpIndex = null; let lastButtons = []; let lastAxisMove = 0;
+  window.addEventListener('gamepadconnected', (e) => { gpIndex = e.gamepad.index; lastButtons = e.gamepad.buttons.map((b) => b.pressed); });
+  window.addEventListener('gamepaddisconnected', () => { gpIndex = null; lastButtons = []; });
+
+  function getFocusableElements() {
+    const overlays = [
+      { id: 'pwaInstallModal', type: 'flex' },
+      { id: 'shareGateModal', type: 'flex' },
+      { id: 'editSeriesModal', type: 'flex' },
+      { id: 'editEpisodeModal', type: 'flex' },
+      { id: 'playerOverlay', type: 'flex' },
+      { id: 'addModal', type: 'flex' }
+    ];
+    for (const ov of overlays) {
+      const el = $(ov.id);
+      if (el && el.style.display === ov.type) {
+        return [...el.querySelectorAll('.focusable')].filter((n) => n.offsetParent !== null);
+      }
+    }
+    const views = ['homeView', 'channelsView', 'seriesView', 'settingsView', 'adminView'];
+    const list = [];
+    for (const vid of views) {
+      const v = $(vid);
+      if (v && !v.classList.contains('hidden')) {
+        list.push(...[...v.querySelectorAll('.focusable')].filter((n) => n.offsetParent !== null));
+      }
+    }
+    list.push(...[...document.querySelectorAll('header .focusable, .bottom-nav .focusable')].filter((n) => n.offsetParent !== null));
+    return list;
+  }
+
+  function setFocus(el) {
+    if (!el) return;
+    document.querySelectorAll('.gp-focus').forEach((n) => n.classList.remove('gp-focus'));
+    el.classList.add('gp-focus');
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  function moveFocusDir(dx, dy) {
+    const items = getFocusableElements();
+    if (!items.length) return;
+    let current = document.querySelector('.gp-focus') || document.activeElement;
+    if (!items.includes(current)) { setFocus(items[0]); return; }
+    const r1 = current.getBoundingClientRect();
+    const cx1 = r1.left + r1.width / 2; const cy1 = r1.top + r1.height / 2;
+    let best = null; let bestScore = Infinity;
+    for (const el of items) {
+      if (el === current) continue;
+      const r2 = el.getBoundingClientRect();
+      const cx2 = r2.left + r2.width / 2; const cy2 = r2.top + r2.height / 2;
+      const vx = cx2 - cx1; const vy = cy2 - cy1;
+      if (dx > 0 && vx <= 4) continue; if (dx < 0 && vx >= -4) continue;
+      if (dy > 0 && vy <= 4) continue; if (dy < 0 && vy >= -4) continue;
+      const primary = dx !== 0 ? Math.abs(vx) : Math.abs(vy);
+      const secondary = dx !== 0 ? Math.abs(vy) : Math.abs(vx);
+      const score = primary + secondary * 1.6;
+      if (score < bestScore) { bestScore = score; best = el; }
+    }
+    if (best) setFocus(best);
+  }
+
+  function pressFocused() {
+    const el = document.querySelector('.gp-focus') || document.activeElement;
+    if (el && el.click) el.click();
+  }
+
+  function handleBackOrCircle() {
+    if ($('pwaInstallModal').style.display === 'flex') { dismissPwaInstallPrompt(); return; }
+    if ($('shareGateModal').style.display === 'flex') return;
+    if ($('editSeriesModal').style.display === 'flex') { closeEditSeriesModal(); return; }
+    if ($('editEpisodeModal').style.display === 'flex') { closeEditEpisodeModal(); return; }
+    if ($('playerOverlay').style.display === 'flex') { closePlayer(); return; }
+    if ($('addModal').style.display === 'flex') { closeAddModal(); return; }
+    if (!$('seriesPlayerBox').classList.contains('hidden')) { closeSeriesPlayer(); return; }
+    if (!$('seriesDetailBox').classList.contains('hidden')) { closeSeriesDetail(); return; }
+    if (!$('channelsView').classList.contains('hidden')) { switchTab('home'); }
+  }
+
+  function pollGamepad() {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    const gp = gpIndex !== null ? pads[gpIndex] : [...pads].find((p) => p && p.connected);
+    if (gp) {
+      const now = performance.now();
+      const b = gp.buttons.map((btn) => btn.pressed);
+      const was = (i) => !!lastButtons[i];
+      if ((b[12] && !was(12)) || (gp.axes[1] < -0.6 && now - lastAxisMove > 200)) { moveFocusDir(0, -1); lastAxisMove = now; }
+      if ((b[13] && !was(13)) || (gp.axes[1] > 0.6 && now - lastAxisMove > 200)) { moveFocusDir(0, 1); lastAxisMove = now; }
+      if ((b[14] && !was(14)) || (gp.axes[0] < -0.6 && now - lastAxisMove > 200)) { moveFocusDir(-1, 0); lastAxisMove = now; }
+      if ((b[15] && !was(15)) || (gp.axes[0] > 0.6 && now - lastAxisMove > 200)) { moveFocusDir(1, 0); lastAxisMove = now; }
+      if (b[0] && !was(0)) pressFocused();
+      if (b[1] && !was(1)) handleBackOrCircle();
+      if (b[4] && !was(4)) switchTab('home');
+      if (b[5] && !was(5)) switchTab('settings');
+      lastButtons = b;
+    }
+    requestAnimationFrame(pollGamepad);
+  }
+
+  document.addEventListener('keydown', (e) => {
+    const tag = (document.activeElement && document.activeElement.tagName) || '';
+    const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    if (e.key === 'ArrowUp') { if (!typing) { e.preventDefault(); moveFocusDir(0, -1); } }
+    else if (e.key === 'ArrowDown') { if (!typing) { e.preventDefault(); moveFocusDir(0, 1); } }
+    else if (e.key === 'ArrowLeft') { if (!typing) { e.preventDefault(); moveFocusDir(-1, 0); } }
+    else if (e.key === 'ArrowRight') { if (!typing) { e.preventDefault(); moveFocusDir(1, 0); } }
+    else if (e.key === 'Enter') {
+      if (!typing) { e.preventDefault(); pressFocused(); }
+      else if ($('addModal').style.display === 'flex') { e.preventDefault(); savePlaylist(); }
+    } else if (e.key === 'Escape' || e.key === 'Backspace') {
+      if (!typing) { e.preventDefault(); handleBackOrCircle(); }
+    }
+  });
+
   applyPwaManifestAndIcons();
   registerInlinePwaServiceWorker();
   syncTopInstallButtonUI();
   applySettings();
   renderBannerCarousel();
   renderFeaturedSpotlight();
-  renderChannelContinueCard();
-  mountChannelsPanel('home');
   renderFavoritesSection();
   renderSeries();
   renderSeriesContinueCard();
-  syncMusicButtonsUI();
-  recordVisitEvent('دخول المنصة', false);
+  renderChannelContinueCard();
+  mountChannelsPanel('home');
   ensureDefaultPlaylistLoaded();
-  checkSecretHash();
-  if (isMenuMusicActive && activeBgMusicUrl) {
-    startBgMusicPlayback();
-  }
-  loadMusicConfigFromFirebase();
   loadSeriesFromFirebase();
   loadBannerSlidesFromFirebase();
+  loadMusicConfigFromFirebase();
   loadPwaAppIconFromFirebase();
-  setTimeout(showPwaInstallPromptIfNeeded, 1100);
+  recordVisitEvent('زيارة التطبيق', false);
+  startBgMusicPlayback();
+  requestAnimationFrame(pollGamepad);
+  checkSecretHash();
+  setTimeout(() => showPwaInstallPromptIfNeeded(), 450);
 </script>
 </body>
 </html>
