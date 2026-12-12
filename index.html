@@ -71,6 +71,7 @@
     background: var(--bg);
     width: 100%;
     min-height: 100dvh;
+    overscroll-behavior-y: contain;
   }
   body {
     color: var(--text);
@@ -82,19 +83,21 @@
     padding-right: var(--safe-right);
     padding-bottom: calc(96px + var(--safe-bottom));
     overflow-x: hidden;
+    overscroll-behavior-y: contain;
     background:
-      radial-gradient(900px 520px at 8% -5%, rgba(124,58,237,0.55), transparent 60%),
-      radial-gradient(800px 520px at 100% 0%, rgba(168,85,247,0.32), transparent 55%),
-      radial-gradient(760px 620px at 50% 112%, rgba(91,33,182,0.5), transparent 60%),
-      var(--bg);
-    
+      radial-gradient(900px 520px at 8% -5%, rgba(124,58,237,0.22), transparent 62%),
+      radial-gradient(800px 520px at 100% 0%, rgba(168,85,247,0.14), transparent 58%),
+      radial-gradient(760px 620px at 50% 112%, rgba(91,33,182,0.20), transparent 62%),
+      #0c0816;
   }
 
   .glass {
-    background: var(--glass);
-    border: 1px solid var(--glass-b);
-    
-    box-shadow: 0 10px 34px rgba(8,0,28,0.45), inset 0 1px 0 rgba(255,255,255,0.12);
+    background: linear-gradient(145deg, rgba(28, 16, 58, 0.76) 0%, rgba(16, 9, 36, 0.84) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-top-color: rgba(255, 255, 255, 0.34);
+    box-shadow:
+      0 10px 26px rgba(4, 0, 18, 0.38),
+      inset 0 1px 1px rgba(255, 255, 255, 0.24);
   }
 
   header {
@@ -102,10 +105,11 @@
     top: 0;
     z-index: 10;
     padding: 12px 16px;
-    background: rgba(11,6,24,0.68);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
-    border-bottom: 1px solid rgba(255,255,255,0.08);
+    background: rgba(11, 6, 24, 0.82);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 6px 20px rgba(4, 0, 18, 0.28);
   }
   .header-in {
     width: 100%;
@@ -160,8 +164,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: var(--glass-strong);
-    border: 1px solid var(--glass-b);
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-top-color: rgba(255, 255, 255, 0.36);
+    box-shadow: 0 4px 12px rgba(5, 0, 20, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.24);
     color: var(--muted);
     transition: transform .12s, background .15s, border-color .15s, color .15s, box-shadow .15s;
   }
@@ -191,7 +197,6 @@
   /* Animated Banner Carousel */
   .banner-carousel {
     position: relative;
-    margin-top: 14px;
     border-radius: 22px;
     overflow: hidden;
     width: 100%;
@@ -311,15 +316,17 @@
     font-weight: 600;
     cursor: pointer;
     color: var(--text);
-    background: var(--glass-strong);
-    border: 1px solid var(--glass-b);
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-top-color: rgba(255, 255, 255, 0.36);
+    box-shadow: 0 4px 12px rgba(5, 0, 20, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.24);
     transition: transform .12s, box-shadow .12s, background .12s;
   }
   .btn:active { transform: scale(0.97); }
   .btn-primary {
-    background: linear-gradient(135deg, var(--p), var(--pd));
-    border-color: rgba(255,255,255,0.22);
-    box-shadow: 0 8px 22px rgba(139,92,246,0.45), inset 0 1px 0 rgba(255,255,255,0.3);
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.85), rgba(91, 33, 182, 0.9));
+    border: 1px solid rgba(221, 214, 254, 0.45);
+    box-shadow: 0 6px 18px rgba(139, 92, 246, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.38);
   }
   .btn-danger { color: var(--danger); background: rgba(251,113,133,0.1); border-color: rgba(251,113,133,0.35); }
   .btn-ok { color: var(--ok); background: rgba(52,211,153,0.12); border-color: rgba(52,211,153,0.35); }
@@ -345,9 +352,8 @@
     cursor: pointer;
     min-width: 0;
   }
-  .series-continue-card {
-    margin-bottom: 16px;
-  }
+  .series-continue-card { margin-bottom: 16px; }
+  .live-continue-card { margin-top: 0; }
   .cw-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
   .cw-thumb {
     width: 54px; height: 54px; border-radius: 15px; overflow: hidden; flex-shrink: 0;
@@ -367,6 +373,28 @@
   }
   .play-btn svg { width: 18px; height: 18px; fill: #fff; }
 
+  .live-badge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    background: rgba(251, 113, 133, 0.12);
+    border: 1px solid rgba(251, 113, 133, 0.24);
+    color: #f3c6d0;
+    width: fit-content;
+    margin-bottom: 3px;
+  }
+  .live-badge-pill::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #fb7185;
+  }
+
   .seg {
     display: flex; gap: 6px; padding: 4px; border-radius: 14px;
     background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.08); min-width: 0;
@@ -380,46 +408,275 @@
     color: #fff; background: linear-gradient(135deg, var(--p), var(--pd));
     box-shadow: 0 4px 14px rgba(139,92,246,0.45);
   }
-  .tabs { margin-bottom: 14px; width: 100%; }
-  .channel-cat-tabs {
-    display: flex;
-    gap: 8px;
-    padding: 5px;
-    border-radius: 16px;
-    background: rgba(0,0,0,0.28);
-    border: 1px solid rgba(255,255,255,0.08);
-    margin-bottom: 14px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .channel-cat-tabs::-webkit-scrollbar { display: none; }
-  .channel-cat-tabs .cat-tab {
-    flex: 0 0 auto;
-    padding: 8px 14px;
-    border-radius: 11px;
-    cursor: pointer;
-    font-size: 13px;
-    font-weight: 700;
-    background: transparent;
-    border: 1px solid transparent;
-    color: var(--muted);
-    white-space: nowrap;
-  }
-  .channel-cat-tabs .cat-tab.active {
-    color: #fff;
-    background: linear-gradient(135deg, var(--p), var(--pd));
-    box-shadow: 0 4px 14px rgba(139,92,246,0.45);
-  }
+  .seasons-tabs { margin-bottom: 14px; width: 100%; flex-wrap: wrap; }
 
   .empty-note { color: var(--muted); text-align: center; padding: 24px 10px; font-size: 14px; line-height: 1.7; }
 
   .channels-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 16px 0 12px; }
   .channels-header h2 { margin: 0; flex: 1; }
+
+  .search-input-box {
+    position: relative;
+    width: 100%;
+    margin-bottom: 14px;
+  }
   .search {
     width: 100%; padding: 12px 16px; border-radius: 16px; color: var(--text); font-size: 15px; margin-bottom: 14px;
-    background: var(--glass); border: 1px solid var(--glass-b);
+    background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.22);
+    border-top-color: rgba(255, 255, 255, 0.34);
+    box-shadow: 0 10px 28px rgba(6, 0, 22, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28);
   }
   .search::placeholder { color: var(--muted); }
+  .search-input-box .search {
+    margin-bottom: 0 !important;
+    padding-inline-end: 42px;
+  }
+  .search-clear-btn {
+    position: absolute;
+    inset-inline-end: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Home Screen Layout */
+  #homeView {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-top: 12px;
+  }
+  #homeView .banner-carousel,
+  #homeView .ios-pill-bar,
+  #homeView .spotlight-card,
+  #homeView .matches-strip-box,
+  #homeView .live-continue-card,
+  #homeView .section-head {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+  }
+  #homeView #favoritesSection {
+    display: none !important;
+  }
+  #homeView .glass,
+  #homeView .ch-item,
+  #homeView .match-glass-card {
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.048) 0%, rgba(255, 255, 255, 0.016) 100%) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    border-top-color: rgba(255, 255, 255, 0.24) !important;
+    box-shadow: 0 12px 28px rgba(4, 1, 14, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+  }
+
+  .ios-pill-bar {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 12px 0 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ios-pill-bar::-webkit-scrollbar { display: none; }
+  .ios-pill-btn {
+    flex: 0 0 auto;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #d6cfe8;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    cursor: pointer;
+    transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease;
+  }
+  .ios-pill-btn:active { transform: scale(0.96); }
+  .ios-pill-btn.active {
+    background: rgba(124, 92, 214, 0.42);
+    border-color: rgba(196, 181, 253, 0.32);
+    color: #f5f3ff;
+    box-shadow: 0 4px 14px rgba(40, 18, 95, 0.28);
+  }
+
+  .spotlight-card {
+    position: relative;
+    border-radius: 26px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-top-color: rgba(255, 255, 255, 0.26);
+    box-shadow: 0 14px 32px rgba(4, 1, 14, 0.42);
+    max-width: 520px;
+    width: 100%;
+    align-self: center;
+  }
+  .spotlight-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    max-height: 440px;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 25%, rgba(167, 139, 250, 0.28), rgba(11, 6, 24, 0.95));
+  }
+  .spotlight-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .spotlight-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to top,
+      rgba(11, 6, 24, 0.95) 0%,
+      rgba(11, 6, 24, 0.55) 42%,
+      rgba(11, 6, 24, 0.08) 100%
+    );
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 18px 16px 16px;
+    gap: 10px;
+  }
+  .spotlight-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #e9e4f8;
+    background: rgba(124, 92, 214, 0.24);
+    border: 1px solid rgba(221, 214, 254, 0.22);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+  .spotlight-title {
+    font-size: clamp(22px, 5vw, 30px);
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    color: #fff;
+    line-height: 1.15;
+  }
+  .spotlight-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .spotlight-watch-btn {
+    flex: 1;
+    padding: 12px 18px;
+    border-radius: 16px;
+    font-size: 14px;
+    font-weight: 800;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    -webkit-backdrop-filter: blur(24px) saturate(200%);
+    backdrop-filter: blur(24px) saturate(200%);
+    box-shadow: 0 10px 28px rgba(4, 0, 18, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .spotlight-plus-btn {
+    width: 46px;
+    height: 46px;
+    border-radius: 16px;
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    -webkit-backdrop-filter: blur(24px) saturate(190%);
+    backdrop-filter: blur(24px) saturate(190%);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.34);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .matches-strip-box {
+    border-radius: 22px;
+    padding: 14px;
+  }
+  .matches-track {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(255px, 285px);
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .matches-track::-webkit-scrollbar { display: none; }
+  .match-glass-card {
+    border-radius: 20px;
+    padding: 14px;
+    background: linear-gradient(145deg, rgba(30, 17, 62, 0.82), rgba(15, 8, 34, 0.9));
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-top-color: rgba(255, 255, 255, 0.32);
+    box-shadow: 0 12px 30px rgba(4, 0, 18, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.28);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+  }
+  .match-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--p3);
+  }
+  .match-live-pill {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    color: #fff;
+    background: rgba(139, 92, 246, 0.45);
+    border: 1px solid rgba(221, 214, 254, 0.4);
+  }
+  .match-ch-name {
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .match-watch-bar {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 13px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    text-align: center;
+  }
 
   .fav-section {
     margin-bottom: 16px;
@@ -460,25 +717,95 @@
     border-color: rgba(251,191,36,0.5);
   }
 
+  .rails-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+  .rail-section {
+    border-radius: 24px;
+    padding: 14px !important;
+  }
+  .rail-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .rail-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .rail-title-wrap h3 {
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rail-count {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #cfc6ea;
+  }
+  .rail-track {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(148px, 168px);
+    gap: 11px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .rail-track::-webkit-scrollbar { display: none; }
+  .rail-track .ch-item {
+    scroll-snap-align: start;
+  }
+
   .channels-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px; }
   body.compact .channels-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .channels-grid > .ch-item {
+    content-visibility: auto;
+    contain-intrinsic-size: 175px 170px;
+  }
   .ch-item {
     position: relative;
-    padding: 12px;
-    border-radius: 18px;
+    padding: 11px;
+    border-radius: 22px;
     cursor: pointer;
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 10px;
+    gap: 9px;
     min-width: 0;
+    background: linear-gradient(160deg, rgba(30, 17, 62, 0.78) 0%, rgba(15, 8, 34, 0.88) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-top-color: rgba(255, 255, 255, 0.3);
+    transition: transform 0.12s ease;
   }
+  .ch-item:hover {
+    transform: translateY(-2px);
+    border-color: rgba(221, 214, 254, 0.55);
+  }
+  .ch-item:active { transform: scale(0.97); }
   .ch-logo-box {
+    position: relative;
     width: 100%;
-    height: 112px;
-    border-radius: 14px;
-    background: rgba(0,0,0,0.34);
-    border: 1px solid rgba(255,255,255,0.1);
+    height: 106px;
+    border-radius: 16px;
+    background: rgba(10, 5, 24, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.14);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -490,6 +817,45 @@
   }
   body.compact .ch-logo-box { height: 88px; font-size: 18px; }
   .ch-logo-box img { width: 100%; height: 100%; object-fit: contain; padding: 8px; display: block; }
+  .ch-live-tag {
+    position: absolute;
+    top: 7px;
+    inset-inline-start: 7px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    color: #fff;
+    background: rgba(11, 6, 24, 0.52);
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .ch-live-tag::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #34d399;
+  }
+  .ch-cat-tag {
+    position: absolute;
+    bottom: 7px;
+    inset-inline-end: 7px;
+    padding: 2px 7px;
+    border-radius: 8px;
+    font-size: 9px;
+    font-weight: 700;
+    color: #cfc6ea;
+    background: rgba(20, 10, 44, 0.58);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
   .ch-footer {
     display: flex;
     align-items: center;
@@ -514,9 +880,8 @@
     gap: 14px; width: 100%; margin-bottom: 18px;
   }
   .series-card { border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; cursor: pointer; }
-  .series-poster, .ch-logo-box { position: relative; }
-  .tmdb-rating-badge { display: none !important; }
   .series-poster {
+    position: relative;
     width: 100%; aspect-ratio: 3 / 4;
     background: linear-gradient(135deg, rgba(91,33,182,0.55), rgba(11,6,24,0.95));
     display: flex; align-items: center; justify-content: center; overflow: hidden;
@@ -531,7 +896,6 @@
   }
   .series-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
   .series-detail-head h3 { font-size: 18px; font-weight: 800; min-width: 0; flex: 1; }
-  .seasons-tabs { margin-bottom: 14px; width: 100%; flex-wrap: wrap; }
 
   .episodes-grid {
     display: grid;
@@ -741,7 +1105,14 @@
     position: fixed; left: 50%; bottom: calc(16px + var(--safe-bottom)); transform: translateX(-50%);
     z-index: 20; width: calc(100% - 24px - var(--safe-left) - var(--safe-right)); max-width: 640px;
     height: 64px; border-radius: 22px; padding: 5px; display: flex; gap: 4px;
-    background: rgba(20,10,44,0.85);
+    background: rgba(20, 10, 44, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-top-color: rgba(255, 255, 255, 0.42);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    box-shadow:
+      0 14px 34px rgba(3, 0, 14, 0.55),
+      inset 0 1px 1px rgba(255, 255, 255, 0.32);
   }
   .nav-btn {
     flex: 1 1 0; min-width: 0; border-radius: 17px; cursor: pointer; color: var(--muted);
@@ -761,15 +1132,19 @@
     background: rgba(6,2,16,0.85); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   }
   .gate-modal { z-index: 80; }
-  .gate-box {
+  .pwa-install-modal { z-index: 85; }
+  .gate-box, .pwa-install-box {
     border-radius: 26px;
     padding: 24px 20px;
     width: 100%;
     max-width: 440px;
-    background: rgba(26, 13, 56, 0.96);
-    border: 1px solid rgba(196, 181, 253, 0.32);
+    background: rgba(24, 12, 54, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    border-top-color: rgba(255, 255, 255, 0.44);
+    -webkit-backdrop-filter: blur(22px);
+    backdrop-filter: blur(22px);
     text-align: center;
-    box-shadow: 0 18px 46px rgba(5, 1, 16, 0.75);
+    box-shadow: 0 20px 50px rgba(2, 0, 12, 0.72);
   }
   .gate-msg {
     font-size: 16px;
@@ -809,530 +1184,7 @@
     border-radius: 13px;
   }
 
-  .modal-box { border-radius: 26px; padding: 22px; width: 100%; max-width: 480px; background: rgba(30,16,62,0.92); max-height: 90dvh; overflow-y: auto; }
-  .modal-box h3 { font-size: 19px; margin-bottom: 10px; }
-  .modal-box input[type=text], .modal-box input[type=file] {
-    width: 100%; padding: 12px 14px; margin: 8px 0; border-radius: 14px; color: var(--text); font-size: 14px;
-    background: rgba(0,0,0,0.35); border: 1px solid var(--glass-b);
-  }
-  .or-line { text-align: center; color: var(--muted); margin: 8px 0; font-size: 13px; }
-  .status-msg { font-size: 13px; color: #fde68a; margin: 8px 0; text-align: center; min-height: 18px; }
-  .modal-actions { display: flex; gap: 10px; margin-top: 10px; }
-  .modal-actions .btn { flex: 1; }
-
-  .player-box { width: 100%; max-width: 1040px; border-radius: 24px; padding: 14px; background: rgba(24,12,52,0.88); max-height: 94dvh; overflow-y: auto; }
-  .player-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
-  .p-title { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
-  .p-title strong { font-size: clamp(14px, 2vw, 17px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .live-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 10px var(--danger); flex-shrink: 0; }
-  .video-wrap { position: relative; width: 100%; }
-  video { width: 100%; border-radius: 18px; background: #000; max-height: 62dvh; display: block; }
-  .buffer-badge {
-    position: absolute; top: 12px; left: 12px; padding: 6px 12px; border-radius: 20px;
-    font-size: 12px; font-weight: 600; background: rgba(20,10,44,0.8); border: 1px solid var(--glass-b); color: var(--p3);
-  }
-  .player-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
-  .player-controls input[type=range] { flex: 1 1 110px; min-width: 90px; max-width: 220px; }
-  .player-controls select {
-    padding: 9px 12px; border-radius: 12px; color: var(--text); font-size: 13px; font-weight: 600;
-    background: var(--glass-strong); border: 1px solid var(--glass-b);
-  }
-  .player-controls select option { background: #1b0f3a; color: #fff; }
-  .player-info { color: var(--muted); font-size: 12px; margin-top: 10px; min-height: 16px; }
-  .player-warn { color: #fde68a; font-size: 12px; margin-top: 4px; }
-  .player-error { color: var(--danger); font-size: 13px; margin-top: 6px; }
-
-  
-  /* ================= iOS Liquid Glass + Modern Streaming Layout (Palette Preserved) ================= */
-  .glass {
-    background: rgba(255, 255, 255, 0.055);
-    border: 1px solid rgba(255, 255, 255, 0.19);
-    border-top-color: rgba(255, 255, 255, 0.36);
-    -webkit-backdrop-filter: blur(34px) saturate(210%) contrast(1.06);
-    backdrop-filter: blur(34px) saturate(210%) contrast(1.06);
-    box-shadow:
-      0 18px 44px rgba(4, 0, 18, 0.52),
-      inset 0 1px 1px rgba(255, 255, 255, 0.32),
-      inset 0 -1px 0 rgba(196, 181, 253, 0.14);
-  }
-
-  header {
-    background: rgba(11, 6, 24, 0.42);
-    -webkit-backdrop-filter: blur(32px) saturate(200%);
-    backdrop-filter: blur(32px) saturate(200%);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow: 0 10px 30px rgba(4, 0, 18, 0.36), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
-  }
-
-  .bottom-nav {
-    background: rgba(22, 11, 48, 0.56);
-    border: 1px solid rgba(255, 255, 255, 0.24);
-    border-top-color: rgba(255, 255, 255, 0.42);
-    -webkit-backdrop-filter: blur(36px) saturate(215%);
-    backdrop-filter: blur(36px) saturate(215%);
-    box-shadow:
-      0 20px 48px rgba(3, 0, 14, 0.65),
-      inset 0 1px 1.5px rgba(255, 255, 255, 0.36);
-  }
-
-  .music-top-btn, .btn {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-top-color: rgba(255, 255, 255, 0.35);
-    -webkit-backdrop-filter: blur(22px) saturate(185%);
-    backdrop-filter: blur(22px) saturate(185%);
-    box-shadow: 0 8px 22px rgba(5, 0, 20, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.26);
-  }
-
-  .btn-primary {
-    background: linear-gradient(135deg, rgba(167, 139, 250, 0.88), rgba(91, 33, 182, 0.9));
-    border: 1px solid rgba(221, 214, 254, 0.45);
-    box-shadow: 0 10px 28px rgba(139, 92, 246, 0.48), inset 0 1px 1px rgba(255, 255, 255, 0.45);
-  }
-
-  /* Pill Filter Chips Bar (like Al-Manasa: TV, Matches, Movies, Shows, Kids) */
-  .ios-pill-bar {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    padding: 12px 0 4px;
-    scrollbar-width: none;
-  }
-  .ios-pill-bar::-webkit-scrollbar { display: none; }
-  .ios-pill-btn {
-    flex: 0 0 auto;
-    padding: 8px 16px;
-    border-radius: 999px;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--text);
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    -webkit-backdrop-filter: blur(24px) saturate(190%);
-    backdrop-filter: blur(24px) saturate(190%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
-    cursor: pointer;
-    transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease;
-  }
-  .ios-pill-btn:active { transform: scale(0.96); }
-  .ios-pill-btn.active {
-    background: linear-gradient(135deg, rgba(167, 139, 250, 0.88), rgba(91, 33, 182, 0.92));
-    border-color: rgba(233, 213, 255, 0.55);
-    color: #fff;
-    box-shadow: 0 8px 22px rgba(139, 92, 246, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.4);
-  }
-
-  /* Featured Spotlight Poster Card (like Al-Manasa Hero Poster + Watch Now + Plus) */
-  .spotlight-card {
-    position: relative;
-    margin-top: 12px;
-    border-radius: 26px;
-    overflow: hidden;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    border-top-color: rgba(255, 255, 255, 0.38);
-    
-    box-shadow: 0 22px 54px rgba(4, 0, 18, 0.68), inset 0 1px 1px rgba(255, 255, 255, 0.32);
-  }
-  .spotlight-media {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 4 / 5;
-    max-height: 460px;
-    overflow: hidden;
-    background: radial-gradient(circle at 50% 25%, rgba(167, 139, 250, 0.28), rgba(11, 6, 24, 0.95));
-  }
-  .spotlight-media img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-  .spotlight-scrim {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      to top,
-      rgba(11, 6, 24, 0.95) 0%,
-      rgba(11, 6, 24, 0.55) 42%,
-      rgba(11, 6, 24, 0.08) 100%
-    );
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    padding: 18px 16px 16px;
-    gap: 10px;
-  }
-  .spotlight-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    width: fit-content;
-    padding: 4px 11px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 800;
-    color: #fff;
-    background: rgba(139, 92, 246, 0.35);
-    border: 1px solid rgba(221, 214, 254, 0.35);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
-  }
-  .spotlight-title {
-    font-size: clamp(22px, 5vw, 30px);
-    font-weight: 900;
-    letter-spacing: 0.4px;
-    color: #fff;
-    line-height: 1.15;
-  }
-  .spotlight-meta {
-    font-size: 12px;
-    color: var(--p3);
-    font-weight: 600;
-  }
-  .spotlight-actions {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 4px;
-  }
-  .spotlight-watch-btn {
-    flex: 1;
-    padding: 12px 18px;
-    border-radius: 16px;
-    font-size: 14px;
-    font-weight: 800;
-    color: #fff;
-    background: rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.32);
-    -webkit-backdrop-filter: blur(24px) saturate(200%);
-    backdrop-filter: blur(24px) saturate(200%);
-    box-shadow: 0 10px 28px rgba(4, 0, 18, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.4);
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-  }
-  .spotlight-plus-btn {
-    width: 46px;
-    height: 46px;
-    border-radius: 16px;
-    font-size: 22px;
-    font-weight: 700;
-    color: #fff;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.26);
-    -webkit-backdrop-filter: blur(24px) saturate(190%);
-    backdrop-filter: blur(24px) saturate(190%);
-    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.34);
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  /* Live Matches Strip (inspired by Matches card in screenshot) */
-  .matches-strip-box {
-    margin-top: 16px;
-    border-radius: 22px;
-    padding: 14px;
-  }
-  .matches-track {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(255px, 285px);
-    gap: 12px;
-    overflow-x: auto;
-    padding-bottom: 4px;
-    scrollbar-width: none;
-  }
-  .matches-track::-webkit-scrollbar { display: none; }
-  .match-glass-card {
-    border-radius: 20px;
-    padding: 14px;
-    background: rgba(255, 255, 255, 0.055);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-top-color: rgba(255, 255, 255, 0.34);
-    
-    box-shadow: 0 12px 30px rgba(4, 0, 18, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.28);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 12px;
-    cursor: pointer;
-  }
-  .match-top-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--p3);
-  }
-  .match-live-pill {
-    padding: 3px 9px;
-    border-radius: 999px;
-    font-size: 10px;
-    font-weight: 800;
-    color: #fff;
-    background: rgba(139, 92, 246, 0.45);
-    border: 1px solid rgba(221, 214, 254, 0.4);
-  }
-  .match-ch-name {
-    font-size: 15px;
-    font-weight: 800;
-    color: #fff;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .match-watch-bar {
-    width: 100%;
-    padding: 9px 12px;
-    border-radius: 13px;
-    font-size: 12px;
-    font-weight: 800;
-    color: #fff;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.24);
-    text-align: center;
-  }
-
-  /* Quick Portal Shortcuts on Home */
-  .quick-hub-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-    margin-top: 14px;
-  }
-  .quick-hub-card {
-    border-radius: 18px;
-    padding: 12px 8px;
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    text-align: center;
-    color: var(--text);
-    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-  }
-  .quick-hub-card:hover {
-    transform: translateY(-2px);
-    border-color: rgba(221, 214, 254, 0.55);
-  }
-  .quick-hub-card:active { transform: scale(0.96); }
-  .quick-hub-icon {
-    width: 38px;
-    height: 38px;
-    border-radius: 13px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 18px;
-    background: rgba(167, 139, 250, 0.22);
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  }
-  .quick-hub-title {
-    font-size: 12px;
-    font-weight: 800;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 100%;
-  }
-
-  /* Live Channel Continue Watching Card */
-  .live-continue-card {
-    margin-top: 14px;
-  }
-  .live-badge-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 3px 9px;
-    border-radius: 999px;
-    font-size: 10px;
-    font-weight: 800;
-    background: rgba(251, 113, 133, 0.22);
-    border: 1px solid rgba(251, 113, 133, 0.45);
-    color: #fecdd3;
-    width: fit-content;
-    margin-bottom: 3px;
-  }
-  .live-badge-pill::before {
-    content: "";
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #fb7185;
-    box-shadow: 0 0 8px #fb7185;
-  }
-
-  /* Category Horizontal Rails */
-  .rails-wrapper {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-    margin-bottom: 18px;
-  }
-  .rail-section {
-    border-radius: 24px;
-    padding: 14px;
-  }
-  .rail-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 12px;
-  }
-  .rail-title-wrap {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-  .rail-title-wrap h3 {
-    font-size: 15px;
-    font-weight: 800;
-    color: #fff;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .rail-count {
-    font-size: 11px;
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    color: var(--p3);
-  }
-  .rail-track {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(148px, 168px);
-    gap: 11px;
-    overflow-x: auto;
-    padding-bottom: 4px;
-    scroll-snap-type: x proximity;
-    scrollbar-width: none;
-  }
-  .rail-track::-webkit-scrollbar { display: none; }
-  .rail-track .ch-item {
-    scroll-snap-align: start;
-  }
-
-  /* Upgraded iOS Glass Channel Cards */
-  .ch-item {
-    position: relative;
-    padding: 11px;
-    border-radius: 22px;
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 9px;
-    min-width: 0;
-    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
-  }
-  .ch-item:hover {
-    transform: translateY(-3px);
-    border-color: rgba(221, 214, 254, 0.55);
-    box-shadow: 0 18px 40px rgba(139, 92, 246, 0.3), inset 0 1px 1.5px rgba(255, 255, 255, 0.42);
-  }
-  .ch-item:active { transform: scale(0.97); }
-  .ch-logo-box {
-    position: relative;
-    width: 100%;
-    height: 106px;
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
-  }
-  .ch-live-tag {
-    position: absolute;
-    top: 7px;
-    inset-inline-start: 7px;
-    padding: 2px 7px;
-    border-radius: 999px;
-    font-size: 9px;
-    font-weight: 800;
-    letter-spacing: 0.4px;
-    color: #fff;
-    background: rgba(11, 6, 24, 0.52);
-    border: 1px solid rgba(255, 255, 255, 0.26);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .ch-live-tag::before {
-    content: "";
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: #34d399;
-    box-shadow: 0 0 6px #34d399;
-  }
-  .ch-cat-tag {
-    position: absolute;
-    bottom: 7px;
-    inset-inline-end: 7px;
-    padding: 2px 7px;
-    border-radius: 8px;
-    font-size: 9px;
-    font-weight: 700;
-    color: var(--p3);
-    background: rgba(20, 10, 44, 0.58);
-    border: 1px solid rgba(221, 214, 254, 0.28);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-  }
-
-  .search {
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    border-top-color: rgba(255, 255, 255, 0.34);
-    
-    box-shadow: 0 10px 28px rgba(6, 0, 22, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  }
-  .channel-cat-tabs {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    
-  }
-
-  .modal-box, .player-box, .gate-box, .pwa-install-box {
-    background: rgba(24, 12, 54, 0.68);
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    border-top-color: rgba(255, 255, 255, 0.44);
-    -webkit-backdrop-filter: blur(38px) saturate(215%);
-    backdrop-filter: blur(38px) saturate(215%);
-    box-shadow: 0 26px 64px rgba(2, 0, 12, 0.78), inset 0 1px 1.5px rgba(255, 255, 255, 0.38);
-  }
-
-  /* PWA Install Prompt Modal */
-  .pwa-install-modal { z-index: 85; }
-  .pwa-install-box {
-    border-radius: 26px;
-    padding: 24px 20px;
-    width: 100%;
-    max-width: 410px;
-    background: rgba(24, 12, 52, 0.96);
-    border: 1px solid rgba(196, 181, 253, 0.35);
-    text-align: center;
-    box-shadow: 0 20px 50px rgba(5, 1, 16, 0.8);
-    animation: pwaPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-  }
+  .pwa-install-box { max-width: 410px; animation: pwaPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
   @keyframes pwaPopIn {
     from { opacity: 0; transform: translateY(14px) scale(0.96); }
     to { opacity: 1; transform: translateY(0) scale(1); }
@@ -1389,282 +1241,62 @@
     font-size: 14px;
   }
 
+  .modal-box { border-radius: 26px; padding: 22px; width: 100%; max-width: 480px; background: rgba(24, 12, 54, 0.94); max-height: 90dvh; overflow-y: auto; }
+  .modal-box h3 { font-size: 19px; margin-bottom: 10px; }
+  .modal-box input[type=text], .modal-box input[type=file] {
+    width: 100%; padding: 12px 14px; margin: 8px 0; border-radius: 14px; color: var(--text); font-size: 14px;
+    background: rgba(0,0,0,0.35); border: 1px solid var(--glass-b);
+  }
+  .or-line { text-align: center; color: var(--muted); margin: 8px 0; font-size: 13px; }
+  .status-msg { font-size: 13px; color: #fde68a; margin: 8px 0; text-align: center; min-height: 18px; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 10px; }
+  .modal-actions .btn { flex: 1; }
+
+  .player-box { width: 100%; max-width: 1040px; border-radius: 24px; padding: 14px; background: rgba(24, 12, 54, 0.94); max-height: 94dvh; overflow-y: auto; }
+  .player-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .p-title { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .p-title strong { font-size: clamp(14px, 2vw, 17px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .live-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 10px var(--danger); flex-shrink: 0; }
+  .video-wrap { position: relative; width: 100%; }
+  video { width: 100%; border-radius: 18px; background: #000; max-height: 62dvh; display: block; }
+  .buffer-badge {
+    position: absolute; top: 12px; left: 12px; padding: 6px 12px; border-radius: 20px;
+    font-size: 12px; font-weight: 600; background: rgba(20,10,44,0.8); border: 1px solid var(--glass-b); color: var(--p3);
+  }
+  .player-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+  .player-controls input[type=range] { flex: 1 1 110px; min-width: 90px; max-width: 220px; }
+  .player-controls select {
+    padding: 9px 12px; border-radius: 12px; color: var(--text); font-size: 13px; font-weight: 600;
+    background: var(--glass-strong); border: 1px solid var(--glass-b);
+  }
+  .player-controls select option { background: #1b0f3a; color: #fff; }
+  .player-info { color: var(--muted); font-size: 12px; margin-top: 10px; min-height: 16px; }
+  .player-warn { color: #fde68a; font-size: 12px; margin-top: 4px; }
+  .player-error { color: var(--danger); font-size: 13px; margin-top: 6px; }
+
   @media (max-width: 600px) {
     .banner-carousel { aspect-ratio: 16 / 9; min-height: 155px; }
+    .spotlight-card { max-width: 100%; }
+    .spotlight-media { aspect-ratio: 3 / 4; max-height: 390px; }
   }
   @media (max-width: 480px) {
     .channels-grid, .series-grid, .episodes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .bottom-nav { height: 60px; border-radius: 20px; }
   }
-
-  /* ===== Perf: no backdrop blur on repeated cards + skip offscreen rendering ===== */
-  .ch-item, .rail-track .ch-item, .match-glass-card, #homeView .ch-item {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-  }
-  .channels-grid > .ch-item {
-    content-visibility: auto;
-    contain-intrinsic-size: 175px 170px;
-  }
-  .ch-item { transition: transform 0.12s ease !important; }
-
-  /* ================= Fast iOS Liquid Glass (GPU Friendly) ================= */
-  .glass {
-    background: linear-gradient(145deg, rgba(28, 16, 58, 0.76) 0%, rgba(16, 9, 36, 0.84) 100%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.18) !important;
-    border-top-color: rgba(255, 255, 255, 0.34) !important;
-    box-shadow:
-      0 10px 26px rgba(4, 0, 18, 0.38),
-      inset 0 1px 1px rgba(255, 255, 255, 0.24) !important;
-  }
-
-  header {
-    background: rgba(11, 6, 24, 0.82) !important;
-    -webkit-backdrop-filter: blur(18px) !important;
-    backdrop-filter: blur(18px) !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
-    box-shadow: 0 6px 20px rgba(4, 0, 18, 0.28) !important;
-  }
-
-  .bottom-nav {
-    background: rgba(20, 10, 44, 0.86) !important;
-    border: 1px solid rgba(255, 255, 255, 0.24) !important;
-    border-top-color: rgba(255, 255, 255, 0.42) !important;
-    -webkit-backdrop-filter: blur(20px) !important;
-    backdrop-filter: blur(20px) !important;
-    box-shadow:
-      0 14px 34px rgba(3, 0, 14, 0.55),
-      inset 0 1px 1px rgba(255, 255, 255, 0.32) !important;
-  }
-
-  .music-top-btn, .btn, .ios-pill-btn {
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)) !important;
-    border: 1px solid rgba(255, 255, 255, 0.2) !important;
-    border-top-color: rgba(255, 255, 255, 0.36) !important;
-    box-shadow: 0 4px 12px rgba(5, 0, 20, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
-  }
-
-  .btn-primary, .ios-pill-btn.active {
-    background: linear-gradient(135deg, rgba(139, 92, 246, 0.85), rgba(91, 33, 182, 0.9)) !important;
-    border: 1px solid rgba(221, 214, 254, 0.45) !important;
-    box-shadow: 0 6px 18px rgba(139, 92, 246, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.38) !important;
-  }
-
-  .ch-item {
-    background: linear-gradient(160deg, rgba(30, 17, 62, 0.78) 0%, rgba(15, 8, 34, 0.88) 100%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.16) !important;
-    border-top-color: rgba(255, 255, 255, 0.3) !important;
-  }
-
-  .ch-logo-box {
-    background: rgba(10, 5, 24, 0.55) !important;
-    border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  }
-
-  .match-glass-card {
-    background: linear-gradient(145deg, rgba(30, 17, 62, 0.82), rgba(15, 8, 34, 0.9)) !important;
-    border: 1px solid rgba(255, 255, 255, 0.18) !important;
-    border-top-color: rgba(255, 255, 255, 0.32) !important;
-  }
-
-  .modal-box, .player-box, .gate-box, .pwa-install-box {
-    background: rgba(24, 12, 54, 0.94) !important;
-    border: 1px solid rgba(255, 255, 255, 0.26) !important;
-    border-top-color: rgba(255, 255, 255, 0.44) !important;
-    -webkit-backdrop-filter: blur(22px) !important;
-    backdrop-filter: blur(22px) !important;
-    box-shadow: 0 20px 50px rgba(2, 0, 12, 0.72) !important;
-  }
-
-  /* Clean & Organized Home Screen */
-  #homeView {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding-top: 12px;
-  }
-  #homeView .banner-carousel,
-  #homeView .ios-pill-bar,
-  #homeView .spotlight-card,
-  #homeView .matches-strip-box,
-  #homeView .live-continue-card,
-  #homeView .section-head {
-    margin-top: 0 !important;
-    margin-bottom: 0 !important;
-  }
-  .home-search-wrap {
-    width: 100%;
-  }
-  .home-search-wrap .search {
-    margin-bottom: 0 !important;
-    border-radius: 18px !important;
-    padding: 12px 16px !important;
-  }
-  .spotlight-card {
-    border-radius: 26px !important;
-    border: 1px solid rgba(255, 255, 255, 0.28) !important;
-    border-top-color: rgba(255, 255, 255, 0.52) !important;
-  }
-  .spotlight-card {
-    border-radius: 26px !important;
-    border: 1px solid rgba(255, 255, 255, 0.28) !important;
-    border-top-color: rgba(255, 255, 255, 0.52) !important;
-    max-width: 520px;
-    width: 100%;
-    align-self: center;
-  }
-  .spotlight-media {
-    aspect-ratio: 3 / 4 !important;
-    max-height: 440px !important;
-  }
-  @media (max-width: 600px) {
-    .spotlight-card {
-      max-width: 100%;
-    }
-    .spotlight-media {
-      aspect-ratio: 3 / 4 !important;
-      max-height: 390px !important;
-    }
-  }
   @media (min-width: 900px) {
-    .container {
-      max-width: 1280px;
-      padding: 0 24px;
-    }
-    .channels-grid {
-      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-      gap: 14px;
-    }
-    .series-grid {
-      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
-      gap: 16px;
-    }
-    .episodes-grid {
-      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-      gap: 14px;
-    }
+    .container { max-width: 1280px; padding: 0 24px; }
+    .channels-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+    .series-grid { grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 16px; }
+    .episodes-grid { grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 14px; }
   }
   @media (max-width: 360px) {
-    .channels-grid, .series-grid, .episodes-grid {
-      grid-template-columns: 1fr;
-      gap: 10px;
-    }
-    .ios-pill-btn {
-      padding: 7px 12px;
-      font-size: 12px;
-    }
+    .channels-grid, .series-grid, .episodes-grid { grid-template-columns: 1fr; gap: 10px; }
+    .ios-pill-btn { padding: 7px 12px; font-size: 12px; }
   }
   @media (orientation: landscape) and (max-height: 520px) {
-    video {
-      max-height: 76dvh !important;
-    }
-    .player-box {
-      padding: 10px !important;
-      max-height: 96dvh !important;
-    }
+    video { max-height: 76dvh; }
+    .player-box { padding: 10px; max-height: 96dvh; }
   }
-  /* UX Enhancements: Smooth touch scrolling, clear search button, keyboard/TV focus */
-  .rail-track, .matches-track, .ios-pill-bar, .channel-cat-tabs {
-    -webkit-overflow-scrolling: touch;
-  }
-  .search-clear-btn {
-    position: absolute;
-    inset-inline-end: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    border: 1px solid rgba(255,255,255,0.22);
-    background: rgba(255,255,255,0.12);
-    color: #fff;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .search-input-box {
-    position: relative;
-    width: 100%;
-    margin-bottom: 14px;
-  }
-  .search-input-box .search {
-    margin-bottom: 0 !important;
-    padding-inline-end: 42px;
-  }
-  #homeView #favoritesSection {
-    display: none !important;
-  }
-  .rail-section {
-    padding: 14px !important;
-    border-radius: 24px !important;
-  }
-
-
-  /* Softened / Muted Palette for Home & UI */
-  body {
-    background:
-      radial-gradient(900px 520px at 8% -5%, rgba(124,58,237,0.22), transparent 62%),
-      radial-gradient(800px 520px at 100% 0%, rgba(168,85,247,0.14), transparent 58%),
-      radial-gradient(760px 620px at 50% 112%, rgba(91,33,182,0.20), transparent 62%),
-      #0c0816 !important;
-  }
-  #homeView .glass,
-  #homeView .ch-item,
-  #homeView .match-glass-card {
-    background: linear-gradient(155deg, rgba(255, 255, 255, 0.048) 0%, rgba(255, 255, 255, 0.016) 100%) !important;
-    border-color: rgba(255, 255, 255, 0.14) !important;
-    border-top-color: rgba(255, 255, 255, 0.24) !important;
-    box-shadow: 0 12px 28px rgba(4, 1, 14, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
-  }
-  #homeView .ios-pill-btn {
-    background: rgba(255, 255, 255, 0.04) !important;
-    border-color: rgba(255, 255, 255, 0.14) !important;
-    color: #d6cfe8 !important;
-    box-shadow: none !important;
-  }
-  #homeView .ios-pill-btn.active,
-  #homeView .btn-primary {
-    background: rgba(124, 92, 214, 0.42) !important;
-    border-color: rgba(196, 181, 253, 0.32) !important;
-    color: #f5f3ff !important;
-    box-shadow: 0 4px 14px rgba(40, 18, 95, 0.28) !important;
-  }
-  #homeView .spotlight-card {
-    border-color: rgba(255, 255, 255, 0.16) !important;
-    border-top-color: rgba(255, 255, 255, 0.26) !important;
-    box-shadow: 0 14px 32px rgba(4, 1, 14, 0.42) !important;
-  }
-  #homeView .spotlight-tag {
-    background: rgba(124, 92, 214, 0.24) !important;
-    border-color: rgba(221, 214, 254, 0.22) !important;
-    color: #e9e4f8 !important;
-  }
-  #homeView .ch-live-tag::before,
-  #homeView .live-badge-pill::before {
-    box-shadow: none !important;
-  }
-  #homeView .live-badge-pill {
-    background: rgba(251, 113, 133, 0.12) !important;
-    border-color: rgba(251, 113, 133, 0.24) !important;
-    color: #f3c6d0 !important;
-  }
-  #homeView .rail-count,
-  #homeView .ch-cat-tag {
-    background: rgba(255, 255, 255, 0.06) !important;
-    border-color: rgba(255, 255, 255, 0.14) !important;
-    color: #cfc6ea !important;
-  }
-
-
-  /* ================= Subtle Elastic Overscroll Stretch at Top/Bottom Edges ================= */
-  .elastic-stretch-layer {
-    will-change: transform;
-    transform-origin: center center;
-  }
-
 </style>
 </head>
 <body>
@@ -1694,9 +1326,8 @@
   </div>
 </header>
 
-<!-- HOME (Clean & Organized Liquid Glass Layout) -->
+<!-- HOME -->
 <div class="container" id="homeView">
-  <!-- 1. Category Filter Pills -->
   <div class="ios-pill-bar" id="iosHomePillBar" role="tablist">
     <button type="button" class="ios-pill-btn active focusable" data-pill="all" onclick="applyHomePillFilter('all', this)">الكل</button>
     <button type="button" class="ios-pill-btn focusable" data-pill="iraqi" onclick="applyHomePillFilter('iraqi', this)">القنوات العراقية</button>
@@ -1707,7 +1338,6 @@
     <button type="button" class="ios-pill-btn focusable" data-pill="news" onclick="applyHomePillFilter('news', this)">الأخبار</button>
   </div>
 
-  <!-- 2. Hero Banner Carousel (if admin added banners) OR Featured Spotlight -->
   <div class="banner-carousel glass hidden" id="heroCarouselBox">
     <div class="banner-track" id="bannerTrack"></div>
     <button type="button" class="banner-nav-btn prev" id="prevBannerBtn" onclick="stepBannerSlide(-1)" aria-label="السابق">‹</button>
@@ -1729,7 +1359,6 @@
     </div>
   </div>
 
-  <!-- 3. Continue Watching Last Live Channel (only when history exists) -->
   <div class="continue-card live-continue-card glass focusable hidden" tabindex="0" id="channelContinueCard" onclick="resumeLastPlayedChannel()">
     <div class="cw-left">
       <div class="cw-thumb" id="ccwThumb">TV</div>
@@ -1742,7 +1371,6 @@
     <div class="play-btn"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></div>
   </div>
 
-  <!-- 4. Organized Channels Section -->
   <div class="section-head" id="homeChannelsHead">
     <h2 id="homeChannelsTitle">القنوات</h2>
     <div style="display:flex;gap:8px;align-items:center;">
@@ -1760,9 +1388,6 @@
     <button class="btn focusable" id="backBtn" onclick="switchTab('home')">← رجوع</button>
   </div>
   <div id="sharedChannelsPanel">
-
-
-
     <div class="search-input-box">
       <input type="text" id="searchInput" class="search focusable" placeholder="ابحث عن قناة..." oninput="onSearchInputChanged()">
       <button type="button" class="search-clear-btn hidden" id="clearSearchBtn" onclick="clearChannelSearch()" aria-label="مسح البحث">✕</button>
@@ -1856,7 +1481,7 @@
     </div>
 
     <div id="adminPublishSection">
-            <div class="admin-card glass">
+      <div class="admin-card glass">
         <h3 style="margin-bottom:8px;">أيقونة التطبيق عند الإضافة للشاشة الرئيسية</h3>
         <p style="color:var(--muted);font-size:12px;margin-bottom:8px;">يمكنك وضع رابط صورة مخصصة لأيقونة التطبيق على الشاشة الرئيسية (أو تركها على أيقونة VOLT الافتراضية).</p>
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
@@ -2014,7 +1639,7 @@
   </div>
 </div>
 
-<!-- Share Gate Modal (Max 3 Playback Prompts, No Counter, No Cancel) -->
+<!-- Share Gate Modal -->
 <div class="modal gate-modal" id="shareGateModal" role="dialog" aria-modal="true" aria-labelledby="shareGateMsg">
   <div class="gate-box">
     <p class="gate-msg" id="shareGateMsg">شارك الموقع مع اهلك او اصدقائك في واتساب او انستغرام او تليكرام او فيسبوك</p>
@@ -2111,7 +1736,7 @@
   function cleanSearchTitleForTmdb(rawTitle) {
     return String(rawTitle || '')
       .replace(/\[.*?\]|\(.*?\)/g, ' ')
-      .replace(/(HD|FHD|4K|UHD|SD|LIVE|TV|AR|EN|VIP|BEIN|MBC|OSN|ROTANA)/gi, ' ')
+      .replace(/\b(HD|FHD|4K|UHD|SD|LIVE|TV|AR|EN|VIP|BEIN|MBC|OSN|ROTANA)\b/gi, ' ')
       .replace(/[-_|•:]+/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
@@ -2152,7 +1777,6 @@
         id: first.id,
         mediaType: first.media_type || preferredType,
         title: first.name || first.title || cleaned,
-
         posterUrl: first.poster_path ? `${TMDB_IMG_BASE}${first.poster_path}` : null,
         backdropUrl: first.backdrop_path ? `https://image.tmdb.org/t/p/w1280${first.backdrop_path}` : null,
         overview: first.overview || ''
@@ -2165,17 +1789,6 @@
     }
   }
 
-  function appendTmdbRatingBadge(container, rating) {
-    if (!container || !rating) return;
-    const old = container.querySelector('.tmdb-rating-badge');
-    if (old) old.remove();
-    const badge = document.createElement('span');
-    badge.className = 'tmdb-rating-badge';
-    badge.textContent = `★ ${rating}`;
-    container.appendChild(badge);
-  }
-
-  
   /* ================= PWA Add to Home Screen & App Icon ================= */
   const PWA_ICON_STORAGE_KEY = 'volt_pwa_app_icon_v1';
   const PWA_PROMPT_DISMISSED_KEY = 'volt_pwa_prompt_dismissed_v1';
@@ -2203,14 +1816,12 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 512, 512);
 
-      // Subtle inner glow
       const radial = ctx.createRadialGradient(256, 200, 30, 256, 256, 260);
       radial.addColorStop(0, 'rgba(255,255,255,0.24)');
       radial.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = radial;
       ctx.fillRect(0, 0, 512, 512);
 
-      // Lightning bolt icon (VOLT)
       ctx.save();
       ctx.shadowColor = 'rgba(0,0,0,0.35)';
       ctx.shadowBlur = 24;
@@ -2227,7 +1838,6 @@
       ctx.fill();
       ctx.restore();
 
-      // VOLT TV label
       ctx.fillStyle = 'rgba(245, 243, 255, 0.92)';
       ctx.font = '800 34px system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'center';
@@ -2462,7 +2072,7 @@
     if (msg) msg.innerText = 'تمت استعادة أيقونة VOLT الافتراضية.';
   }
 
-  /* ================= Share Gate (Max 3 Playback Prompts) ================= */
+  /* ================= Share Gate ================= */
   const SHARE_SITE_URL = 'https://iptv-woad-ten.vercel.app/';
   const SHARE_PROMPT_TEXT = 'شارك الموقع مع اهلك او اصدقائك في واتساب او انستغرام او تليكرام او فيسبوك';
   const SHARE_DESC_TEXT = 'يمكنك مشاهدة جميع حلقات ليل البنفسج وجميع القنوات الرياضية مجانا';
@@ -3153,9 +2763,9 @@
         try { localStorage.setItem('volt_series_v1', JSON.stringify(seriesList)); } catch (e) {}
         renderSeries();
         renderSeriesContinueCard();
-  renderChannelContinueCard();
-  renderFeaturedSpotlight();
-  renderLiveMatchesStrip();
+        renderChannelContinueCard();
+        renderFeaturedSpotlight();
+        renderLiveMatchesStrip();
         if (selectedSeriesId) {
           const exists = seriesList.some((s) => s.id === selectedSeriesId);
           if (exists) renderSeriesDetail();
@@ -3166,7 +2776,7 @@
     } catch (e) {}
   }
 
-  /* ================= Series Watch History (Continue Watching) ================= */
+  /* ================= Series Watch History ================= */
   const SERIES_LAST_KEY = 'volt_series_last_v1';
   let currentPlayingContext = null;
 
@@ -3472,7 +3082,7 @@
       auto: 'تلقائي', low: 'منخفضة', high: 'عالية', normal: 'عادي', compact: 'مصغر',
       sHist: 'القناة الأخيرة', sHistHint: 'مسح آخر قناة تم تشغيلها.', clear: 'مسح',
       sReset: 'إعادة ضبط الإعدادات', sResetHint: 'استعادة الإعدادات الافتراضية.', reset: 'ضبط',
-      sDelAll: 'إعادة ضبط القنوات الرئيسية', sDelAllHint: 'عادة تحميل قائمة القنوات الرئيسية.', del: 'إعادة ضبط',
+      sDelAll: 'إعادة ضبط القنوات الرئيسية', sDelAllHint: 'إعادة تحميل قائمة القنوات الرئيسية.', del: 'إعادة ضبط',
       addPlaylistTitle: 'إضافة قائمة', addPlaylistHint: 'أضف رابط M3U أو ارفع ملف قناة خاص بك.', addPlaylistBtn: '＋ إضافة قائمة',
       modalTitle: 'إضافة قائمة', plNamePh: 'اسم القائمة', plUrlPh: 'رابط M3U (http://... أو https://...)',
       orLine: '— أو رفع ملف —', cancelBtn: 'إلغاء', saveBtn: 'حفظ وتحميل',
@@ -3622,14 +3232,6 @@
     try { localStorage.setItem('volt_settings', JSON.stringify(settings)); } catch (e) {}
   }
 
-  function applyChannelCategoryLabels() {
-    const map = { all: 'catAll', sports: 'catSports', movies: 'catMovies', cartoons: 'catCartoons', news: 'catNews' };
-    document.querySelectorAll('#channelCategoryTabs .cat-tab').forEach((btn) => {
-      const k = map[btn.getAttribute('data-cat')];
-      if (k) btn.innerText = tr(k);
-    });
-  }
-
   function applySettings() {
     const isRtl = settings.lang === 'ar' || settings.lang === 'ku';
     document.documentElement.lang = settings.lang || 'ar';
@@ -3637,7 +3239,6 @@
     document.body.classList.toggle('compact', settings.cardSize === 'compact');
 
     if ($('homeChannelsTitle')) $('homeChannelsTitle').innerText = tr('channels');
-    applyChannelCategoryLabels();
     $('backBtn').innerText = tr('back');
     $('searchInput').placeholder = tr('searchPlaceholder');
     $('clearFavsBtn').innerText = tr('clearFavs');
@@ -3834,9 +3435,6 @@
         if (!isDirectImageUrl(s.poster) && meta.posterUrl) {
           setPosterImage(meta.posterUrl);
         }
-        if (meta.rating) {
-          // ratings removed
-        }
       });
 
       const body = document.createElement('div');
@@ -3879,12 +3477,6 @@
     const oldOverviewEl = $('seriesDetailOverview');
     if (oldOverviewEl) oldOverviewEl.remove();
 
-    fetchTmdbMeta(s.title, 'tv').then((meta) => {
-      if (!meta || selectedSeriesId !== s.id) return;
-      if (meta.rating) {
-        $('seriesDetailTitle').innerText = `${s.title}  ★ ${meta.rating}`;
-      }
-    });
     const seasons = s.seasons || [];
     const tabsBox = $('seasonsTabs');
     tabsBox.innerHTML = '';
@@ -4355,13 +3947,13 @@
 
           const editEp = document.createElement('button');
           editEp.type = 'button';
-          editEp.className = 'btn btn-sm btn-ok';
+          editEp.className = 'btn btn-sm btn-ok focusable';
           editEp.textContent = 'تعديل';
           editEp.onclick = () => openEditEpisodeModal(s.id, sn.id, ep.id);
 
           const rmEp = document.createElement('button');
           rmEp.type = 'button';
-          rmEp.className = 'btn btn-sm btn-danger';
+          rmEp.className = 'btn btn-sm btn-danger focusable';
           rmEp.textContent = 'حذف الحلقة';
           rmEp.onclick = () => deleteEpisodeItem(s.id, sn.id, ep.id);
 
@@ -4565,32 +4157,18 @@
     });
   }
 
-  function selectChannelCategory(cat, btn) {
-    currentChannelCategory = cat || 'all';
-    document.querySelectorAll('#iosHomePillBar .ios-pill-btn').forEach((b) => {
-      b.classList.toggle('active', b.getAttribute('data-pill') === currentChannelCategory);
-    });
-    resetAndRenderChannels();
-    if (currentChannelCategory === 'iraqi') runIraqiChannelsHealthCheck();
-  }
-
   /* ================= Lightweight Scroll & Refresh Guard ================= */
-  (function enableLightScrollGuard() {
-    document.body.style.overscrollBehaviorY = 'contain';
-    document.documentElement.style.overscrollBehaviorY = 'contain';
-
-    window.addEventListener('keydown', (e) => {
-      const key = (e.key || '').toLowerCase();
-      if (
-        e.key === 'F5' ||
-        ((e.ctrlKey || e.metaKey) && (key === 'r' || key === 'f5')) ||
-        (e.altKey && (key === 'f4'))
-      ) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    }, true);
-  })();
+  window.addEventListener('keydown', (e) => {
+    const key = (e.key || '').toLowerCase();
+    if (
+      e.key === 'F5' ||
+      ((e.ctrlKey || e.metaKey) && (key === 'r' || key === 'f5')) ||
+      (e.altKey && (key === 'f4'))
+    ) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
 
   /* ================= Silent Iraqi Channels Auto-Cleaner & Whitelist Filter ================= */
   const DEAD_IRAQI_URLS_KEY = 'volt_dead_iraqi_urls_v2';
@@ -4604,20 +4182,6 @@
     try {
       localStorage.setItem(DEAD_IRAQI_URLS_KEY, JSON.stringify(Array.from(deadIraqiUrlsSet).slice(-400)));
     } catch (e) {}
-  }
-
-  function markIraqiChannelAsDeadAndRemove(ch) {
-    if (!ch || !ch.url || !isApprovedIraqiChannel(ch)) return;
-    deadIraqiUrlsSet.add(ch.url);
-    persistDeadIraqiUrls();
-    activeChannels = activeChannels.filter((item) => item.url !== ch.url);
-    playlists.forEach((pl) => {
-      if (Array.isArray(pl.channels)) {
-        pl.channels = pl.channels.filter((item) => item.url !== ch.url);
-      }
-    });
-    persistPlaylists();
-    resetAndRenderChannels();
   }
 
   function enforceStrictIraqiCatalog(channelList) {
@@ -4660,86 +4224,6 @@
       }
     }
     return orderedIraqi.concat(result);
-  }
-
-  let isCheckingIraqiChannels = false;
-  let checkedIraqiUrlsSession = new Set();
-
-  async function probeSingleStreamUrl(rawUrl, timeoutMs = 4500) {
-    const url = normalizeStreamUrl((rawUrl || '').trim());
-    if (!/^https?:\/\//i.test(url)) return false;
-
-    const tryProbe = async (targetUrl) => {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-      try {
-        const res = await fetch(targetUrl, {
-          method: 'GET',
-          mode: 'cors',
-          cache: 'no-store',
-          signal: ctrl.signal
-        });
-        if (!res.ok) return false;
-        const txt = await res.text();
-        if (/\.m3u8(\?|$)/i.test(url)) {
-          return txt.includes('#EXTM3U') || txt.includes('#EXTINF') || txt.includes('http');
-        }
-        return txt.length > 0;
-      } catch (_) {
-        return false;
-      } finally {
-        clearTimeout(timer);
-      }
-    };
-
-    const okProxy = await tryProbe(proxied(url));
-    if (okProxy) return true;
-    return await tryProbe(url);
-  }
-
-  function runIraqiChannelsHealthCheck(forceRecheck = false) {
-    return; /* disabled: browser CORS probes wrongly marked working channels as dead */
-    if (isCheckingIraqiChannels) return;
-    if (forceRecheck) checkedIraqiUrlsSession.clear();
-
-    const iraqiItems = activeChannels.filter(
-      (c) => isApprovedIraqiChannel(c) && c.url && !checkedIraqiUrlsSession.has(c.url)
-    );
-    if (!iraqiItems.length) return;
-
-    isCheckingIraqiChannels = true;
-    const deadUrls = new Set();
-    const concurrency = 5;
-    let cursor = 0;
-
-    async function worker() {
-      while (cursor < iraqiItems.length) {
-        const ch = iraqiItems[cursor++];
-        if (!ch || !ch.url) continue;
-        checkedIraqiUrlsSession.add(ch.url);
-        const alive = await probeSingleStreamUrl(ch.url, 4500);
-        if (!alive) {
-          deadUrls.add(ch.url);
-          deadIraqiUrlsSet.add(ch.url);
-        }
-      }
-    }
-
-    Promise.all(Array.from({ length: concurrency }, worker)).then(() => {
-      if (deadUrls.size > 0) {
-        persistDeadIraqiUrls();
-        activeChannels = activeChannels.filter((ch) => !deadUrls.has(ch.url));
-        playlists.forEach((pl) => {
-          if (Array.isArray(pl.channels)) {
-            pl.channels = pl.channels.filter((ch) => !deadUrls.has(ch.url));
-          }
-        });
-        persistPlaylists();
-        resetAndRenderChannels();
-      }
-    }).catch(() => {}).finally(() => {
-      isCheckingIraqiChannels = false;
-    });
   }
 
   /* ================= Favorites, Playlists, Channels & Player ================= */
@@ -4836,7 +4320,7 @@
   }
 
   function getInitials(name) {
-    const clean = (name || 'TV').replace(/[^a-zA-Z0-9؀-ۿ\s]/g, '').trim();
+    const clean = (name || 'TV').replace(/[^a-zA-Z0-9\u0600-\u06FF\s]/g, '').trim();
     const parts = clean.split(/\s+/).filter(Boolean);
     return parts.length ? parts.slice(0, 2).map((w) => w[0]).join('').toUpperCase() : 'TV';
   }
@@ -4916,7 +4400,6 @@
         playlists[mainIdx].channels = enforceStrictIraqiCatalog(channels);
         persistPlaylists();
         activateChannelsDirectView(playlists[mainIdx]);
-        runIraqiChannelsHealthCheck(true);
       }
     } catch (_) {}
   }
@@ -4930,7 +4413,6 @@
         playlists[mainIdx].channels = enforceStrictIraqiCatalog(channels);
         persistPlaylists();
         activateChannelsDirectView(playlists[mainIdx]);
-        runIraqiChannelsHealthCheck(true);
       }
     } catch (_) {}
   }
@@ -4979,7 +4461,7 @@
     other: 'منوعة'
   };
 
-  let channelsLayoutMode = 'rails'; // 'rails' (صفوف مصنفة احترافية) or 'grid' (شبكة كاملة)
+  let channelsLayoutMode = 'rails';
   try {
     const savedLayout = localStorage.getItem('volt_channels_layout_v1');
     if (savedLayout === 'grid' || savedLayout === 'rails') channelsLayoutMode = savedLayout;
@@ -5004,16 +4486,12 @@
     });
 
     if (pillKey === 'series') {
-      const seriesSection = $('seriesView');
-      if (seriesSection) {
-        renderSeries();
-        renderSeriesContinueCard();
-      }
+      renderSeries();
+      renderSeriesContinueCard();
     }
 
     currentChannelCategory = (pillKey === 'series' || pillKey === 'all') ? 'all' : pillKey;
     resetAndRenderChannels();
-    if (currentChannelCategory === 'iraqi') runIraqiChannelsHealthCheck();
   }
 
   function onSearchInputChanged() {
@@ -5261,7 +4739,7 @@
     const railsWrap = $('channelsRailsWrap');
     const grid = $('channelsGrid');
     const moreBtn = $('loadMoreBtn');
-    if (!railsWrap || !grid) return;
+    if (!railsWrap || !grid) return false;
 
     const q = ($('searchInput').value || '').trim().toLowerCase();
     const shouldUseRails = channelsLayoutMode === 'rails' && currentChannelCategory === 'all' && !q;
@@ -5412,7 +4890,6 @@
   function setErrorMsg(msg) { if (msg) { try { console.warn('[player]', msg); } catch (e) {} } $('playerError').innerText = ''; }
   function setWarnMsg(msg) { if (msg) { try { console.warn('[player]', msg); } catch (e) {} } $('playerWarn').innerText = ''; }
 
-
   function clearTimers() {
     clearTimeout(startTimer); startTimer = null;
     clearTimeout(stallTimer); stallTimer = null;
@@ -5493,8 +4970,7 @@
   }
 
   function normalizeStreamUrl(rawUrl) {
-    let u = (rawUrl || '').trim();
-    return u;
+    return (rawUrl || '').trim();
   }
 
   function proxied(url) {
@@ -5510,26 +4986,24 @@
     $('qualitySel').classList.add('hidden'); $('audioSel').classList.add('hidden');
   }
 
-  function attachVideoEvents(video, token, srcUrl, useProxy) {
-    const onPlaying = () => {
+  function attachVideoEvents(video, token) {
+    video.onplaying = () => {
       if (token !== playToken) return;
       clearTimers(); showBufferBadge(false); setErrorMsg(''); setWarnMsg('');
       $('playerInfo').innerText = '';
     };
-    const onWaiting = () => { if (token === playToken) { showBufferBadge(true, 'Buffering…'); armStallTimeout(token); } };
-    const onStalled = () => { if (token === playToken) { showBufferBadge(true, 'Rebuffering…'); armStallTimeout(token); } };
-    const onEnded = () => {
+    video.onwaiting = () => { if (token === playToken) { showBufferBadge(true, 'Buffering…'); armStallTimeout(token); } };
+    video.onstalled = () => { if (token === playToken) { showBufferBadge(true, 'Rebuffering…'); armStallTimeout(token); } };
+    video.onended = () => {
       if (token !== playToken) return;
       clearTimers(); showBufferBadge(false);
       if (settings.reconnect && currentChannelObj) startStream(currentChannelObj, token, { attempt: 0 });
     };
-    const onError = () => {
+    video.onerror = () => {
       if (token !== playToken) return;
       clearTimers();
       silentNextAttempt(token);
     };
-    video.onplaying = onPlaying; video.onwaiting = onWaiting;
-    video.onstalled = onStalled; video.onended = onEnded; video.onerror = onError;
   }
 
   function streamAttemptPlan(rawUrl) {
@@ -5542,6 +5016,7 @@
     return [ { url: rawUrl, proxy: false }, { url: rawUrl, proxy: true }, { url: up, proxy: false } ];
   }
 
+  let currentAttempt = 0;
   function silentNextAttempt(token) {
     if (token !== playToken || !currentChannelObj) return;
     const plan = streamAttemptPlan(normalizeStreamUrl(currentChannelObj.url));
@@ -5549,12 +5024,10 @@
     if (next < plan.length) {
       startStream(currentChannelObj, token, { attempt: next });
     } else {
-      /* all attempts failed: no error text for the viewer, just keep a neutral loading badge */
       showBufferBadge(true, 'جارٍ التحميل…');
     }
   }
 
-  let currentAttempt = 0;
   function startStream(ch, token, opts) {
     const attempt = (opts && opts.attempt) || 0;
     currentAttempt = attempt;
@@ -5568,7 +5041,7 @@
     if (hls) { hls.destroy(); hls = null; }
     video.pause(); video.removeAttribute('src'); video.load();
     setErrorMsg(''); showBufferBadge(true, 'Loading…');
-    armStartTimeout(token); attachVideoEvents(video, token, srcUrl, useProxy);
+    armStartTimeout(token); attachVideoEvents(video, token);
 
     const isHls = /\.m3u8(\?|$)/i.test(rawUrl);
     if (isHls && window.Hls && Hls.isSupported()) {
@@ -5585,241 +5058,126 @@
       instance.on(Hls.Events.ERROR, (_, data) => {
         if (token !== playToken || !data || !data.fatal) return;
         if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
-          instance.recoverMediaError();
-        } else {
-          clearTimers(); silentNextAttempt(token);
+          try { instance.recoverMediaError(); return; } catch (_) {}
         }
+        clearTimers();
+        silentNextAttempt(token);
       });
     } else {
       video.src = srcUrl;
+      video.load();
       video.play().catch(() => {});
     }
   }
 
   function playChannel(ch) {
+    if (ch && /^series:\/\//i.test(ch.url || '')) {
+      const targetId = (ch.url || '').replace(/^series:\/\//i, '');
+      switchTab('series');
+      openSeriesDetail(targetId);
+      return;
+    }
+
     closeSeriesPlayer();
     suspendMusicForMedia(true);
 
-    currentChannelObj = ch;
-    const token = ++playToken;
-    $('playingTitle').innerText = ch.name;
-    $('playerInfo').innerText = ''; $('playerWarn').innerText = ''; setErrorMsg('');
-    const vol = Math.max(0, Math.min(1, Number(settings.volume) || 0));
-    $('videoPlayer').volume = vol; $('volSlider').value = vol;
-    $('playerOverlay').style.display = 'flex';
     try { localStorage.setItem('ps4_iptv_last', JSON.stringify({ name: ch.name, url: ch.url, logo: ch.logo || '' })); } catch (e) {}
     renderChannelContinueCard();
     recordVisitEvent(`مشاهدة قناة: ${ch.name}`, false);
+
+    currentChannelObj = ch;
+    $('playingTitle').innerText = ch.name;
+    $('playerInfo').innerText = ''; setErrorMsg(''); setWarnMsg('');
+    const video = $('videoPlayer');
+    video.volume = settings.volume; video.muted = false;
+    $('volSlider').value = settings.volume; updateVolBtn();
+
+    $('playerOverlay').style.display = 'flex';
+    const token = ++playToken;
     startStream(ch, token, { attempt: 0 });
   }
 
   function closePlayer() {
     stopPlayback();
     $('playerOverlay').style.display = 'none';
-    suspendMusicForMedia(false);
-    renderChannelContinueCard();
+    if ($('seriesPlayerBox').classList.contains('hidden')) {
+      suspendMusicForMedia(false);
+    }
   }
 
-  function toggleMute() { const v = $('videoPlayer'); v.muted = !v.muted; }
-  function setVolume(val) { const v = $('videoPlayer'); v.volume = val; v.muted = false; settings.volume = parseFloat(val); saveSettings(); }
+  function toggleMute() { const v = $('videoPlayer'); v.muted = !v.muted; updateVolBtn(); }
+  function setVolume(val) {
+    const v = $('videoPlayer'); v.volume = parseFloat(val); v.muted = false;
+    settings.volume = v.volume; saveSettings(); updateVolBtn();
+  }
+  function updateVolBtn() {
+    const v = $('videoPlayer'); const btn = $('muteBtn');
+    btn.innerText = (v.muted || v.volume === 0) ? 'MUTE' : Math.round(v.volume * 100) + '%';
+  }
 
-  function openAddModal() { $('statusMsg').innerText = ''; $('addModal').style.display = 'flex'; }
-  function closeAddModal() { $('addModal').style.display = 'none'; }
+  function openAddModal() { $('addModal').style.display = 'flex'; $('plName').focus(); }
+  function closeAddModal() { $('addModal').style.display = 'none'; $('statusMsg').innerText = ''; }
+
+  /* ================= Navigation & Tabs ================= */
+  let currentTab = 'home';
 
   function switchTab(tab) {
+    currentTab = tab;
     $('homeView').classList.toggle('hidden', tab !== 'home');
     $('channelsView').classList.toggle('hidden', tab !== 'channel');
     $('seriesView').classList.toggle('hidden', tab !== 'series');
     $('adminView').classList.toggle('hidden', tab !== 'admin');
     $('settingsView').classList.toggle('hidden', tab !== 'settings');
-
     $('navHome').classList.toggle('active', tab === 'home');
     $('navChannel').classList.toggle('active', tab === 'channel');
     $('navSeries').classList.toggle('active', tab === 'series');
     $('navSettings').classList.toggle('active', tab === 'settings');
 
     if (tab === 'home') {
+      renderBannerCarousel();
+      renderFeaturedSpotlight();
+      renderChannelContinueCard();
       mountChannelsPanel('home');
-      requestAnimationFrame(() => {
-        renderBannerCarousel();
-        renderFeaturedSpotlight();
-        renderChannelContinueCard();
-        ensureDefaultPlaylistLoaded();
-      });
-    } else if (tab === 'channel') {
-      mountChannelsPanel('channel');
-      requestAnimationFrame(() => {
-        ensureDefaultPlaylistLoaded();
-        renderFavoritesSection();
-        resetAndRenderChannels();
-      });
-    } else if (tab === 'series') {
-      renderSeries();
-      renderSeriesContinueCard();
-    } else if (tab === 'admin') {
-      updateAdminAuthView();
-    } else if (tab === 'settings') {
-      renderSettings();
-    }
-  }
-
-  /* ================= Gamepad / TV Remote Navigation ================= */
-  let gpFocus = null;
-  let lastMove = 0;
-
-  function isVisible(el) {
-    if (!el || el.offsetParent === null) return false;
-    const s = getComputedStyle(el);
-    return s.display !== 'none' && s.visibility !== 'hidden';
-  }
-
-  function getFocusableElements() {
-    const shareGate = $('shareGateModal');
-    if (shareGate && shareGate.style.display === 'flex') {
-      return [...shareGate.querySelectorAll('.focusable')].filter(isVisible);
-    }
-    const pwaGate = $('pwaInstallModal');
-    if (pwaGate && pwaGate.style.display === 'flex') {
-      return [...pwaGate.querySelectorAll('.focusable')].filter(isVisible);
-    }
-    const overlay = $('playerOverlay');
-    if (overlay && overlay.style.display === 'flex') {
-      return [...overlay.querySelectorAll('.focusable')].filter(isVisible);
-    }
-    const modal = $('addModal');
-    if (modal && modal.style.display === 'flex') {
-      return [...modal.querySelectorAll('.focusable')].filter(isVisible);
-    }
-    return [...document.querySelectorAll('.focusable')].filter(isVisible);
-  }
-
-  function setGpFocus(el) {
-    if (!el) return;
-    if (gpFocus && gpFocus !== el) gpFocus.classList.remove('gp-focus');
-    gpFocus = el;
-    el.classList.add('gp-focus');
-    el.focus({ preventScroll: true });
-    el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
-  }
-
-  function moveFocus(dir) {
-    const list = getFocusableElements();
-    if (!list.length) return;
-    if (!gpFocus || !list.includes(gpFocus)) { setGpFocus(list[0]); return; }
-    const curRect = gpFocus.getBoundingClientRect();
-    const cx = curRect.left + curRect.width / 2;
-    const cy = curRect.top + curRect.height / 2;
-    let best = null; let bestScore = Infinity;
-
-    for (const el of list) {
-      if (el === gpFocus) continue;
-      const r = el.getBoundingClientRect();
-      const ex = r.left + r.width / 2;
-      const ey = r.top + r.height / 2;
-      const dx = ex - cx; const dy = ey - cy;
-      if (dir === 'left' && dx >= -6) continue;
-      if (dir === 'right' && dx <= 6) continue;
-      if (dir === 'up' && dy >= -6) continue;
-      if (dir === 'down' && dy <= 6) continue;
-      const primary = (dir === 'left' || dir === 'right') ? Math.abs(dx) : Math.abs(dy);
-      const secondary = (dir === 'left' || dir === 'right') ? Math.abs(dy) : Math.abs(dx);
-      const score = primary + secondary * 1.4;
-      if (score < bestScore) { bestScore = score; best = el; }
-    }
-    if (!best) {
-      const idx = list.indexOf(gpFocus);
-      if (dir === 'right' || dir === 'down') best = list[(idx + 1) % list.length];
-      if (dir === 'left' || dir === 'up') best = list[(idx - 1 + list.length) % list.length];
-    }
-    if (best) setGpFocus(best);
-  }
-
-  function activateFocused() {
-    const el = gpFocus || document.activeElement;
-    if (el && isVisible(el)) el.click();
-  }
-
-  function handleBackButton() {
-    if ($('shareGateModal').style.display === 'flex') return;
-    if ($('pwaInstallModal').style.display === 'flex') { dismissPwaInstallPrompt(); return; }
-    if ($('playerOverlay').style.display === 'flex') { closePlayer(); return; }
-    if ($('addModal').style.display === 'flex') { closeAddModal(); return; }
-    if (!$('seriesView').classList.contains('hidden') && selectedSeriesId) { closeSeriesDetail(); return; }
-    if (!$('channelsView').classList.contains('hidden')) { switchTab('home'); }
-  }
-
-  window.addEventListener('keydown', (e) => {
-    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
-      if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
-      e.preventDefault();
-      if (e.key === 'ArrowLeft') moveFocus('left');
-      if (e.key === 'ArrowRight') moveFocus('right');
-      if (e.key === 'ArrowUp') moveFocus('up');
-      if (e.key === 'ArrowDown') moveFocus('down');
-    } else if (e.key === 'Escape' || e.key === 'Backspace') {
-      if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
-      handleBackButton();
-    }
-  });
-
-  let gamepadLoopRunning = false;
-  function pollGamepad() {
-    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    const gp = pads && (pads[0] || pads[1] || pads[2] || pads[3]);
-    if (gp) {
-      const now = performance.now();
-      const b = gp.buttons || [];
-      const axX = gp.axes && gp.axes.length > 0 ? gp.axes[0] : 0;
-      const axY = gp.axes && gp.axes.length > 1 ? gp.axes[1] : 0;
-      if (now - lastMove > 150) {
-        if ((b[14] && b[14].pressed) || axX < -0.5) { moveFocus('left'); lastMove = now; }
-        else if ((b[15] && b[15].pressed) || axX > 0.5) { moveFocus('right'); lastMove = now; }
-        else if ((b[12] && b[12].pressed) || axY < -0.5) { moveFocus('up'); lastMove = now; }
-        else if ((b[13] && b[13].pressed) || axY > 0.5) { moveFocus('down'); lastMove = now; }
-      }
-      if (b[0] && b[0].pressed && !pollGamepad._x) activateFocused();
-      if (b[1] && b[1].pressed && !pollGamepad._o) handleBackButton();
-      pollGamepad._x = !!(b[0] && b[0].pressed);
-      pollGamepad._o = !!(b[1] && b[1].pressed);
-      if (navigator.getGamepads && [...navigator.getGamepads()].some(Boolean)) { gamepadLoopRunning = true; requestAnimationFrame(pollGamepad); }
+      resetAndRenderChannels();
     } else {
-      gamepadLoopRunning = false;
+      clearInterval(bannerAutoTimer);
+      bannerAutoTimer = null;
     }
-  }
-  window.addEventListener('gamepadconnected', () => {
-    if (!gamepadLoopRunning) {
-      gamepadLoopRunning = true;
-      requestAnimationFrame(pollGamepad);
-    }
-  });
 
-  /* ================= Init ================= */
+    if (tab === 'channel') {
+      mountChannelsPanel('channel');
+      renderFavoritesSection();
+      resetAndRenderChannels();
+    }
+    if (tab === 'series') { renderSeries(); renderSeriesContinueCard(); }
+    if (tab === 'admin') { updateAdminAuthView(); }
+    if (tab === 'settings') renderSettings();
+  }
+
+  /* ================= Initial Boot ================= */
   applyPwaManifestAndIcons();
   registerInlinePwaServiceWorker();
   syncTopInstallButtonUI();
   applySettings();
-  renderSettings();
-  mountChannelsPanel('home');
   renderBannerCarousel();
   renderFeaturedSpotlight();
   renderChannelContinueCard();
-  ensureDefaultPlaylistLoaded();
-  setTimeout(() => runIraqiChannelsHealthCheck(false), 3500);
+  mountChannelsPanel('home');
   renderFavoritesSection();
   renderSeries();
   renderSeriesContinueCard();
   syncMusicButtonsUI();
+  recordVisitEvent('دخول المنصة', false);
+  ensureDefaultPlaylistLoaded();
+  checkSecretHash();
   if (isMenuMusicActive && activeBgMusicUrl) {
     startBgMusicPlayback();
   }
-  loadPwaAppIconFromFirebase();
-  loadBannerSlidesFromFirebase();
   loadMusicConfigFromFirebase();
   loadSeriesFromFirebase();
-  recordVisitEvent('دخول المنصة', false);
-  checkSecretHash();
-  showPwaInstallPromptIfNeeded();
-  requestAnimationFrame(pollGamepad);
+  loadBannerSlidesFromFirebase();
+  loadPwaAppIconFromFirebase();
+  setTimeout(showPwaInstallPromptIfNeeded, 1100);
 </script>
 </body>
 </html>
