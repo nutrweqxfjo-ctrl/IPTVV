@@ -234,28 +234,6 @@
     font-weight: 800;
     pointer-events: none;
   }
-  .banner-nav-btn {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 2;
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    border: 1px solid rgba(255,255,255,0.28);
-    background: rgba(11, 6, 24, 0.65);
-    color: #fff;
-    font-size: 16px;
-    font-weight: 700;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-  }
-  .banner-nav-btn.prev { inset-inline-start: 10px; }
-  .banner-nav-btn.next { inset-inline-end: 10px; }
   .banner-dots {
     position: absolute;
     bottom: 10px;
@@ -1340,8 +1318,6 @@
 
   <div class="banner-carousel glass hidden" id="heroCarouselBox">
     <div class="banner-track" id="bannerTrack"></div>
-    <button type="button" class="banner-nav-btn prev" id="prevBannerBtn" onclick="stepBannerSlide(-1)" aria-label="السابق">‹</button>
-    <button type="button" class="banner-nav-btn next" id="nextBannerBtn" onclick="stepBannerSlide(1)" aria-label="التالي">›</button>
     <div class="banner-dots" id="bannerDots"></div>
   </div>
 
@@ -1526,15 +1502,13 @@
       </div>
 
       <div class="admin-card glass">
-        <h3 style="margin-bottom:8px;">نشر مسلسل جديد (مع غلاف لكل موسم)</h3>
+        <h3 style="margin-bottom:8px;">نشر مسلسل جديد</h3>
         <div class="form-grid">
           <input type="text" id="newSeriesTitle" class="field-input" placeholder="اسم المسلسل">
           <input type="text" id="newSeriesPoster" class="field-input" placeholder="رابط الغلاف العام للمسلسل (https://i.ibb.co/...)">
         </div>
         <div class="season-poster-row">
           <input type="text" id="newSeasonPoster1" class="field-input" placeholder="غلاف الموسم الأول (اختياري)">
-          <input type="text" id="newSeasonPoster2" class="field-input" placeholder="غلاف الموسم الثاني (اختياري)">
-          <input type="text" id="newSeasonPoster3" class="field-input" placeholder="غلاف الموسم الثالث (اختياري)">
         </div>
         <div style="margin-top:10px;">
           <button class="btn btn-primary focusable" onclick="addNewSeries()">＋ نشر المسلسل</button>
@@ -1547,11 +1521,9 @@
         <div class="form-grid">
           <select id="epSeriesSelect" class="field-select" onchange="syncSeasonSelect()"></select>
           <select id="epSeasonSelect" class="field-select">
-            <option value="s1">الموسم الأول</option>
-            <option value="s2" selected>الموسم الثاني</option>
-            <option value="s3">الموسم الثالث</option>
+            <option value="s1" selected>الموسم الأول</option>
           </select>
-          <input type="text" id="epTitleInput" class="field-input" placeholder="عنوان الحلقة (مثال: الحلقة الثانية)">
+          <input type="text" id="epTitleInput" class="field-input" placeholder="عنوان الحلقة (مثال: الحلقة الأولى)">
           <input type="text" id="epSourceInput" class="field-input" placeholder="رابط الفيديو أو Wistia / Videas ID">
         </div>
         <div style="margin-top:10px;">
@@ -1728,65 +1700,9 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  const TMDB_API_KEY = '8daabdf23e87c8e60921640077016119';
-  const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
-  const TMDB_IMG_BASE = 'https://image.tmdb.org/t/p/w500';
-  const tmdbCache = new Map();
-
-  function cleanSearchTitleForTmdb(rawTitle) {
-    return String(rawTitle || '')
-      .replace(/\[.*?\]|\(.*?\)/g, ' ')
-      .replace(/\b(HD|FHD|4K|UHD|SD|LIVE|TV|AR|EN|VIP|BEIN|MBC|OSN|ROTANA)\b/gi, ' ')
-      .replace(/[-_|•:]+/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-  }
-
-  async function fetchTmdbMeta(title, preferredType = 'auto', language = 'ar-SA') {
-    const cleaned = cleanSearchTitleForTmdb(title);
-    if (!cleaned || !TMDB_API_KEY) return null;
-
-    const cacheKey = `${preferredType}:${language}:${cleaned.toLowerCase()}`;
-    if (tmdbCache.has(cacheKey)) return tmdbCache.get(cacheKey);
-
-    try {
-      const endpoint = preferredType === 'tv' ? 'search/tv'
-                     : preferredType === 'movie' ? 'search/movie'
-                     : 'search/multi';
-
-      const url = `${TMDB_BASE_URL}/${endpoint}?api_key=${encodeURIComponent(TMDB_API_KEY)}&query=${encodeURIComponent(cleaned)}&language=${encodeURIComponent(language)}`;
-      const res = await fetch(url);
-      if (!res.ok) return null;
-
-      const data = await res.json();
-      const validResults = (data.results || []).filter((item) => item && item.media_type !== 'person');
-      const first = validResults[0] || null;
-
-      if (!first && language !== 'en-US') {
-        const fallbackEn = await fetchTmdbMeta(cleaned, preferredType, 'en-US');
-        tmdbCache.set(cacheKey, fallbackEn);
-        return fallbackEn;
-      }
-
-      if (!first) {
-        tmdbCache.set(cacheKey, null);
-        return null;
-      }
-
-      const meta = {
-        id: first.id,
-        mediaType: first.media_type || preferredType,
-        title: first.name || first.title || cleaned,
-        posterUrl: first.poster_path ? `${TMDB_IMG_BASE}${first.poster_path}` : null,
-        backdropUrl: first.backdrop_path ? `https://image.tmdb.org/t/p/w1280${first.backdrop_path}` : null,
-        overview: first.overview || ''
-      };
-
-      tmdbCache.set(cacheKey, meta);
-      return meta;
-    } catch (e) {
-      return null;
-    }
+  /* تم إلغاء ترجمة القنوات والمسلسلات التلقائية */
+  async function fetchTmdbMeta() {
+    return null;
   }
 
   /* ================= PWA Add to Home Screen & App Icon ================= */
@@ -2209,7 +2125,7 @@
     if (typeof act === 'function') act();
   }
 
-  /* ================= Animated Banner Slides Config ================= */
+  /* ================= Animated Banner Slides Config (بدون أسهم) ================= */
   const BANNER_STORAGE_KEY = 'volt_banner_slides_v1';
   let bannerSlides = [];
   let currentBannerIndex = 0;
@@ -2234,8 +2150,6 @@
     const box = $('heroCarouselBox');
     const track = $('bannerTrack');
     const dots = $('bannerDots');
-    const prevBtn = $('prevBannerBtn');
-    const nextBtn = $('nextBannerBtn');
     if (!box || !track || !dots) return;
 
     const validSlides = bannerSlides.filter((item) => item && isValidBannerImageUrl(item.image));
@@ -2285,9 +2199,6 @@
     });
 
     const multi = validSlides.length > 1;
-    if (prevBtn) prevBtn.classList.toggle('hidden', !multi);
-    if (nextBtn) nextBtn.classList.toggle('hidden', !multi);
-
     const offsetPercent = currentBannerIndex * 100 * getSlideDirectionSign();
     track.style.transform = `translateX(${offsetPercent}%)`;
 
@@ -3452,13 +3363,6 @@
         poster.innerHTML = '<div class="series-poster-fallback">' + esc(s.title) + '</div>';
       }
 
-      fetchTmdbMeta(s.title, 'tv').then((meta) => {
-        if (!meta) return;
-        if (!isDirectImageUrl(s.poster) && meta.posterUrl) {
-          setPosterImage(meta.posterUrl);
-        }
-      });
-
       const body = document.createElement('div');
       body.className = 'series-body';
       body.innerHTML = '<div class="series-title">' + esc(s.title) + '</div>';
@@ -3757,8 +3661,6 @@
     const title = $('newSeriesTitle').value.trim();
     const poster = $('newSeriesPoster').value.trim();
     const p1 = ($('newSeasonPoster1') ? $('newSeasonPoster1').value : '').trim();
-    const p2 = ($('newSeasonPoster2') ? $('newSeasonPoster2').value : '').trim();
-    const p3 = ($('newSeasonPoster3') ? $('newSeasonPoster3').value : '').trim();
     const msg = $('publishSeriesMsg');
     if (!title) { msg.innerText = 'أدخل اسم المسلسل أولاً.'; return; }
     seriesList.push({
@@ -3766,9 +3668,7 @@
       title,
       poster,
       seasons: [
-        { id: 's1', title: 'الموسم الأول', poster: p1, episodes: [] },
-        { id: 's2', title: 'الموسم الثاني', poster: p2, episodes: [] },
-        { id: 's3', title: 'الموسم الثالث', poster: p3, episodes: [] }
+        { id: 's1', title: 'الموسم الأول', poster: p1, episodes: [] }
       ]
     });
     try {
@@ -3776,9 +3676,7 @@
       renderSeries(); renderSeriesContinueCard(); refreshAdminUI();
       $('newSeriesTitle').value = ''; $('newSeriesPoster').value = '';
       if ($('newSeasonPoster1')) $('newSeasonPoster1').value = '';
-      if ($('newSeasonPoster2')) $('newSeasonPoster2').value = '';
-      if ($('newSeasonPoster3')) $('newSeasonPoster3').value = '';
-      msg.innerText = 'تم نشر المسلسل وأغلفة المواسم وحفظها في Firebase للجميع.';
+      msg.innerText = 'تم نشر المسلسل بالموسم الأول وحفظه في Firebase للجميع.';
     } catch (e) {
       msg.innerText = 'تعذر الحفظ في Firebase: تحقق من صلاحيات Firestore.';
     }
@@ -3798,7 +3696,7 @@
     const s = seriesList.find((x) => x.id === seriesId);
     if (!s) return;
     let sn = (s.seasons || []).find((x) => x.id === seasonId);
-    if (!sn) { sn = { id: seasonId || 's1', title: 'موسم إضافي', poster: '', episodes: [] }; s.seasons.push(sn); }
+    if (!sn) { sn = { id: seasonId || 's1', title: 'الموسم الأول', poster: '', episodes: [] }; s.seasons.push(sn); }
     const wistiaId = extractWistiaMediaId(epSource);
     const isUrl = /^https?:\/\//i.test(epSource);
     sn.episodes.push({
@@ -4077,7 +3975,7 @@
     renderVisitorsDashboard();
   }
 
-  /* ================= Channel Categories & Arab Priority ================= */
+  /* ================= Channel Categories & Priority (beIN Sports ثم MBC أولاً) ================= */
   let currentChannelCategory = 'all';
 
   const IRAQI_WHITELIST_CHANNELS = [
@@ -4162,13 +4060,23 @@
     'الفرات', 'الغدير', 'آسيا', 'الاتجاه', 'inews', 'هنا بغداد', 'بغداد', 'المسار',
     'بلادي', 'الشرقية', 'السومرية', 'العراقية', 'الرشيد', 'زاكروس', 'الموصلية',
     'البابلية', 'الأنوار', 'الطليعة',
-    'bein', 'بي ان', 'بي إن', 'ssc', 'الكأس', 'alkass',
-    'mbc', 'ام بي سي', 'rotana', 'روتانا', 'osn',
-    'spacetoon', 'سبيستون', 'mbc3', 'mbc 3',
+    'ssc', 'الكأس', 'alkass',
+    'rotana', 'روتانا', 'osn',
+    'spacetoon', 'سبيستون',
     'al jazeera', 'aljazeera', 'الجزيرة', 'alarabiya', 'العربية', 'alhadath', 'الحدث',
     'sky news arabia', 'سكاي نيوز عربية', 'iraq',
     'abu dhabi', 'أبوظبي', 'ابوظبي', 'dubai', 'دبي', 'on sport', 'ontime', 'النهار', 'dmc', 'cbc'
   ];
+
+  function isBeinSportChannel(ch) {
+    const text = ((ch && ch.name) || '' + ' ' + ((ch && ch.group) || '')).toLowerCase();
+    return text.includes('bein') || text.includes('بي ان') || text.includes('بي إن');
+  }
+
+  function isMbcChannel(ch) {
+    const text = ((ch && ch.name) || '' + ' ' + ((ch && ch.group) || '')).toLowerCase();
+    return text.includes('mbc') || text.includes('ام بي سي') || text.includes('إم بي سي');
+  }
 
   const _catCache = new WeakMap();
   function detectChannelCategory(ch) {
@@ -4203,6 +4111,11 @@
     return _getArabPriorityScoreRaw(ch);
   }
   function _getArabPriorityScoreRaw(ch) {
+    /* 1. قنوات بي ان سبورت في البداية */
+    if (isBeinSportChannel(ch)) return -200;
+    /* 2. بعدها مباشرة قنوات MBC */
+    if (isMbcChannel(ch)) return -100;
+
     const iraqiIdx = matchIraqiWhitelistIndex(ch);
     if (iraqiIdx !== -1) return iraqiIdx;
     const name = (ch.name || '').toLowerCase();
@@ -4215,7 +4128,7 @@
 
   function sortChannelsArabFirst(list) {
     if (!window._chCollator) {
-      try { window._chCollator = new Intl.Collator(['ar', 'en']); } catch (e) { window._chCollator = { compare: (x, y) => (x < y ? -1 : x > y ? 1 : 0) }; }
+      try { window._chCollator = new Intl.Collator(['ar', 'en'], { numeric: true }); } catch (e) { window._chCollator = { compare: (x, y) => (x < y ? -1 : x > y ? 1 : 0) }; }
     }
     const coll = window._chCollator;
     return list.slice().sort((a, b) => {
@@ -4824,7 +4737,18 @@
     railsWrap.classList.remove('hidden');
     railsWrap.innerHTML = '';
 
+    const beinList = allSorted.filter((c) => isBeinSportChannel(c));
+    const mbcList = allSorted.filter((c) => !isBeinSportChannel(c) && isMbcChannel(c));
+
+    const buckets = {};
+    for (let i = 0; i < allSorted.length; i++) {
+      const k = detectChannelCategory(allSorted[i]);
+      (buckets[k] || (buckets[k] = [])).push(allSorted[i]);
+    }
+
     const sectionSpecs = [
+      { key: 'bein', label: 'بي ان سبورت (beIN Sports)', customItems: beinList, filterCat: 'sports' },
+      { key: 'mbc', label: 'قنوات MBC', customItems: mbcList, filterCat: 'all' },
       { key: 'iraqi', label: 'القنوات العراقية' },
       { key: 'sports', label: 'رياضة' },
       { key: 'movies', label: 'أفلام' },
@@ -4833,13 +4757,8 @@
       { key: 'other', label: 'قنوات منوعة' }
     ];
 
-    const buckets = {};
-    for (let i = 0; i < allSorted.length; i++) {
-      const k = detectChannelCategory(allSorted[i]);
-      (buckets[k] || (buckets[k] = [])).push(allSorted[i]);
-    }
     sectionSpecs.forEach((sec) => {
-      const items = buckets[sec.key] || [];
+      const items = sec.customItems || buckets[sec.key] || [];
       if (!items.length) return;
 
       const secBox = document.createElement('section');
@@ -4861,12 +4780,11 @@
         channelsLayoutMode = 'grid';
         try { localStorage.setItem('volt_channels_layout_v1', 'grid'); } catch (e) {}
         syncChannelsLayoutBtn();
-        if (sec.key !== 'other') {
-          currentChannelCategory = sec.key;
-          document.querySelectorAll('#iosHomePillBar .ios-pill-btn').forEach((b) => {
-            b.classList.toggle('active', b.getAttribute('data-pill') === sec.key);
-          });
-        }
+        const targetCat = sec.filterCat || (sec.key !== 'other' ? sec.key : 'all');
+        currentChannelCategory = targetCat;
+        document.querySelectorAll('#iosHomePillBar .ios-pill-btn').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-pill') === targetCat);
+        });
         resetAndRenderChannels();
       };
       head.appendChild(showAllBtn);
@@ -4874,7 +4792,7 @@
       const track = document.createElement('div');
       track.className = 'rail-track';
       const trackFrag = document.createDocumentFragment();
-      items.slice(0, 10).forEach((ch) => {
+      items.slice(0, 12).forEach((ch) => {
         trackFrag.appendChild(createChannelCardElement(ch));
       });
       track.appendChild(trackFrag);
@@ -5125,62 +5043,75 @@
       const fallbackIraqi = activeChannels.find((item) => item && isApprovedIraqiChannel(item) && item.url !== currentChannelObj.url);
       if (fallbackIraqi) {
         playChannel(fallbackIraqi);
+        return;
       }
     }
+    suspendMusicForMedia(false);
   }
 
-  function startStream(ch, token, state) {
+  function startStream(ch, token, opts) {
     if (token !== playToken) return;
-    clearTimers();
     if (hls) { hls.destroy(); hls = null; }
-    ch._streamState = state;
-    const step = state.attempts[state.attempt];
+    clearTimers();
     const video = $('videoPlayer');
-    showBufferBadge(true, 'جارٍ التحميل…');
+    video.pause(); video.removeAttribute('src');
+
+    const raw = normalizeStreamUrl(ch.url);
+    const isHls = /\.m3u8(\?|$)/i.test(raw) || /m3u8/i.test(raw);
+    const attempts = (opts && opts.attempts) || [{ url: raw, useHls: isHls }];
+    const attempt = (opts && typeof opts.attempt === 'number') ? opts.attempt : 0;
+    ch._streamState = { attempts, attempt };
+
+    const cur = attempts[attempt] || attempts[0];
+    const url = cur.url;
+    const useHls = cur.useHls;
+    showBufferBadge(true);
     armStartTimeout(token);
 
-    const onReady = () => {
+    video.onplaying = () => {
       if (token !== playToken) return;
-      clearTimeout(startTimer); clearTimeout(stallTimer);
-      showBufferBadge(false); setErrorMsg('');
+      clearTimers(); showBufferBadge(false); setErrorMsg('');
     };
-    const onWaiting = () => {
+    video.onwaiting = () => {
       if (token !== playToken) return;
-      showBufferBadge(true, 'جارٍ التخزين…'); armStallTimeout(token);
+      showBufferBadge(true);
+      armStallTimeout(token);
     };
-    const onPlaying = () => {
-      if (token !== playToken) return;
-      clearTimeout(startTimer); clearTimeout(stallTimer);
-      showBufferBadge(false); setErrorMsg('');
-    };
-    video.onloadedmetadata = onReady; video.oncanplay = onReady;
-    video.onwaiting = onWaiting; video.onstalled = onWaiting; video.onplaying = onPlaying;
     video.onerror = () => {
       if (token !== playToken) return;
       silentNextAttempt(token);
     };
 
-    if (step.useHls && window.Hls && Hls.isSupported()) {
-      const instance = new Hls(getHlsConfig());
-      hls = instance;
-      instance.loadSource(step.url); instance.attachMedia(video);
-      instance.on(Hls.Events.MANIFEST_PARSED, () => {
+    if (useHls && typeof Hls !== 'undefined' && Hls.isSupported()) {
+      let netRetries = 0; let mediaRetries = 0;
+      hls = new Hls(getHlsConfig());
+      hls.loadSource(url); hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
         if (token !== playToken) return;
-        applyQualityToHls(instance); populateQualityDropdown(instance); populateAudioDropdown(instance);
+        applyQualityToHls(hls);
+        populateQualityDropdown(hls);
+        populateAudioDropdown(hls);
         video.play().catch(() => {});
       });
-      instance.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => populateAudioDropdown(instance));
-      instance.on(Hls.Events.ERROR, (_, data) => {
-        if (token !== playToken || !data || !data.fatal) return;
-        if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
-          instance.recoverMediaError();
-          setTimeout(() => { if (token === playToken && video.paused) silentNextAttempt(token); }, 3500);
+      hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => { if (token === playToken) populateAudioDropdown(hls); });
+      hls.on(Hls.Events.LEVEL_SWITCHED, (_, data) => {
+        if (token !== playToken) return;
+        const lv = hls.levels[data.level];
+        if (lv && lv.height) $('playerInfo').innerText = lv.height + 'p · ' + Math.round((lv.bitrate || 0) / 1000) + ' kbps';
+      });
+      hls.on(Hls.Events.ERROR, (_, data) => {
+        if (token !== playToken || !data.fatal) return;
+        if (data.type === Hls.ErrorTypes.NETWORK_ERROR && netRetries < 2) {
+          netRetries++; setWarnMsg('');
+          hls.startLoad();
+        } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetries < 1) {
+          mediaRetries++; hls.recoverMediaError();
         } else {
           silentNextAttempt(token);
         }
       });
     } else {
-      video.src = step.url;
+      video.src = url;
       video.play().catch(() => {});
     }
   }
@@ -5188,207 +5119,184 @@
   function closePlayer() {
     stopPlayback();
     $('playerOverlay').style.display = 'none';
-    suspendMusicForMedia(false);
-  }
-
-  function toggleMute() {
-    const v = $('videoPlayer');
-    v.muted = !v.muted;
-    if (!v.muted && v.volume === 0) { v.volume = 0.5; $('volSlider').value = 0.5; }
-    updateMuteIcon();
+    if ($('seriesPlayerBox').classList.contains('hidden')) {
+      suspendMusicForMedia(false);
+    }
   }
 
   function setVolume(val) {
     const v = $('videoPlayer');
-    v.volume = parseFloat(val); v.muted = v.volume === 0;
-    settings.volume = v.volume; saveSettings(); updateMuteIcon();
+    v.volume = val; v.muted = (val == 0);
+    settings.volume = parseFloat(val); saveSettings();
+    updateMuteIcon();
   }
 
+  function toggleMute() { const v = $('videoPlayer'); v.muted = !v.muted; updateMuteIcon(); }
   function updateMuteIcon() {
     const v = $('videoPlayer');
     $('muteBtn').innerText = (v.muted || v.volume === 0) ? 'MUTE' : 'VOL';
   }
 
-  function openAddModal() { $('statusMsg').innerText = ''; $('addModal').style.display = 'flex'; }
-  function closeAddModal() { $('addModal').style.display = 'none'; }
+  function openAddModal() { $('addModal').style.display = 'flex'; }
+  function closeAddModal() { $('addModal').style.display = 'none'; $('statusMsg').innerText = ''; }
 
   function switchTab(tab) {
-    ['home', 'channel', 'series', 'settings', 'admin'].forEach((t) => {
-      const viewMap = { home: 'homeView', channel: 'channelsView', series: 'seriesView', settings: 'settingsView', admin: 'adminView' };
-      const el = $(viewMap[t]);
-      if (el) el.classList.toggle('hidden', t !== tab);
-    });
-    ['navHome', 'navChannel', 'navSeries', 'navSettings'].forEach((id) => {
-      const b = $(id);
-      if (b) b.classList.remove('active');
-    });
-    const activeNavMap = { home: 'navHome', channel: 'navChannel', series: 'navSeries', settings: 'navSettings' };
-    if (activeNavMap[tab] && $(activeNavMap[tab])) $(activeNavMap[tab]).classList.add('active');
-
-    mountChannelsPanel(tab);
+    ['homeView', 'channelsView', 'seriesView', 'adminView', 'settingsView'].forEach((id) => $(id).classList.add('hidden'));
+    ['navHome', 'navChannel', 'navSeries', 'navSettings'].forEach((id) => $(id).classList.remove('active'));
 
     if (tab === 'home') {
+      mountChannelsPanel('home');
+      $('homeView').classList.remove('hidden');
+      $('navHome').classList.add('active');
       renderBannerCarousel();
       renderFeaturedSpotlight();
-      renderChannelContinueCard();
       renderLiveMatchesStrip();
+      renderChannelContinueCard();
       resetAndRenderChannels();
-    }
-    if (tab === 'channel') {
+    } else if (tab === 'channel') {
+      mountChannelsPanel('channel');
+      $('channelsView').classList.remove('hidden');
+      $('navChannel').classList.add('active');
       renderFavoritesSection();
-      renderChannelContinueCard();
-      renderLiveMatchesStrip();
       resetAndRenderChannels();
-    }
-    if (tab === 'series') {
-      renderSeriesContinueCard();
-      renderSeries();
-    }
-    if (tab === 'settings') {
+    } else if (tab === 'series') {
+      $('seriesView').classList.remove('hidden');
+      $('navSeries').classList.add('active');
+      renderSeries(); renderSeriesContinueCard();
+    } else if (tab === 'admin') {
+      $('adminView').classList.remove('hidden');
+      updateAdminAuthView();
+    } else if (tab === 'settings') {
+      $('settingsView').classList.remove('hidden');
+      $('navSettings').classList.add('active');
       renderSettings();
     }
-    if (tab === 'admin') {
-      updateAdminAuthView();
-    }
-    window.scrollTo(0, 0);
   }
 
-  /* ================= PS4 DualShock & Keyboard Navigation ================= */
-  let gpIndex = null; let lastButtons = []; let lastAxisMove = 0;
-  window.addEventListener('gamepadconnected', (e) => { gpIndex = e.gamepad.index; lastButtons = e.gamepad.buttons.map((b) => b.pressed); });
-  window.addEventListener('gamepaddisconnected', () => { gpIndex = null; lastButtons = []; });
-
-  function getFocusableElements() {
-    const overlays = [
-      { id: 'pwaInstallModal', type: 'flex' },
-      { id: 'shareGateModal', type: 'flex' },
-      { id: 'editSeriesModal', type: 'flex' },
-      { id: 'editEpisodeModal', type: 'flex' },
-      { id: 'playerOverlay', type: 'flex' },
-      { id: 'addModal', type: 'flex' }
-    ];
-    for (const ov of overlays) {
-      const el = $(ov.id);
-      if (el && el.style.display === ov.type) {
-        return [...el.querySelectorAll('.focusable')].filter((n) => n.offsetParent !== null);
-      }
-    }
-    const views = ['homeView', 'channelsView', 'seriesView', 'settingsView', 'adminView'];
-    const list = [];
-    for (const vid of views) {
-      const v = $(vid);
-      if (v && !v.classList.contains('hidden')) {
-        list.push(...[...v.querySelectorAll('.focusable')].filter((n) => n.offsetParent !== null));
-      }
-    }
-    list.push(...[...document.querySelectorAll('header .focusable, .bottom-nav .focusable')].filter((n) => n.offsetParent !== null));
-    return list;
+  /* ================= PS4 Controller & D-Pad Navigation ================= */
+  let focusedEl = null;
+  function getFocusables() {
+    return Array.from(document.querySelectorAll('.focusable')).filter((el) => {
+      if (el.offsetParent === null) return false;
+      const modalOpen = $('addModal').style.display === 'flex';
+      const editModalOpen = $('editSeriesModal').style.display === 'flex';
+      const editEpModalOpen = $('editEpisodeModal').style.display === 'flex';
+      const playerOpen = $('playerOverlay').style.display === 'flex';
+      const gateOpen = $('shareGateModal').style.display === 'flex';
+      const pwaOpen = $('pwaInstallModal').style.display === 'flex';
+      if (pwaOpen) return $('pwaInstallModal').contains(el);
+      if (gateOpen) return $('shareGateModal').contains(el);
+      if (modalOpen) return $('addModal').contains(el);
+      if (editModalOpen) return $('editSeriesModal').contains(el);
+      if (editEpModalOpen) return $('editEpisodeModal').contains(el);
+      if (playerOpen) return $('playerOverlay').contains(el);
+      return true;
+    });
   }
-
   function setFocus(el) {
     if (!el) return;
-    document.querySelectorAll('.gp-focus').forEach((n) => n.classList.remove('gp-focus'));
-    el.classList.add('gp-focus');
-    el.focus({ preventScroll: true });
-    el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (focusedEl) focusedEl.classList.remove('gp-focus');
+    focusedEl = el; focusedEl.classList.add('gp-focus');
+    focusedEl.focus({ preventScroll: true });
+    focusedEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
-
-  function moveFocusDir(dx, dy) {
-    const items = getFocusableElements();
-    if (!items.length) return;
-    let current = document.querySelector('.gp-focus') || document.activeElement;
-    if (!items.includes(current)) { setFocus(items[0]); return; }
-    const r1 = current.getBoundingClientRect();
-    const cx1 = r1.left + r1.width / 2; const cy1 = r1.top + r1.height / 2;
+  function moveFocus(dx, dy) {
+    const list = getFocusables();
+    if (!list.length) return;
+    if (!focusedEl || !list.includes(focusedEl)) { setFocus(list[0]); return; }
+    const cur = focusedEl.getBoundingClientRect();
+    const cx = cur.left + cur.width / 2; const cy = cur.top + cur.height / 2;
     let best = null; let bestScore = Infinity;
-    for (const el of items) {
-      if (el === current) continue;
-      const r2 = el.getBoundingClientRect();
-      const cx2 = r2.left + r2.width / 2; const cy2 = r2.top + r2.height / 2;
-      const vx = cx2 - cx1; const vy = cy2 - cy1;
-      if (dx > 0 && vx <= 4) continue; if (dx < 0 && vx >= -4) continue;
-      if (dy > 0 && vy <= 4) continue; if (dy < 0 && vy >= -4) continue;
+    list.forEach((el) => {
+      if (el === focusedEl) return;
+      const r = el.getBoundingClientRect();
+      const ex = r.left + r.width / 2; const ey = r.top + r.height / 2;
+      const vx = ex - cx; const vy = ey - cy;
+      if (dx === 1 && vx <= 10) return;
+      if (dx === -1 && vx >= -10) return;
+      if (dy === 1 && vy <= 10) return;
+      if (dy === -1 && vy >= -10) return;
       const primary = dx !== 0 ? Math.abs(vx) : Math.abs(vy);
       const secondary = dx !== 0 ? Math.abs(vy) : Math.abs(vx);
-      const score = primary + secondary * 1.6;
+      const score = primary + secondary * 2.5;
       if (score < bestScore) { bestScore = score; best = el; }
-    }
+    });
     if (best) setFocus(best);
   }
-
-  function pressFocused() {
-    const el = document.querySelector('.gp-focus') || document.activeElement;
-    if (el && el.click) el.click();
-  }
-
-  function handleBackOrCircle() {
+  function handleBack() {
     if ($('pwaInstallModal').style.display === 'flex') { dismissPwaInstallPrompt(); return; }
-    if ($('shareGateModal').style.display === 'flex') return;
+    if ($('shareGateModal').style.display === 'flex') { return; }
+    if ($('playerOverlay').style.display === 'flex') { closePlayer(); return; }
     if ($('editSeriesModal').style.display === 'flex') { closeEditSeriesModal(); return; }
     if ($('editEpisodeModal').style.display === 'flex') { closeEditEpisodeModal(); return; }
-    if ($('playerOverlay').style.display === 'flex') { closePlayer(); return; }
     if ($('addModal').style.display === 'flex') { closeAddModal(); return; }
+    if (!$('adminView').classList.contains('hidden')) { switchTab('home'); return; }
     if (!$('seriesPlayerBox').classList.contains('hidden')) { closeSeriesPlayer(); return; }
     if (!$('seriesDetailBox').classList.contains('hidden')) { closeSeriesDetail(); return; }
-    if (!$('channelsView').classList.contains('hidden')) { switchTab('home'); }
+    if (!$('channelsView').classList.contains('hidden')) { switchTab('home'); return; }
   }
-
+  document.addEventListener('keydown', (e) => {
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === 'INPUT' && e.key !== 'Escape') return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); moveFocus(1, 0); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); moveFocus(-1, 0); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); moveFocus(0, 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); moveFocus(0, -1); }
+    else if (e.key === 'Enter' && focusedEl && document.activeElement !== focusedEl) { e.preventDefault(); focusedEl.click(); }
+    else if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); handleBack(); }
+  });
+  let lastGpMove = 0; const prevBtns = [];
   function pollGamepad() {
-    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    const gp = gpIndex !== null ? pads[gpIndex] : [...pads].find((p) => p && p.connected);
+    const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+    const gp = gps && gps[0];
     if (gp) {
-      const now = performance.now();
-      const b = gp.buttons.map((btn) => btn.pressed);
-      const was = (i) => !!lastButtons[i];
-      if ((b[12] && !was(12)) || (gp.axes[1] < -0.6 && now - lastAxisMove > 200)) { moveFocusDir(0, -1); lastAxisMove = now; }
-      if ((b[13] && !was(13)) || (gp.axes[1] > 0.6 && now - lastAxisMove > 200)) { moveFocusDir(0, 1); lastAxisMove = now; }
-      if ((b[14] && !was(14)) || (gp.axes[0] < -0.6 && now - lastAxisMove > 200)) { moveFocusDir(-1, 0); lastAxisMove = now; }
-      if ((b[15] && !was(15)) || (gp.axes[0] > 0.6 && now - lastAxisMove > 200)) { moveFocusDir(1, 0); lastAxisMove = now; }
-      if (b[0] && !was(0)) pressFocused();
-      if (b[1] && !was(1)) handleBackOrCircle();
-      if (b[4] && !was(4)) switchTab('home');
-      if (b[5] && !was(5)) switchTab('settings');
-      lastButtons = b;
+      const now = Date.now();
+      const b = gp.buttons;
+      const axX = gp.axes[0] || 0; const axY = gp.axes[1] || 0;
+      const right = (b[15] && b[15].pressed) || axX > 0.6;
+      const left = (b[14] && b[14].pressed) || axX < -0.6;
+      const down = (b[13] && b[13].pressed) || axY > 0.6;
+      const up = (b[12] && b[12].pressed) || axY < -0.6;
+      if ((right || left || down || up) && now - lastGpMove > 180) {
+        lastGpMove = now;
+        if (right) moveFocus(1, 0);
+        else if (left) moveFocus(-1, 0);
+        else if (down) moveFocus(0, 1);
+        else if (up) moveFocus(0, -1);
+      }
+      const justPressed = (i) => b[i] && b[i].pressed && !prevBtns[i];
+      if (justPressed(0) && focusedEl) focusedEl.click();
+      if (justPressed(1)) handleBack();
+      if (justPressed(2)) toggleMute();
+      for (let i = 0; i < b.length; i++) prevBtns[i] = !!(b[i] && b[i].pressed);
     }
     requestAnimationFrame(pollGamepad);
   }
+  requestAnimationFrame(pollGamepad);
 
-  document.addEventListener('keydown', (e) => {
-    const tag = (document.activeElement && document.activeElement.tagName) || '';
-    const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-    if (e.key === 'ArrowUp') { if (!typing) { e.preventDefault(); moveFocusDir(0, -1); } }
-    else if (e.key === 'ArrowDown') { if (!typing) { e.preventDefault(); moveFocusDir(0, 1); } }
-    else if (e.key === 'ArrowLeft') { if (!typing) { e.preventDefault(); moveFocusDir(-1, 0); } }
-    else if (e.key === 'ArrowRight') { if (!typing) { e.preventDefault(); moveFocusDir(1, 0); } }
-    else if (e.key === 'Enter') {
-      if (!typing) { e.preventDefault(); pressFocused(); }
-      else if ($('addModal').style.display === 'flex') { e.preventDefault(); savePlaylist(); }
-    } else if (e.key === 'Escape' || e.key === 'Backspace') {
-      if (!typing) { e.preventDefault(); handleBackOrCircle(); }
-    }
-  });
-
+  /* ================= Init ================= */
   applyPwaManifestAndIcons();
   registerInlinePwaServiceWorker();
   syncTopInstallButtonUI();
+  setTimeout(showPwaInstallPromptIfNeeded, 900);
+
   applySettings();
   renderBannerCarousel();
   renderFeaturedSpotlight();
-  renderFavoritesSection();
-  renderSeries();
-  renderSeriesContinueCard();
+  renderLiveMatchesStrip();
   renderChannelContinueCard();
   mountChannelsPanel('home');
   ensureDefaultPlaylistLoaded();
+  renderFavoritesSection();
+  renderSeries();
+  renderSeriesContinueCard();
+  checkSecretHash();
+  loadPwaAppIconFromFirebase();
   loadSeriesFromFirebase();
   loadBannerSlidesFromFirebase();
   loadMusicConfigFromFirebase();
-  loadPwaAppIconFromFirebase();
-  recordVisitEvent('زيارة التطبيق', false);
+  recordVisitEvent('زيارة الموقع', false);
   startBgMusicPlayback();
-  requestAnimationFrame(pollGamepad);
-  checkSecretHash();
-  setTimeout(() => showPwaInstallPromptIfNeeded(), 450);
 </script>
 </body>
 </html>
