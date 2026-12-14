@@ -1923,10 +1923,7 @@
     if (!('serviceWorker' in navigator)) return;
     if (location.protocol !== 'https:' && location.hostname !== 'localhost') return;
     try {
-      const swCode = "self.addEventListener('install', e => self.skipWaiting()); self.addEventListener('activate', e => e.waitUntil(self.clients.claim())); self.addEventListener('fetch', () => {});";
-      const swBlob = new Blob([swCode], { type: 'application/javascript' });
-      const swUrl = URL.createObjectURL(swBlob);
-      navigator.serviceWorker.register(swUrl).catch(() => {});
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
     } catch (e) {}
   }
 
@@ -2131,8 +2128,7 @@
   });
 
   function setupShareAppLinks() {
-    const fullMessage = `${SHARE_DESC_TEXT}
-${SHARE_SITE_URL}`;
+    const fullMessage = `${SHARE_DESC_TEXT}\n${SHARE_SITE_URL}`;
     const wa = $('shareWhatsappBtn');
     const tg = $('shareTelegramBtn');
     const fb = $('shareFacebookBtn');
@@ -2205,8 +2201,7 @@ ${SHARE_SITE_URL}`;
   }
 
   async function copyShareLinkAndMark() {
-    const fullMessage = `${SHARE_DESC_TEXT}
-${SHARE_SITE_URL}`;
+    const fullMessage = `${SHARE_DESC_TEXT}\n${SHARE_SITE_URL}`;
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(fullMessage);
@@ -2866,7 +2861,6 @@ ${SHARE_SITE_URL}`;
     renderSeriesContinueCard();
     renderChannelContinueCard();
     renderFeaturedSpotlight();
-    renderLiveMatchesStrip();
     if (selectedSeriesId) {
       const exists = seriesList.some((s) => s.id === selectedSeriesId);
       if (exists) renderSeriesDetail();
@@ -4645,9 +4639,7 @@ ${SHARE_SITE_URL}`;
   }
 
   function parseM3U(text) {
-    const lines = text.split(/
-?
-/);
+    const lines = text.split(/\r?\n/);
     const channels = [];
     let currentName = ''; let currentLogo = ''; let currentGroup = '';
     for (let i = 0; i < lines.length; i++) {
@@ -5152,7 +5144,6 @@ ${SHARE_SITE_URL}`;
     grid.innerHTML = '';
     $('channelsEmpty').classList.toggle('hidden', filteredChannels.length > 0);
     renderFavoritesSection();
-    renderLiveMatchesStrip();
 
     if (filteredChannels.length === 0) {
       if (railsWrap) railsWrap.classList.add('hidden');
@@ -5285,8 +5276,15 @@ ${SHARE_SITE_URL}`;
     renderChannelContinueCard();
     recordVisitEvent(`بث مباشر: ${ch.name}`, false);
 
-    if (location.protocol === 'https:' && ch.url.startsWith('http://')) {
-      warn.innerText = 'HTTP stream on HTTPS page.';
+    let streamUrl = ch.url;
+    if (location.protocol === 'https:' && /^http:\/\//i.test(streamUrl)) {
+      if (forceDirect) {
+        streamUrl = '/api/fetch-m3u?url=' + encodeURIComponent(ch.url);
+        warn.innerText = 'تم التحويل إلى مسار البث الآمن (HTTPS).';
+      } else {
+        streamUrl = streamUrl.replace(/^http:\/\//i, 'https://');
+        warn.innerText = 'جارٍ تجربة البث الآمن (HTTPS)...';
+      }
     }
 
     showBufferBadge(true, 'جارٍ الاتصال…');
@@ -5326,7 +5324,7 @@ ${SHARE_SITE_URL}`;
       err.innerText = 'تعذر تشغيل هذا الرابط.';
     };
 
-    const useHlsJs = !forceDirect && window.Hls && Hls.isSupported() && isPlaylistUrl(ch.url);
+    const useHlsJs = window.Hls && Hls.isSupported() && isPlaylistUrl(streamUrl);
     if (useHlsJs) {
       const buf = getBufferConfig();
       let netRetries = 0; let mediaRecoveries = 0;
@@ -5339,7 +5337,7 @@ ${SHARE_SITE_URL}`;
         fragLoadingMaxRetry: 6, manifestLoadingMaxRetry: 4, levelLoadingMaxRetry: 4,
         fragLoadingRetryDelay: 1000, startLevel: -1
       });
-      hls.loadSource(ch.url);
+      hls.loadSource(streamUrl);
       hls.attachMedia(video);
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
         if (token !== playToken) return;
@@ -5379,7 +5377,7 @@ ${SHARE_SITE_URL}`;
         }
       });
     } else {
-      video.src = ch.url;
+      video.src = streamUrl;
       video.play().catch(() => { err.innerText = 'اضغط تشغيل.'; });
     }
   }
@@ -5406,8 +5404,7 @@ ${SHARE_SITE_URL}`;
       if (tab === 'home') {
         renderBannerCarousel();
         renderFeaturedSpotlight();
-        renderLiveMatchesStrip();
-        renderChannelContinueCard();
+            renderChannelContinueCard();
       }
       if (activeChannels.length === 0) ensureDefaultPlaylistLoaded();
     }
