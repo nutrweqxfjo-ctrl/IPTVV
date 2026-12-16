@@ -37,7 +37,8 @@
 }
 </script>
 
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -4499,42 +4500,35 @@
 
   function enforceStrictIraqiCatalog(channelList) {
     if (!Array.isArray(channelList)) return [];
-    const bestBySlot = new Map();
+    const slots = new Map();
     const result = [];
 
     for (let i = 0; i < channelList.length; i++) {
       const ch = channelList[i];
       if (!ch || !ch.url) continue;
       const slotIdx = matchIraqiWhitelistIndex(ch);
-      if (slotIdx === -1) {
-        result.push(ch);
-        continue;
-      }
-      if (deadIraqiUrlsSet.has(ch.url)) continue;
-
-      const rule = IRAQI_WHITELIST_CHANNELS[slotIdx];
-      const normalizedChannel = Object.assign({}, ch, {
-        name: rule.label,
-        group: 'القنوات العراقية'
-      });
-
-      if (!bestBySlot.has(slotIdx)) {
-        bestBySlot.set(slotIdx, normalizedChannel);
-      } else {
-        const existing = bestBySlot.get(slotIdx);
-        const existingIsHttps = /^https:\/\//i.test(existing.url);
-        const currentIsHttps = /^https:\/\//i.test(normalizedChannel.url);
-        if (!existingIsHttps && currentIsHttps) {
-          bestBySlot.set(slotIdx, normalizedChannel);
-        }
-      }
+      if (slotIdx === -1) { result.push(ch); continue; }
+      if (!slots.has(slotIdx)) slots.set(slotIdx, []);
+      slots.get(slotIdx).push(ch);
     }
 
     const orderedIraqi = [];
     for (let idx = 0; idx < IRAQI_WHITELIST_CHANNELS.length; idx++) {
-      if (bestBySlot.has(idx)) {
-        orderedIraqi.push(bestBySlot.get(idx));
-      }
+      const group = slots.get(idx);
+      if (!group || !group.length) continue;
+      const rule = IRAQI_WHITELIST_CHANNELS[idx];
+      // https first (works directly on the https site), then the rest as automatic backups
+      const urls = [];
+      const pushUrl = (u) => { if (u && urls.indexOf(u) === -1) urls.push(u); };
+      group.filter((c) => /^https:\/\//i.test(c.url)).forEach((c) => { pushUrl(c.url); (c.alts || []).forEach(pushUrl); });
+      group.filter((c) => !/^https:\/\//i.test(c.url)).forEach((c) => { pushUrl(c.url); (c.alts || []).forEach(pushUrl); });
+      const first = group.find((c) => c.url === urls[0]) || group[0];
+      orderedIraqi.push(Object.assign({}, first, {
+        name: rule.label,
+        group: 'القنوات العراقية',
+        url: urls[0],
+        alts: urls.slice(1, 6)
+      }));
     }
     return orderedIraqi.concat(result);
   }
@@ -4590,22 +4584,25 @@
   let playToken = 0;
   let startTimer = null;
   let stallTimer = null;
-  const START_TIMEOUT_MS = 25000;
-  const STALL_TIMEOUT_MS = 15000;
+  const START_TIMEOUT_MS = 8000;
+  const STALL_TIMEOUT_MS = 12000;
+  let retryTimer = null;
+  let tsPlayer = null;
 
   try { playlists = JSON.parse(localStorage.getItem('ps4_iptv_playlists') || '[]'); } catch (e) { playlists = []; }
   playlists = playlists.map((p) => ({
     name: p.name, type: p.type, url: p.url || '', isMain: !!p.isMain,
     channels: (p.channels || []).map((c) => Array.isArray(c)
-      ? { name: c[0], url: c[1], logo: c[2] || '', group: c[3] || '' }
-      : { name: c.name, url: c.url, logo: c.logo || '', group: c.group || '' })
+      ? { name: c[0], url: c[1], logo: c[2] || '', group: c[3] || '', alts: Array.isArray(c[4]) ? c[4] : [] }
+      : { name: c.name, url: c.url, logo: c.logo || '', group: c.group || '', alts: Array.isArray(c.alts) ? c.alts : [] })
   }));
   try {
-    if (!localStorage.getItem('volt_chfix_v4')) {
+    if (!localStorage.getItem('volt_chfix_v5')) {
       localStorage.removeItem('volt_dead_iraqi_urls_v2');
+      localStorage.removeItem('volt_main_ts');
       deadIraqiUrlsSet = new Set();
       playlists.forEach((p) => { if (p.isMain || p.url === DEFAULT_PLAYLIST_URL) p.channels = []; });
-      localStorage.setItem('volt_chfix_v4', '1');
+      localStorage.setItem('volt_chfix_v5', '1');
     }
   } catch (e) {}
   if (!playlists.length || !playlists.some((p) => p.isMain || p.url === DEFAULT_PLAYLIST_URL)) {
@@ -4616,7 +4613,7 @@
     try {
       const compact = playlists.map((p) => ({
         name: p.name, type: p.type, url: p.url || '', isMain: !!p.isMain,
-        channels: p.channels.map((c) => [c.name, c.url, c.logo || '', c.group || ''])
+        channels: p.channels.map((c) => [c.name, c.url, c.logo || '', c.group || '', (c.alts || []).slice(0, 5)])
       }));
       localStorage.setItem('ps4_iptv_playlists', JSON.stringify(compact));
     } catch (e) {}
@@ -4659,19 +4656,32 @@
     return channels;
   }
 
-  async function fetchWithFallback(url) {
-    const apiRes = await fetch('/api/fetch-m3u?url=' + encodeURIComponent(url));
-    if (apiRes.ok) {
-      const apiText = await apiRes.text();
-      if (apiText && apiText.includes('http')) return apiText;
-    }
-    try {
-      const res = await fetch(url);
-      if (res.ok) { const txt = await res.text(); if (txt && txt.includes('http')) return txt; }
-    } catch (_) {}
-    const proxyRes = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(url));
-    if (!proxyRes.ok) throw new Error('Proxy failed');
-    return await proxyRes.text();
+  function fetchText(url, ms) {
+    return new Promise((resolve, reject) => {
+      const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const timer = setTimeout(() => { if (ctrl) ctrl.abort(); reject(new Error('timeout')); }, ms);
+      fetch(url, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' })
+        .then((r) => { if (!r.ok) throw new Error('http ' + r.status); return r.text(); })
+        .then((t) => { clearTimeout(timer); resolve(t); })
+        .catch((e) => { clearTimeout(timer); reject(e); });
+    });
+  }
+
+  // All sources race in parallel: the first valid playlist wins (much faster than trying one by one)
+  function fetchWithFallback(url) {
+    return new Promise((resolve, reject) => {
+      const tasks = [
+        fetchText('/api/fetch-m3u?url=' + encodeURIComponent(url), 12000),
+        fetchText(url, 12000),
+        fetchText('https://api.allorigins.win/raw?url=' + encodeURIComponent(url), 15000)
+      ];
+      let pending = tasks.length; let settled = false;
+      const miss = () => { if (--pending === 0 && !settled) reject(new Error('all sources failed')); };
+      tasks.forEach((t) => t.then((txt) => {
+        if (settled) return;
+        if (txt && txt.indexOf('http') !== -1) { settled = true; resolve(txt); } else miss();
+      }).catch(miss));
+    });
   }
 
   function mountChannelsPanel(targetTab) {
@@ -4701,17 +4711,26 @@
     resetAndRenderChannels();
   }
 
+  const MAIN_REFRESH_MS = 20 * 60 * 1000;
+  function mainListIsStale() {
+    try { return (Date.now() - parseInt(localStorage.getItem('volt_main_ts') || '0', 10)) > MAIN_REFRESH_MS; } catch (e) { return true; }
+  }
+  function markMainFresh() { try { localStorage.setItem('volt_main_ts', String(Date.now())); } catch (e) {} }
+
   async function ensureDefaultPlaylistLoaded() {
     const mainIdx = playlists.findIndex((p) => p.isMain || p.url === DEFAULT_PLAYLIST_URL);
     if (mainIdx === -1) return;
     playlists[mainIdx].name = DEFAULT_PLAYLIST_NAME; playlists[mainIdx].isMain = true;
     activateChannelsDirectView(playlists[mainIdx]);
-    if (playlists[mainIdx].channels && playlists[mainIdx].channels.length > 0) return;
+    if (playlists[mainIdx].channels && playlists[mainIdx].channels.length > 0) {
+      if (mainListIsStale()) refreshDefaultPlaylist();
+      return;
+    }
     try {
       const channels = parseM3U(await fetchWithFallback(DEFAULT_PLAYLIST_URL));
       if (channels.length) {
         playlists[mainIdx].channels = enforceStrictIraqiCatalog(channels);
-        persistPlaylists();
+        persistPlaylists(); markMainFresh();
         activateChannelsDirectView(playlists[mainIdx]);
       }
     } catch (_) {}
@@ -4724,7 +4743,7 @@
       const channels = parseM3U(await fetchWithFallback(playlists[mainIdx].url));
       if (channels.length) {
         playlists[mainIdx].channels = enforceStrictIraqiCatalog(channels);
-        persistPlaylists();
+        persistPlaylists(); markMainFresh();
         activateChannelsDirectView(playlists[mainIdx]);
       }
     } catch (_) {}
@@ -4860,7 +4879,7 @@
     let last = null;
     try { last = JSON.parse(localStorage.getItem('ps4_iptv_last') || 'null'); } catch (e) {}
     if (!last || !last.url) return;
-    runWithShareGate(() => playChannel({ name: last.name, url: last.url, logo: last.logo || '' }));
+    runWithShareGate(() => playChannel({ name: last.name, url: last.url, logo: last.logo || '', alts: last.alts || [] }));
   }
 
   function renderFeaturedSpotlight() {
@@ -4952,6 +4971,7 @@
         '<div class="match-ch-name">' + esc(ch.name) + '</div>' +
         '<div class="match-watch-bar">▶ مشاهدة القناة</div>';
       card.onclick = () => runWithShareGate(() => playChannel(ch));
+      card.onmouseenter = card.onfocus = () => warmChannel(ch);
       track.appendChild(card);
     });
   }
@@ -5025,6 +5045,7 @@
     item.appendChild(logoBox);
     item.appendChild(footer);
     item.onclick = () => runWithShareGate(() => playChannel(ch));
+    item.onmouseenter = item.onfocus = () => warmChannel(ch);
     return item;
   }
 
@@ -5185,7 +5206,7 @@
     return { maxBufferLength: 45, maxMaxBufferLength: 90, liveSyncDurationCount: 4, liveMaxLatencyDurationCount: 12, backBufferLength: 30 };
   }
 
-  function clearWatchdogs() { clearTimeout(startTimer); clearTimeout(stallTimer); }
+  function clearWatchdogs() { clearTimeout(startTimer); clearTimeout(stallTimer); clearTimeout(retryTimer); }
   function showBufferBadge(show, text) {
     const badge = $('bufferBadge');
     badge.innerText = text || 'جارٍ التحميل…';
@@ -5195,7 +5216,8 @@
   function stopPlayback() {
     playToken++; clearWatchdogs(); showBufferBadge(false);
     const video = $('videoPlayer');
-    if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
+    teardownEngines();
+    video.onplaying = null; video.onwaiting = null; video.onerror = null; video.onstalled = null;
     video.pause(); video.removeAttribute('src'); video.load();
     $('audioSel').classList.add('hidden'); $('qualitySel').classList.add('hidden');
     $('playerInfo').innerText = ''; $('playerWarn').innerText = ''; $('playerError').innerText = '';
@@ -5242,144 +5264,297 @@
     $('muteBtn').innerText = v.muted ? 'MUTE' : 'VOL';
   }
 
-  function handleDeadIraqiChannelFallback(ch) {
-    if (!ch || !ch.url) return false;
-    if (!isApprovedIraqiChannel(ch)) return false;
-    deadIraqiUrlsSet.add(ch.url);
-    persistDeadIraqiUrls();
-    activeChannels = activeChannels.filter((item) => item.url !== ch.url);
-    filteredChannels = filteredChannels.filter((item) => item.url !== ch.url);
-    playlists.forEach((p) => {
-      if (Array.isArray(p.channels)) {
-        p.channels = p.channels.filter((item) => item.url !== ch.url);
-      }
-    });
-    persistPlaylists();
-    resetAndRenderChannels();
-    return true;
+  /* ================= Fast multi-source playback engine =================
+     - يبدأ بأقل جودة ثم يرفعها تلقائياً (تشغيل سريع حتى مع النت الضعيف)
+     - يجرب المصادر بالتسلسل بسرعة: مباشر ← عبر السيرفر ← الروابط البديلة
+     - يتذكر المصدر الذي اشتغل لكل قناة ليفتحها فوراً في المرة القادمة
+     - لا يحذف أي قناة ولا يعرض أخطاء للمشاهد: يعيد المحاولة بصمت */
+
+  const GOOD_SRC_KEY = 'volt_good_src_v1';
+  let goodSrcMap = {};
+  try { goodSrcMap = JSON.parse(localStorage.getItem(GOOD_SRC_KEY) || '{}') || {}; } catch (e) { goodSrcMap = {}; }
+  function rememberGoodSrc(ch, src) {
+    try {
+      goodSrcMap[ch.url] = src.type + '|' + src.url;
+      const keys = Object.keys(goodSrcMap);
+      if (keys.length > 150) keys.slice(0, keys.length - 150).forEach((k) => { delete goodSrcMap[k]; });
+      localStorage.setItem(GOOD_SRC_KEY, JSON.stringify(goodSrcMap));
+    } catch (e) {}
   }
 
-  function playChannel(ch, forceDirect) {
+  const failedSrcAt = {};   // مصادر فشلت مؤخراً في هذه الجلسة → تُؤخَّر في الترتيب
+  let ps = null;            // حالة التشغيل الحالية
+
+  function proxied(u) { return '/api/stream?url=' + encodeURIComponent(u); }
+
+  function normChName(n) {
+    return String(n || '').toLowerCase()
+      .replace(/\b(hd|fhd|uhd|sd|4k|hevc|h265|backup|1080p?|720p?|576p?|480p?|360p?)\b/g, ' ')
+      .replace(/[\[\]\(\)\{\}|•\-_:.,]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  // نفس القناة بمصادر أخرى موجودة في القوائم (نسخ احتياطية تلقائية)
+  function getAlternates(ch) {
+    const key = normChName(ch.name); const out = [];
+    if (!key) return out;
+    const seen = {}; seen[ch.url] = true;
+    for (let p = 0; p < playlists.length; p++) {
+      const list = playlists[p].channels || [];
+      for (let i = 0; i < list.length; i++) {
+        const c = list[i];
+        if (!c || !c.url || seen[c.url]) continue;
+        if (normChName(c.name) === key) {
+          seen[c.url] = true; out.push(c.url);
+          (c.alts || []).forEach((u) => { if (!seen[u]) { seen[u] = true; out.push(u); } });
+          if (out.length >= 5) return out;
+        }
+      }
+    }
+    return out;
+  }
+
+  // Xtream: .../user/pass/123.ts  ←→  .../user/pass/123.m3u8
+  function xtreamM3u8(u) {
+    const m = u.match(/^(https?:\/\/[^\/?#]+\/(?:live\/)?[^\/?#]+\/[^\/?#]+\/\d+)\.ts(\?.*)?$/i);
+    return m ? m[1] + '.m3u8' : null;
+  }
+
+  function buildPlan(ch) {
+    const urls = [];
+    [ch.url].concat(Array.isArray(ch.alts) ? ch.alts : [], getAlternates(ch)).forEach((u) => {
+      if (u && /^https?:\/\//i.test(u) && urls.indexOf(u) === -1) urls.push(u);
+    });
+    const httpsPage = location.protocol === 'https:';
+    let plan = [];
+    urls.slice(0, 5).forEach((u) => {
+      const kinds = [];
+      const swap = xtreamM3u8(u);
+      if (swap) kinds.push({ type: 'hls', url: swap });
+      if (/\.m3u8(\?|$)/i.test(u)) kinds.push({ type: 'hls', url: u });
+      else if (/\.ts(\?|$)/i.test(u)) kinds.push({ type: 'ts', url: u });
+      else if (/\.(mp4|webm|ogg|mp3|aac|m4a)(\?|$)/i.test(u)) kinds.push({ type: 'native', url: u });
+      else { kinds.push({ type: 'hls', url: u }); kinds.push({ type: 'ts', url: u }); }
+      kinds.forEach((k) => {
+        if (httpsPage && /^http:\/\//i.test(k.url)) {
+          plan.push({ type: k.type, url: proxied(k.url), via: 'proxy' });   // http داخل موقع https يحتاج السيرفر
+        } else {
+          plan.push({ type: k.type, url: k.url, via: 'direct' });
+          plan.push({ type: k.type, url: proxied(k.url), via: 'proxy' });   // احتياط عند منع CORS
+        }
+      });
+    });
+    const now = Date.now();
+    const good = goodSrcMap[ch.url];
+    plan.sort((a, b) => {
+      const sa = (good && (a.type + '|' + a.url) === good) ? -2 : (failedSrcAt[a.url] && now - failedSrcAt[a.url] < 180000 ? 1 : 0);
+      const sb = (good && (b.type + '|' + b.url) === good) ? -2 : (failedSrcAt[b.url] && now - failedSrcAt[b.url] < 180000 ? 1 : 0);
+      return sa - sb;   // sort مستقر في المتصفحات الحديثة: الترتيب الأصلي يُحفظ عند التساوي
+    });
+    return plan.slice(0, 12);
+  }
+
+  function warmChannel(ch) {
+    try {
+      if (!ch || !/^https:\/\//i.test(ch.url || '')) return;
+      const origin = new URL(ch.url).origin;
+      if (origin === location.origin) return;
+      const old = document.querySelectorAll('link[data-warm]');
+      for (let i = 0; i < old.length - 5; i++) old[i].remove();
+      if (document.querySelector('link[data-warm][href="' + origin + '"]')) return;
+      const l = document.createElement('link');
+      l.rel = 'preconnect'; l.href = origin; l.crossOrigin = ''; l.setAttribute('data-warm', '1');
+      document.head.appendChild(l);
+    } catch (e) {}
+  }
+
+  function teardownEngines() {
+    if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
+    if (tsPlayer) { try { tsPlayer.pause(); tsPlayer.unload(); tsPlayer.detachMediaElement(); tsPlayer.destroy(); } catch (e) {} tsPlayer = null; }
+  }
+
+  let mpegtsLoader = null;
+  function loadMpegts() {
+    if (window.mpegts) return Promise.resolve(true);
+    if (mpegtsLoader) return mpegtsLoader;
+    mpegtsLoader = new Promise((resolve) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js';
+      s.onload = () => resolve(!!window.mpegts);
+      s.onerror = () => { mpegtsLoader = null; resolve(false); };
+      document.head.appendChild(s);
+    });
+    return mpegtsLoader;
+  }
+
+  function tryPlay(video) {
+    const p = video.play();
+    if (p && p.catch) {
+      p.catch(() => {
+        // المتصفح منع التشغيل بالصوت: شغّل مكتوماً فوراً بدل الانتظار
+        video.muted = true; $('muteBtn').innerText = 'MUTE';
+        const p2 = video.play(); if (p2 && p2.catch) p2.catch(() => {});
+      });
+    }
+  }
+
+  function startAttempt(i) {
+    const s = ps; if (!s || s.token !== playToken) return;
+    const video = $('videoPlayer');
+    clearTimeout(s.startTimer); clearTimeout(s.stallTimer);
+
+    if (i >= s.plan.length) {
+      // كل المصادر فشلت: إعادة محاولة صامتة (القنوات المباشرة ترجع غالباً)
+      teardownEngines();
+      showBufferBadge(true, 'جارٍ التحميل…');
+      clearTimeout(retryTimer);
+      s.round++;
+      retryTimer = setTimeout(() => { if (ps === s && s.token === playToken) startAttempt(0); }, Math.min(3000 + s.round * 3000, 15000));
+      return;
+    }
+
+    teardownEngines();
+    video.onplaying = null; video.onwaiting = null; video.onerror = null;
+    s.i = i; s.started = false; s.done = false;
+    const src = s.plan[i];
+    const ch = s.ch;
+    const myAttempt = ++s.attemptId;
+    const live = () => ps === s && s.token === playToken && s.attemptId === myAttempt && !s.done;
+
+    const armStart = (ms) => {
+      clearTimeout(s.startTimer);
+      s.startTimer = setTimeout(() => { if (live() && !s.started) next(); }, ms);
+    };
+    const next = () => {
+      if (!live()) return;
+      s.done = true; clearTimeout(s.startTimer); clearTimeout(s.stallTimer);
+      failedSrcAt[src.url] = Date.now();
+      startAttempt(i + 1);
+    };
+    const fail = () => {   // فشل بعد ما اشتغل أو أثناء التشغيل
+      if (!live()) return;
+      if (s.started && s.reconnects < 2) {
+        s.reconnects++; s.done = true; clearTimeout(s.stallTimer);
+        showBufferBadge(true, 'إعادة الاتصال…');
+        startAttempt(i);
+      } else next();
+    };
+    const onStarted = () => {
+      if (!live()) return;
+      s.started = true; s.reconnects = 0;
+      clearTimeout(s.startTimer); clearTimeout(s.stallTimer);
+      showBufferBadge(false);
+      $('playerError').innerText = '';
+      rememberGoodSrc(ch, src);
+      if (hls) {   // بعد ما بدأ: كبّر البفر للثبات
+        const buf = getBufferConfig();
+        hls.config.maxBufferLength = buf.maxBufferLength;
+        hls.config.maxMaxBufferLength = buf.maxMaxBufferLength;
+      }
+    };
+
+    video.onplaying = onStarted;
+    video.onwaiting = () => {
+      if (!live()) return;
+      showBufferBadge(true, 'جارٍ التحميل…');
+      clearTimeout(s.stallTimer);
+      s.stallTimer = setTimeout(() => { if (live() && settings.reconnect !== false) fail(); }, STALL_TIMEOUT_MS);
+    };
+    video.onerror = () => { if (live()) fail(); };
+
+    showBufferBadge(true, i === 0 && s.round === 0 ? 'جارٍ الاتصال…' : 'جارٍ التحميل…');
+    armStart(src.type === 'hls' ? START_TIMEOUT_MS : 12000);
+
+    if (src.type === 'hls') {
+      if (window.Hls && Hls.isSupported()) {
+        const buf = getBufferConfig();
+        let netRetries = 0; let mediaRecoveries = 0; let gotFrag = false;
+        hls = new Hls({
+          enableWorker: true, lowLatencyMode: false,
+          startLevel: 0,                       // ابدأ بأقل جودة = أسرع إطار أول
+          abrEwmaDefaultEstimate: 500000,      // تقدير حذر للسرعة بالبداية
+          abrBandWidthFactor: 0.8, abrBandWidthUpFactor: 0.6,
+          testBandwidth: false, startFragPrefetch: true, capLevelToPlayerSize: true,
+          maxBufferLength: 8, maxMaxBufferLength: Math.max(buf.maxMaxBufferLength, 20),
+          backBufferLength: buf.backBufferLength,
+          liveSyncDurationCount: 2, liveMaxLatencyDurationCount: Math.max(buf.liveMaxLatencyDurationCount, 6),
+          maxBufferHole: 0.6, nudgeMaxRetry: 6,
+          manifestLoadPolicy: { default: { maxTimeToFirstByteMs: 7000, maxLoadTimeMs: 10000, timeoutRetry: { maxNumRetry: 1, retryDelayMs: 0, maxRetryDelayMs: 0 }, errorRetry: { maxNumRetry: 1, retryDelayMs: 300, maxRetryDelayMs: 1000 } } },
+          playlistLoadPolicy: { default: { maxTimeToFirstByteMs: 7000, maxLoadTimeMs: 10000, timeoutRetry: { maxNumRetry: 2, retryDelayMs: 0, maxRetryDelayMs: 0 }, errorRetry: { maxNumRetry: 2, retryDelayMs: 500, maxRetryDelayMs: 2000 } } },
+          fragLoadPolicy: { default: { maxTimeToFirstByteMs: 10000, maxLoadTimeMs: 25000, timeoutRetry: { maxNumRetry: 3, retryDelayMs: 0, maxRetryDelayMs: 0 }, errorRetry: { maxNumRetry: 3, retryDelayMs: 500, maxRetryDelayMs: 3000 } } }
+        });
+        hls.loadSource(src.url);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          if (!live()) return;
+          armStart(15000);
+          if (settings.quality !== 'auto') applyQualityToHls(hls);
+          buildTrackSelectors(hls);
+          tryPlay(video);
+        });
+        hls.on(Hls.Events.FRAG_LOADED, () => {
+          if (!live() || gotFrag) return;
+          gotFrag = true; armStart(10000);
+        });
+        hls.on(Hls.Events.LEVEL_SWITCHED, (_, data) => {
+          if (!live() || !hls || !hls.levels[data.level]) return;
+          const lvl = hls.levels[data.level];
+          $('playerInfo').innerText = (lvl.height ? lvl.height + 'p · ' : '') + Math.round((lvl.bitrate || 0) / 1000) + ' kbps';
+          if ($('qualitySel').value !== '-1') $('qualitySel').value = String(data.level);
+        });
+        hls.on(Hls.Events.ERROR, (_, data) => {
+          if (!live() || !data.fatal) return;
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+            const early = !s.started && /manifest|level/i.test(data.details || '');
+            if (early) { next(); return; }                         // المانيفست ما انفتح → جرّب المصدر التالي فوراً
+            if (++netRetries <= 3) { try { hls.startLoad(); } catch (e) { fail(); } }
+            else fail();
+          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRecoveries < 2) {
+            mediaRecoveries++; try { hls.recoverMediaError(); } catch (e) { fail(); }
+          } else if (!s.started) next(); else fail();
+        });
+      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = src.url; tryPlay(video);     // HLS أصلي (سفاري/آيفون)
+      } else next();
+    } else if (src.type === 'ts') {
+      loadMpegts().then((okLib) => {
+        if (!live()) return;
+        if (!okLib || !window.mpegts || !mpegts.isSupported()) { next(); return; }
+        try {
+          tsPlayer = mpegts.createPlayer(
+            { type: 'mpegts', isLive: true, url: src.url },
+            { enableWorker: true, lazyLoad: false, autoCleanupSourceBuffer: true, stashInitialSize: 128 * 1024,
+              liveBufferLatencyChasing: true, liveBufferLatencyMaxLatency: 10, liveBufferLatencyMinRemain: 1.5 }
+          );
+          tsPlayer.attachMediaElement(video);
+          tsPlayer.on(mpegts.Events.ERROR, () => { if (live()) fail(); });
+          tsPlayer.load();
+          tryPlay(video);
+        } catch (e) { next(); }
+      });
+    } else {
+      video.src = src.url; tryPlay(video);
+    }
+  }
+
+  function playChannel(ch) {
     closeSeriesPlayer();
     stopPlayback();
     suspendMusicForMedia(true);
     currentChannelObj = ch;
-    const token = playToken;
     const video = $('videoPlayer');
-    const err = $('playerError'); const warn = $('playerWarn'); const info = $('playerInfo');
 
     $('playingTitle').innerText = ch.name;
     $('playerOverlay').style.display = 'flex';
-    video.volume = settings.volume; $('volSlider').value = settings.volume; $('muteBtn').innerText = 'VOL';
+    video.volume = settings.volume; $('volSlider').value = settings.volume;
+    video.muted = false; $('muteBtn').innerText = 'VOL';
 
-    try { localStorage.setItem('ps4_iptv_last', JSON.stringify({ name: ch.name, url: ch.url, logo: ch.logo || '' })); } catch (e) {}
+    try { localStorage.setItem('ps4_iptv_last', JSON.stringify({ name: ch.name, url: ch.url, logo: ch.logo || '', alts: (ch.alts || []).slice(0, 5) })); } catch (e) {}
     renderChannelContinueCard();
     recordVisitEvent(`بث مباشر: ${ch.name}`, false);
 
-    let streamUrl = ch.url;
-    if (location.protocol === 'https:' && /^http:\/\//i.test(streamUrl)) {
-      if (forceDirect) {
-        streamUrl = '/api/fetch-m3u?url=' + encodeURIComponent(ch.url);
-        warn.innerText = 'تم التحويل إلى مسار البث الآمن (HTTPS).';
-      } else {
-        streamUrl = streamUrl.replace(/^http:\/\//i, 'https://');
-        warn.innerText = 'جارٍ تجربة البث الآمن (HTTPS)...';
-      }
-    }
-
-    showBufferBadge(true, 'جارٍ الاتصال…');
-    startTimer = setTimeout(() => {
-      if (token !== playToken) return;
-      if (video.readyState < 2) {
-        if (!forceDirect && hls) playChannel(ch, true);
-        else {
-          showBufferBadge(false);
-          if (handleDeadIraqiChannelFallback(ch)) {
-            closePlayer();
-            return;
-          }
-          err.innerText = 'تعذر الاتصال بالقناة.';
-        }
-      }
-    }, START_TIMEOUT_MS);
-
-    video.onplaying = () => { if (token === playToken) { clearWatchdogs(); showBufferBadge(false); err.innerText = ''; } };
-    video.onwaiting = () => {
-      if (token !== playToken) return;
-      showBufferBadge(true, 'جارٍ التحميل…');
-      clearTimeout(stallTimer);
-      stallTimer = setTimeout(() => {
-        if (token === playToken && video.paused === false && settings.reconnect) playChannel(ch);
-      }, STALL_TIMEOUT_MS);
-    };
-    video.onerror = () => {
-      if (token !== playToken) return;
-      clearWatchdogs();
-      if (!forceDirect && hls) { playChannel(ch, true); return; }
-      showBufferBadge(false);
-      if (handleDeadIraqiChannelFallback(ch)) {
-        closePlayer();
-        return;
-      }
-      err.innerText = 'تعذر تشغيل هذا الرابط.';
-    };
-
-    const useHlsJs = window.Hls && Hls.isSupported() && isPlaylistUrl(streamUrl);
-    if (useHlsJs) {
-      const buf = getBufferConfig();
-      let netRetries = 0; let mediaRecoveries = 0;
-      hls = new Hls({
-        enableWorker: true, lowLatencyMode: false,
-        maxBufferLength: buf.maxBufferLength, maxMaxBufferLength: buf.maxMaxBufferLength,
-        backBufferLength: buf.backBufferLength, liveSyncDurationCount: buf.liveSyncDurationCount,
-        liveMaxLatencyDurationCount: buf.liveMaxLatencyDurationCount,
-        fragLoadingTimeOut: 20000, manifestLoadingTimeOut: 20000, levelLoadingTimeOut: 20000,
-        fragLoadingMaxRetry: 6, manifestLoadingMaxRetry: 4, levelLoadingMaxRetry: 4,
-        fragLoadingRetryDelay: 1000, startLevel: -1
-      });
-      hls.loadSource(streamUrl);
-      hls.attachMedia(video);
-      hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        if (token !== playToken) return;
-        applyQualityToHls(hls); buildTrackSelectors(hls);
-        video.play().catch(() => { err.innerText = 'اضغط تشغيل.'; });
-      });
-      hls.on(Hls.Events.LEVEL_SWITCHED, (_, data) => {
-        if (token !== playToken || !hls || !hls.levels[data.level]) return;
-        const lvl = hls.levels[data.level];
-        info.innerText = (lvl.height ? lvl.height + 'p · ' : '') + Math.round((lvl.bitrate || 0) / 1000) + ' kbps';
-        if ($('qualitySel').value !== '-1') $('qualitySel').value = String(data.level);
-      });
-      hls.on(Hls.Events.ERROR, (_, data) => {
-        if (token !== playToken || !data.fatal) return;
-        if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-          netRetries++;
-          if (settings.reconnect && netRetries <= 4) { showBufferBadge(true, 'إعادة الاتصال (' + netRetries + ')…'); hls.startLoad(); }
-          else if (!forceDirect) playChannel(ch, true);
-          else {
-            showBufferBadge(false);
-            if (handleDeadIraqiChannelFallback(ch)) {
-              closePlayer();
-              return;
-            }
-            err.innerText = 'انقطع الاتصال بالبث.';
-          }
-        } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRecoveries < 2) {
-          mediaRecoveries++; showBufferBadge(true, 'استعادة البث…'); hls.recoverMediaError();
-        } else if (!forceDirect) playChannel(ch, true);
-        else {
-          showBufferBadge(false);
-          if (handleDeadIraqiChannelFallback(ch)) {
-            closePlayer();
-            return;
-          }
-          err.innerText = 'خطأ في تشغيل البث.';
-        }
-      });
-    } else {
-      video.src = streamUrl;
-      video.play().catch(() => { err.innerText = 'اضغط تشغيل.'; });
-    }
+    ps = { ch: ch, token: playToken, plan: buildPlan(ch), i: 0, round: 0, attemptId: 0, started: false, done: false, reconnects: 0, startTimer: null, stallTimer: null };
+    if (!ps.plan.length) { showBufferBadge(true, 'جارٍ التحميل…'); return; }
+    startAttempt(0);   // يبدأ فوراً بدون أي انتظار
   }
 
   function closePlayer() {
