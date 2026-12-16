@@ -1,145 +1,145 @@
-import { Readable } from 'node:stream';
+// api/stream.js — بروكسي البث (Vercel Edge)
+// - يفتح روابط http من موقع https (حل Mixed Content)
+// - يتجاوز منع CORS
+// - يعيد كتابة روابط ملفات m3u8 بحيث تمر القطع (segments) والمفاتيح من نفس البروكسي
+// Edge runtime: بدون cold start تقريباً، ويدعم البث المتدفق.
 
-// Allow long-running live streams (Vercel caps this by plan).
-export const config = { maxDuration: 60 };
+export const config = { runtime: 'edge' };
 
-const VLC_UA = 'VLC/3.0.18 LibVLC/3.0.18';
-const SMARTERS_UA = 'IPTVSmartersPro/1.1.1 (Linux; Android 12)';
-const BROWSER_UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
+const UA = 'Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36';
 
-// Different servers accept different header sets; try them in order on 401/403/406.
-function headerVariants(url) {
-  const p = new URL(url);
-  const origin = `${p.protocol}//${p.host}`;
-  return [
-    { 'User-Agent': VLC_UA, Accept: '*/*' },
-    { 'User-Agent': BROWSER_UA, Accept: '*/*', Referer: origin + '/', Origin: origin },
-    { 'User-Agent': SMARTERS_UA, Accept: '*/*' }
-  ];
+function cors(extra) {
+  const h = new Headers(extra || {});
+  h.set('Access-Control-Allow-Origin', '*');
+  h.set('Access-Control-Allow-Headers', 'Range, Content-Type');
+  h.set('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Accept-Ranges');
+  return h;
 }
 
-async function fetchUpstream(url, range, clientController) {
-  let last = null;
-  for (const base of headerVariants(url)) {
-    const headers = { ...base };
-    if (range) headers.Range = range;
-
-    const controller = new AbortController();
-    clientController.signal.addEventListener('abort', () => controller.abort(), { once: true });
-    // Timeout applies only until headers arrive, so live streams are not cut.
-    const timer = setTimeout(() => controller.abort(), 15000);
-
-    try {
-      const response = await fetch(url, { headers, redirect: 'follow', signal: controller.signal });
-      clearTimeout(timer);
-      if (response.ok || response.status === 206) return { response, controller };
-      last = { response, controller };
-      if (![401, 403, 406].includes(response.status)) return last;
-      try { await response.body?.cancel(); } catch (_) {}
-    } catch (err) {
-      clearTimeout(timer);
-      last = { error: err };
-    }
+function isBlockedHost(host) {
+  const h = host.toLowerCase();
+  if (h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal')) return true;
+  if (h === '[::1]' || h.startsWith('[fc') || h.startsWith('[fd') || h.startsWith('[fe80')) return true;
+  const m = h.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+  if (m) {
+    const a = +m[1], b = +m[2];
+    if (a === 10 || a === 127 || a === 0) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
   }
-  return last;
+  return false;
 }
 
-function proxify(absUrl) {
-  return '/api/stream?url=' + encodeURIComponent(absUrl);
+function proxify(abs) {
+  return '/api/stream?url=' + encodeURIComponent(abs);
 }
 
-function rewritePlaylist(text, baseUrl) {
-  return text
-    .split(/\r?\n/)
-    .map((line) => {
-      const trimmed = line.trim();
-      if (!trimmed) return line;
-
-      // Tags carrying URIs (keys, init segments, alternate audio/subtitle playlists)
-      if (trimmed.startsWith('#')) {
-        return line.replace(/URI="([^"]+)"/g, (_, uri) => {
-          try {
-            return 'URI="' + proxify(new URL(uri, baseUrl).toString()) + '"';
-          } catch {
-            return `URI="${uri}"`;
-          }
-        });
-      }
-
-      try {
-        return proxify(new URL(trimmed, baseUrl).toString());
-      } catch {
-        return line;
-      }
-    })
-    .join('\n');
+function rewriteManifest(text, baseUrl) {
+  const toAbs = (u) => { try { return new URL(u, baseUrl).toString(); } catch (e) { return u; } };
+  return text.split(/\r?\n/).map((line) => {
+    const t = line.trim();
+    if (!t) return line;
+    if (t.charAt(0) === '#') {
+      return line.replace(/URI="([^"]+)"/g, (m, u) => 'URI="' + proxify(toAbs(u)) + '"');
+    }
+    return proxify(toAbs(t));
+  }).join('\n');
 }
 
-export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Headers', 'Range, Content-Type');
-  res.setHeader('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Accept-Ranges');
-  if (req.method === 'OPTIONS') return res.status(204).end();
+function looksLikeManifestBytes(bytes) {
+  let s = '';
+  for (let i = 0; i < Math.min(bytes.length, 16); i++) s += String.fromCharCode(bytes[i]);
+  return s.replace(/^\uFEFF|^\xEF\xBB\xBF/, '').trimStart().indexOf('#EXTM3U') === 0;
+}
 
-  const { url } = req.query;
-  if (!url) return res.status(400).send('Missing stream URL');
+export default async function handler(req) {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors() });
+  if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: cors() });
 
-  let target;
+  const target = new URL(req.url).searchParams.get('url');
+  let tu;
+  try { tu = new URL(target); } catch (e) { return new Response('Bad url', { status: 400, headers: cors() }); }
+  if (tu.protocol !== 'http:' && tu.protocol !== 'https:') return new Response('Bad protocol', { status: 400, headers: cors() });
+  if (isBlockedHost(tu.hostname)) return new Response('Blocked', { status: 403, headers: cors() });
+
+  const headers = new Headers({ 'User-Agent': UA, 'Accept': '*/*' });
+  const range = req.headers.get('range');
+  if (range) headers.set('Range', range);
+
+  // مهلة الحصول على أول رد فقط (لا تقطع البث الجاري)
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 12000);
+  let up;
   try {
-    target = new URL(url);
-  } catch {
-    return res.status(400).send('Invalid URL');
+    up = await fetch(tu.toString(), { headers, redirect: 'follow', signal: ctrl.signal });
+  } catch (e) {
+    clearTimeout(timer);
+    return new Response('Upstream error', { status: 502, headers: cors() });
   }
-  if (!/^https?:$/.test(target.protocol)) return res.status(400).send('Only http/https allowed');
+  clearTimeout(timer);
 
-  const clientController = new AbortController();
-  req.on('close', () => clientController.abort());
-
-  const result = await fetchUpstream(target.toString(), req.headers.range, clientController);
-
-  if (!result || result.error) {
-    return res.status(502).send('Upstream unreachable: ' + (result?.error?.message || 'unknown'));
+  if (!up.ok && up.status !== 206) {
+    return new Response('Upstream ' + up.status, { status: up.status === 404 ? 404 : 502, headers: cors() });
   }
 
-  const { response } = result;
-  if (!response.ok && response.status !== 206) {
-    return res.status(response.status).send(`Upstream error: ${response.status}`);
-  }
+  const finalUrl = up.url || tu.toString();
+  const ct = (up.headers.get('content-type') || '').toLowerCase();
+  let pathAndQuery = '';
+  try { const fu = new URL(finalUrl); pathAndQuery = fu.pathname + fu.search; } catch (e) {}
+  const knownManifest = ct.indexOf('mpegurl') !== -1 || /\.m3u8(\?|$)/i.test(pathAndQuery);
+  const clearlyMedia = /^(video|audio)\//.test(ct) && ct.indexOf('mpegurl') === -1;
 
-  const finalUrl = response.url || target.toString(); // after redirects: correct base for relative paths
-  const contentType = response.headers.get('content-type') || 'application/octet-stream';
-  const isPlaylist = /mpegurl/i.test(contentType) || /\.m3u8(\?|$)/i.test(finalUrl);
-
-  if (isPlaylist) {
-    const body = await response.text();
-    if (/^\s*#EXTM3U/.test(body)) {
-      res.setHeader('Content-Type', 'application/vnd.apple.mpegurl');
-      res.setHeader('Cache-Control', 'no-store');
-      return res.status(200).send(rewritePlaylist(body, finalUrl));
-    }
-    res.setHeader('Content-Type', contentType);
-    return res.status(200).send(body);
-  }
-
-  // Segments / raw streams: pipe straight through instead of buffering.
-  res.statusCode = response.status;
-  res.setHeader('Content-Type', contentType);
-  const passthrough = ['content-range', 'accept-ranges'];
-  if (!response.headers.get('content-encoding')) passthrough.push('content-length');
-  for (const h of passthrough) {
-    const v = response.headers.get(h);
-    if (v) res.setHeader(h, v);
-  }
-  res.setHeader('Cache-Control', 'no-store');
-
-  if (!response.body) return res.end();
-
-  const stream = Readable.fromWeb(response.body);
-  stream.on('error', () => res.end());
-  res.on('close', () => {
-    clientController.abort();
-    stream.destroy();
+  const manifestResponse = (text) => new Response(rewriteManifest(text, finalUrl), {
+    status: 200,
+    headers: cors({ 'Content-Type': 'application/vnd.apple.mpegurl', 'Cache-Control': 'no-store' })
   });
-  stream.pipe(res);
+
+  if (knownManifest) {
+    return manifestResponse(await up.text());
+  }
+
+  if (!up.body) return new Response('', { status: up.status, headers: cors() });
+
+  // رابط بدون امتداد واضح: افحص أول بايتات لمعرفة هل هو m3u8 أم بث مباشر
+  const reader = up.body.getReader();
+  let first;
+  try { first = await reader.read(); } catch (e) { return new Response('Upstream read error', { status: 502, headers: cors() }); }
+  if (first.done) return new Response('', { status: 200, headers: cors() });
+
+  if (!clearlyMedia && looksLikeManifestBytes(first.value)) {
+    const dec = new TextDecoder();
+    let text = dec.decode(first.value, { stream: true });
+    let total = first.value.length;
+    while (total < 2 * 1024 * 1024) {
+      const r = await reader.read();
+      if (r.done) break;
+      total += r.value.length;
+      text += dec.decode(r.value, { stream: true });
+    }
+    return manifestResponse(text);
+  }
+
+  // بث/قطعة: مرّرها مباشرة كما هي (streaming)
+  const body = new ReadableStream({
+    start(controller) { controller.enqueue(first.value); },
+    async pull(controller) {
+      try {
+        const r = await reader.read();
+        if (r.done) controller.close(); else controller.enqueue(r.value);
+      } catch (e) { controller.error(e); }
+    },
+    cancel() { try { reader.cancel(); } catch (e) {} }
+  });
+
+  const out = cors();
+  out.set('Content-Type', ct || 'video/mp2t');
+  const cl = up.headers.get('content-length');
+  const cr = up.headers.get('content-range');
+  if (cl) out.set('Content-Length', cl);
+  if (cr) out.set('Content-Range', cr);
+  out.set('Accept-Ranges', up.headers.get('accept-ranges') || 'none');
+  // القطع المحدودة الحجم تُخزَّن لحظياً بالـ CDN فتخفف الحمل عند وجود عدة مشاهدين لنفس القناة
+  out.set('Cache-Control', cl && clearlyMedia ? 'public, max-age=20, s-maxage=20' : 'no-store');
+  return new Response(body, { status: up.status === 206 ? 206 : 200, headers: out });
 }
